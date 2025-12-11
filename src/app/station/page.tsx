@@ -10,11 +10,7 @@ import FingerprintJS from '@fingerprintjs/fingerprintjs';
 import {
   ConnectionStatus,
   RegistrationForm,
-  ResultScreen,
-  SpinWheel,
-  GameSelector,
 } from '@/components/station';
-import { RandomGameSelector } from '@/components/station/RandomGameSelector';
 import { AccessCodeModal } from '@/components/station/AccessCodeModal';
 import {
   SystemPausedOverlay,
@@ -22,8 +18,8 @@ import {
   NeonCard,
   NeonButton,
 } from '@/components/ui';
-import { Team, TeamMember, Task, Session, TaskType, DEFAULT_SETTINGS, SettingKey, EventSettings } from '@/types/database';
-import { TeamService, DeviceService, SessionService, TaskService, EventSettingsService, logActivity } from '@/lib/supabase-service';
+import { Team, TeamMember, EventSettings } from '@/types/database';
+import { TeamService, DeviceService, EventSettingsService, logActivity } from '@/lib/supabase-service';
 
 type StationState = 
   | 'connecting'
@@ -31,9 +27,6 @@ type StationState =
   | 'approved'
   | 'lobby'
   | 'registration'
-  | 'game_select'
-  | 'playing'
-  | 'result'
   | 'blocked'
   | 'paused';
 
@@ -43,13 +36,9 @@ export default function StationPage() {
   const [deviceId, setDeviceId] = React.useState<string | null>(null);
   const [deviceName, setDeviceName] = React.useState<string>('');
   const [team, setTeam] = React.useState<Team | null>(null);
-  const [settings, setSettings] = React.useState<Record<SettingKey, boolean>>(DEFAULT_SETTINGS);
   const [eventSettings, setEventSettings] = React.useState<EventSettings | null>(null);
-  const [currentTask, setCurrentTask] = React.useState<Task | null>(null);
-  const [session, setSession] = React.useState<Session | null>(null);
   const [showAccessCodeModal, setShowAccessCodeModal] = React.useState(false);
   const [newAccessCode, setNewAccessCode] = React.useState('');
-  const [useRandomMode, setUseRandomMode] = React.useState(false);
 
   // Get device fingerprint and check status
   React.useEffect(() => {
@@ -141,10 +130,6 @@ export default function StationPage() {
         const settings = await EventSettingsService.get();
         if (settings) {
           setEventSettings(settings);
-          // Auto-enable random mode if configured
-          if (settings.random_task_mode) {
-            setUseRandomMode(true);
-          }
         }
       } catch (error) {
         console.error('Failed to load event settings:', error);
@@ -180,13 +165,6 @@ export default function StationPage() {
     return () => clearInterval(interval);
   }, [deviceId, state]);
 
-  // Check for system pause
-  React.useEffect(() => {
-    if (settings.lock_all_stations && state !== 'connecting' && state !== 'pending') {
-      setState('paused');
-    }
-  }, [settings.lock_all_stations, state]);
-
   const handleRegister = async (data: { name: string; members: TeamMember[]; notes: string }) => {
     try {
       // Create team in database with access code
@@ -212,39 +190,7 @@ export default function StationPage() {
     }
   };
 
-  const handleGameSelect = (type: TaskType) => {
-    // Navigate to the dedicated game page
-    router.push(`/station/${type}`);
-  };
 
-  const handleRandomTaskSelect = (task: Task) => {
-    // Navigate to game page with selected task
-    router.push(`/station/${task.type}?taskId=${task.id}`);
-  };
-
-  const handleSpinResult = (type: TaskType) => {
-    setTimeout(() => {
-      router.push(`/station/${type}`);
-    }, 3000);
-  };
-
-  const handlePlayAgain = () => {
-    setCurrentTask(null);
-    setSession(null);
-    setState('game_select');
-  };
-
-  const handleGoHome = () => {
-    setCurrentTask(null);
-    setSession(null);
-    setUseRandomMode(false);
-    setState('lobby');
-  };
-
-  const handleBackToLobby = () => {
-    setUseRandomMode(false);
-    setState('lobby');
-  };
 
   // Render based on state
   if (state === 'paused') {
@@ -338,7 +284,7 @@ export default function StationPage() {
                       variant="cyan"
                       size="lg"
                       className="w-full"
-                      onClick={() => setState('game_select')}
+                      onClick={() => router.push('/station/select-type')}
                     >
                       <Play className="w-5 h-5" />
                       <span>Choose Game Type</span>
@@ -349,10 +295,7 @@ export default function StationPage() {
                         variant="green"
                         size="lg"
                         className="w-full"
-                        onClick={() => {
-                          setUseRandomMode(true);
-                          setState('game_select');
-                        }}
+                        onClick={() => router.push('/station/random')}
                       >
                         <Palette className="w-5 h-5" />
                         <span>Random Challenge</span>
@@ -412,44 +355,6 @@ export default function StationPage() {
               </NeonCard>
             </motion.div>
           )}
-
-          {state === 'game_select' && (
-            <motion.div
-              key="game_select"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-            >
-              {useRandomMode ? (
-                <RandomGameSelector
-                  onSelect={handleRandomTaskSelect}
-                  onBack={handleBackToLobby}
-                  onHome={handleGoHome}
-                />
-              ) : settings.random_game_mode ? (
-                <SpinWheel onResult={handleSpinResult} />
-              ) : (
-                <GameSelector onSelect={handleGameSelect} />
-              )}
-            </motion.div>
-          )}
-
-          {state === 'result' && session && (
-            <motion.div
-              key="result"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-            >
-              <ResultScreen
-                session={session}
-                task={currentTask || undefined}
-                rank={3}
-                onPlayAgain={handlePlayAgain}
-                onGoHome={handleGoHome}
-              />
-            </motion.div>
-          )}
         </AnimatePresence>
       </div>
 
@@ -460,7 +365,6 @@ export default function StationPage() {
         teamName={team?.name || ''}
         onClose={() => {
           setShowAccessCodeModal(false);
-          setState('game_select');
         }}
       />
     </main>
