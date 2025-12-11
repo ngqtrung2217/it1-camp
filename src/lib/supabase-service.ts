@@ -1,0 +1,1340 @@
+import { createClient } from '@supabase/supabase-js'
+import { supabase } from './supabase'
+
+// Types
+export interface GlobalSettings {
+  id: string
+  current_task_id: string | null
+  is_paused: boolean
+  timer_seconds: number
+  timer_running: boolean
+  event_name: string
+  event_date: string | null
+  announcement: string | null
+  updated_at: string
+}
+
+export interface Device {
+  id: string
+  name: string
+  ip_address: string | null
+  status: 'online' | 'offline' | 'playing' | 'idle'
+  current_team_id: string | null
+  last_heartbeat: string
+  created_at: string
+}
+
+export interface Team {
+  id: string
+  name: string
+  device_id: string | null
+  score: number
+  created_at: string
+  updated_at: string
+}
+
+export interface TeamMember {
+  id: string
+  team_id: string
+  name: string
+  student_id: string | null
+  email: string | null
+  role: string
+  created_at: string
+}
+
+export interface Task {
+  id: string
+  type: 'code' | 'draw' | 'rubik'
+  title: string
+  description: string | null
+  content?: string | null
+  time_limit: number
+  max_score: number
+  difficulty: 'easy' | 'medium' | 'hard'
+  is_active?: boolean
+  active?: boolean
+  assets?: TaskAssets | null
+  config: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface TaskAssets {
+  test_cases?: Array<{ input: string; expected_output: string; is_hidden?: boolean }>
+  starter_code?: string
+  reference_image_url?: string
+  grading_criteria?: string
+  pattern_size?: number
+  num_rounds?: number
+  prompt?: string
+}
+
+export interface TestCase {
+  id: string
+  task_id: string
+  input: string | null
+  expected_output: string
+  is_hidden: boolean
+  points: number
+  order_index: number
+}
+
+export interface Session {
+  id: string
+  team_id: string
+  task_id: string
+  device_id: string | null
+  start_time: string
+  end_time: string | null
+  score: number
+  submission_data: Record<string, unknown> | null
+  status: 'in_progress' | 'completed' | 'timeout' | 'submitted'
+  created_at: string
+}
+
+export interface ActivityLog {
+  id: string
+  action: string
+  details: Record<string, unknown> | null
+  team_id: string | null
+  device_id: string | null
+  created_at: string
+}
+
+export interface LeaderboardEntry {
+  team_id: string
+  team_name: string
+  score: number
+  device_id: string | null
+  device_name: string | null
+  sessions_count: number
+}
+
+// Server-side Supabase client (for server components & API routes)
+export function getServerSupabase() {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+  
+  return createClient(supabaseUrl, supabaseServiceKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false
+    }
+  })
+}
+
+// ==================== GLOBAL SETTINGS ====================
+
+export async function getGlobalSettings(): Promise<GlobalSettings | null> {
+  const { data, error } = await supabase
+    .from('global_settings')
+    .select('*')
+    .single()
+  
+  if (error) {
+    console.error('Error fetching global settings:', error)
+    return null
+  }
+  return data
+}
+
+export async function updateGlobalSettings(
+  updates: Partial<GlobalSettings>
+): Promise<GlobalSettings | null> {
+  const { data, error } = await supabase
+    .from('global_settings')
+    .update(updates)
+    .eq('id', 'default')
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error updating global settings:', error)
+    return null
+  }
+  return data
+}
+
+export async function setCurrentTask(taskId: string | null): Promise<boolean> {
+  const { error } = await supabase
+    .from('global_settings')
+    .update({ current_task_id: taskId })
+    .eq('id', 'default')
+  
+  return !error
+}
+
+export async function togglePause(isPaused: boolean): Promise<boolean> {
+  const { error } = await supabase
+    .from('global_settings')
+    .update({ is_paused: isPaused })
+    .eq('id', 'default')
+  
+  return !error
+}
+
+export async function setTimer(seconds: number, running: boolean): Promise<boolean> {
+  const { error } = await supabase
+    .from('global_settings')
+    .update({ timer_seconds: seconds, timer_running: running })
+    .eq('id', 'default')
+  
+  return !error
+}
+
+// ==================== DEVICES ====================
+
+export async function getAllDevices(): Promise<Device[]> {
+  const { data, error } = await supabase
+    .from('devices')
+    .select('*')
+    .order('name')
+  
+  if (error) {
+    console.error('Error fetching devices:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getDevice(id: string): Promise<Device | null> {
+  const { data, error } = await supabase
+    .from('devices')
+    .select('*')
+    .eq('id', id)
+    .single()
+  
+  if (error) {
+    console.error('Error fetching device:', error)
+    return null
+  }
+  return data
+}
+
+export async function getDeviceByName(name: string): Promise<Device | null> {
+  const { data, error } = await supabase
+    .from('devices')
+    .select('*')
+    .eq('name', name)
+    .single()
+  
+  if (error && error.code !== 'PGRST116') {
+    console.error('Error fetching device by name:', error)
+    return null
+  }
+  return data
+}
+
+export async function createDevice(device: Omit<Device, 'id' | 'created_at'>): Promise<Device | null> {
+  const { data, error } = await supabase
+    .from('devices')
+    .insert(device)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error creating device:', error)
+    return null
+  }
+  return data
+}
+
+export async function updateDevice(id: string, updates: Partial<Device>): Promise<Device | null> {
+  const { data, error } = await supabase
+    .from('devices')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error updating device:', error)
+    return null
+  }
+  return data
+}
+
+export async function updateDeviceHeartbeat(id: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('devices')
+    .update({ 
+      last_heartbeat: new Date().toISOString(),
+      status: 'online'
+    })
+    .eq('id', id)
+  
+  return !error
+}
+
+export async function setDeviceStatus(id: string, status: Device['status']): Promise<boolean> {
+  const { error } = await supabase
+    .from('devices')
+    .update({ status })
+    .eq('id', id)
+  
+  return !error
+}
+
+export async function assignTeamToDevice(deviceId: string, teamId: string | null): Promise<boolean> {
+  const { error } = await supabase
+    .from('devices')
+    .update({ current_team_id: teamId })
+    .eq('id', deviceId)
+  
+  return !error
+}
+
+export async function deleteDevice(id: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('devices')
+    .delete()
+    .eq('id', id)
+  
+  return !error
+}
+
+// ==================== TEAMS ====================
+
+export async function getAllTeams(): Promise<Team[]> {
+  const { data, error } = await supabase
+    .from('teams')
+    .select('*')
+    .order('score', { ascending: false })
+  
+  if (error) {
+    console.error('Error fetching teams:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getTeam(id: string): Promise<Team | null> {
+  const { data, error } = await supabase
+    .from('teams')
+    .select('*')
+    .eq('id', id)
+    .single()
+  
+  if (error) {
+    console.error('Error fetching team:', error)
+    return null
+  }
+  return data
+}
+
+export async function getTeamWithMembers(id: string): Promise<(Team & { members: TeamMember[] }) | null> {
+  const { data, error } = await supabase
+    .from('teams')
+    .select(`
+      *,
+      members:team_members(*)
+    `)
+    .eq('id', id)
+    .single()
+  
+  if (error) {
+    console.error('Error fetching team with members:', error)
+    return null
+  }
+  return data
+}
+
+export async function createTeam(
+  team: Omit<Team, 'id' | 'score' | 'created_at' | 'updated_at'>,
+  members?: Omit<TeamMember, 'id' | 'team_id' | 'created_at'>[]
+): Promise<Team | null> {
+  // Create team
+  const { data: teamData, error: teamError } = await supabase
+    .from('teams')
+    .insert(team)
+    .select()
+    .single()
+  
+  if (teamError) {
+    console.error('Error creating team:', teamError)
+    return null
+  }
+
+  // Create members if provided
+  if (members && members.length > 0) {
+    const membersWithTeamId = members.map(m => ({
+      ...m,
+      team_id: teamData.id
+    }))
+
+    const { error: membersError } = await supabase
+      .from('team_members')
+      .insert(membersWithTeamId)
+    
+    if (membersError) {
+      console.error('Error creating team members:', membersError)
+    }
+  }
+
+  return teamData
+}
+
+export async function updateTeam(id: string, updates: Partial<Team>): Promise<Team | null> {
+  const { data, error } = await supabase
+    .from('teams')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error updating team:', error)
+    return null
+  }
+  return data
+}
+
+export async function updateTeamScore(id: string, scoreToAdd: number): Promise<boolean> {
+  const { data: team } = await supabase
+    .from('teams')
+    .select('score')
+    .eq('id', id)
+    .single()
+  
+  if (!team) return false
+
+  const { error } = await supabase
+    .from('teams')
+    .update({ score: team.score + scoreToAdd })
+    .eq('id', id)
+  
+  return !error
+}
+
+export async function deleteTeam(id: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('teams')
+    .delete()
+    .eq('id', id)
+  
+  return !error
+}
+
+// ==================== TEAM MEMBERS ====================
+
+export async function getTeamMembers(teamId: string): Promise<TeamMember[]> {
+  const { data, error } = await supabase
+    .from('team_members')
+    .select('*')
+    .eq('team_id', teamId)
+    .order('created_at')
+  
+  if (error) {
+    console.error('Error fetching team members:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function addTeamMember(member: Omit<TeamMember, 'id' | 'created_at'>): Promise<TeamMember | null> {
+  const { data, error } = await supabase
+    .from('team_members')
+    .insert(member)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error adding team member:', error)
+    return null
+  }
+  return data
+}
+
+export async function removeTeamMember(id: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('team_members')
+    .delete()
+    .eq('id', id)
+  
+  return !error
+}
+
+// ==================== TASKS ====================
+
+export async function getAllTasks(): Promise<Task[]> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('*')
+    .order('created_at', { ascending: false })
+  
+  if (error) {
+    console.error('Error fetching tasks:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getActiveTasks(): Promise<Task[]> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('*')
+    .eq('is_active', true)
+    .order('type')
+  
+  if (error) {
+    console.error('Error fetching active tasks:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getTasksByType(type: Task['type']): Promise<Task[]> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('*')
+    .eq('type', type)
+    .eq('is_active', true)
+    .order('difficulty')
+  
+  if (error) {
+    console.error('Error fetching tasks by type:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getTask(id: string): Promise<Task | null> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .select('*')
+    .eq('id', id)
+    .single()
+  
+  if (error) {
+    console.error('Error fetching task:', error)
+    return null
+  }
+  return data
+}
+
+export async function getTaskWithTestCases(id: string): Promise<(Task & { test_cases: TestCase[] }) | null> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .select(`
+      *,
+      test_cases(*)
+    `)
+    .eq('id', id)
+    .single()
+  
+  if (error) {
+    console.error('Error fetching task with test cases:', error)
+    return null
+  }
+  return data
+}
+
+export async function createTask(task: Omit<Task, 'id' | 'created_at'>): Promise<Task | null> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .insert(task)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error creating task:', error)
+    return null
+  }
+  return data
+}
+
+export async function updateTask(id: string, updates: Partial<Task>): Promise<Task | null> {
+  const { data, error } = await supabase
+    .from('tasks')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error updating task:', error)
+    return null
+  }
+  return data
+}
+
+export async function deleteTask(id: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('tasks')
+    .delete()
+    .eq('id', id)
+  
+  return !error
+}
+
+// ==================== TEST CASES ====================
+
+export async function getTestCases(taskId: string): Promise<TestCase[]> {
+  const { data, error } = await supabase
+    .from('test_cases')
+    .select('*')
+    .eq('task_id', taskId)
+    .order('order_index')
+  
+  if (error) {
+    console.error('Error fetching test cases:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getVisibleTestCases(taskId: string): Promise<TestCase[]> {
+  const { data, error } = await supabase
+    .from('test_cases')
+    .select('*')
+    .eq('task_id', taskId)
+    .eq('is_hidden', false)
+    .order('order_index')
+  
+  if (error) {
+    console.error('Error fetching visible test cases:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function createTestCase(testCase: Omit<TestCase, 'id'>): Promise<TestCase | null> {
+  const { data, error } = await supabase
+    .from('test_cases')
+    .insert(testCase)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error creating test case:', error)
+    return null
+  }
+  return data
+}
+
+export async function updateTestCase(id: string, updates: Partial<TestCase>): Promise<TestCase | null> {
+  const { data, error } = await supabase
+    .from('test_cases')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error updating test case:', error)
+    return null
+  }
+  return data
+}
+
+export async function deleteTestCase(id: string): Promise<boolean> {
+  const { error } = await supabase
+    .from('test_cases')
+    .delete()
+    .eq('id', id)
+  
+  return !error
+}
+
+// ==================== SESSIONS ====================
+
+export async function getAllSessions(): Promise<Session[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select('*')
+    .order('created_at', { ascending: false })
+  
+  if (error) {
+    console.error('Error fetching sessions:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getActiveSessions(): Promise<Session[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(`
+      *,
+      team:teams(name),
+      task:tasks(title, type),
+      device:devices(name)
+    `)
+    .eq('status', 'in_progress')
+    .order('start_time', { ascending: false })
+  
+  if (error) {
+    console.error('Error fetching active sessions:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function getTeamSessions(teamId: string): Promise<Session[]> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .select(`
+      *,
+      task:tasks(title, type, max_score)
+    `)
+    .eq('team_id', teamId)
+    .order('created_at', { ascending: false })
+  
+  if (error) {
+    console.error('Error fetching team sessions:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function createSession(session: Omit<Session, 'id' | 'created_at'>): Promise<Session | null> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .insert(session)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error creating session:', error)
+    return null
+  }
+  return data
+}
+
+export async function updateSession(id: string, updates: Partial<Session>): Promise<Session | null> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .update(updates)
+    .eq('id', id)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error updating session:', error)
+    return null
+  }
+  return data
+}
+
+export async function submitSession(
+  id: string, 
+  score: number, 
+  submissionData: Record<string, unknown>
+): Promise<Session | null> {
+  const { data, error } = await supabase
+    .from('sessions')
+    .update({
+      status: 'submitted',
+      end_time: new Date().toISOString(),
+      score,
+      submission_data: submissionData
+    })
+    .eq('id', id)
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error submitting session:', error)
+    return null
+  }
+  return data
+}
+
+// ==================== LEADERBOARD ====================
+
+export async function getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
+  const { data, error } = await supabase
+    .from('leaderboard')
+    .select('*')
+    .limit(limit)
+  
+  if (error) {
+    console.error('Error fetching leaderboard:', error)
+    return []
+  }
+  return data || []
+}
+
+// ==================== ACTIVITY LOG ====================
+
+export async function getRecentActivity(limit = 50): Promise<ActivityLog[]> {
+  const { data, error } = await supabase
+    .from('activity_log')
+    .select(`
+      *,
+      team:teams(name),
+      device:devices(name)
+    `)
+    .order('created_at', { ascending: false })
+    .limit(limit)
+  
+  if (error) {
+    console.error('Error fetching activity log:', error)
+    return []
+  }
+  return data || []
+}
+
+export async function logActivity(
+  action: string,
+  detailsOrDescription?: Record<string, unknown> | string,
+  teamId?: string,
+  deviceId?: string
+): Promise<ActivityLog | null> {
+  // Support both object details and string description
+  const details = typeof detailsOrDescription === 'string' 
+    ? { description: detailsOrDescription } 
+    : detailsOrDescription
+
+  const { data, error } = await supabase
+    .from('activity_log')
+    .insert({
+      action,
+      details,
+      team_id: teamId,
+      device_id: deviceId
+    })
+    .select()
+    .single()
+  
+  if (error) {
+    console.error('Error logging activity:', error)
+    return null
+  }
+  return data
+}
+
+// ==================== REALTIME SUBSCRIPTIONS ====================
+
+export function subscribeToSettings(callback: (settings: GlobalSettings) => void) {
+  return supabase
+    .channel('global_settings_changes')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'global_settings'
+      },
+      (payload) => {
+        callback(payload.new as GlobalSettings)
+      }
+    )
+    .subscribe()
+}
+
+export function subscribeToDevices(callback: (device: Device, event: string) => void) {
+  return supabase
+    .channel('devices_changes')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'devices'
+      },
+      (payload) => {
+        callback(payload.new as Device, payload.eventType)
+      }
+    )
+    .subscribe()
+}
+
+export function subscribeToTeams(callback: (team: Team, event: string) => void) {
+  return supabase
+    .channel('teams_changes')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'teams'
+      },
+      (payload) => {
+        callback(payload.new as Team, payload.eventType)
+      }
+    )
+    .subscribe()
+}
+
+export function subscribeToSessions(callback: (session: Session, event: string) => void) {
+  return supabase
+    .channel('sessions_changes')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'sessions'
+      },
+      (payload) => {
+        callback(payload.new as Session, payload.eventType)
+      }
+    )
+    .subscribe()
+}
+
+export function subscribeToLeaderboard(callback: (entries: LeaderboardEntry[]) => void) {
+  return supabase
+    .channel('leaderboard_changes')
+    .on(
+      'postgres_changes',
+      {
+        event: '*',
+        schema: 'public',
+        table: 'teams'
+      },
+      async () => {
+        // Refetch leaderboard when teams change
+        const entries = await getLeaderboard(10)
+        callback(entries)
+      }
+    )
+    .subscribe()
+}
+
+// ==================== UTILITY FUNCTIONS ====================
+
+export async function checkDatabaseConnection(): Promise<boolean> {
+  const { error } = await supabase.from('global_settings').select('id').single()
+  return !error
+}
+
+export async function getStats() {
+  const [devices, teams, sessions, tasks] = await Promise.all([
+    getAllDevices(),
+    getAllTeams(),
+    getAllSessions(),
+    getAllTasks()
+  ])
+
+  const onlineDevices = devices.filter(d => d.status === 'online' || d.status === 'playing')
+  const activeSessions = sessions.filter(s => s.status === 'in_progress')
+  const completedSessions = sessions.filter(s => s.status === 'completed' || s.status === 'submitted')
+
+  return {
+    totalDevices: devices.length,
+    onlineDevices: onlineDevices.length,
+    totalTeams: teams.length,
+    activeSessions: activeSessions.length,
+    completedSessions: completedSessions.length,
+    totalTasks: tasks.length,
+    averageScore: teams.length > 0 
+      ? Math.round(teams.reduce((sum, t) => sum + t.score, 0) / teams.length)
+      : 0
+  }
+}
+
+// ==================== SERVICE CLASSES ====================
+
+import type { Team as TeamType, Device as DeviceType, Task as TaskType, Session as SessionType, ActivityLog as ActivityLogType, EventSettings } from '@/types/database'
+
+// Team Service
+export const TeamService = {
+  async getAll(): Promise<TeamType[]> {
+    const { data, error } = await supabase
+      .from('teams')
+      .select('*')
+      .order('total_score', { ascending: false })
+    if (error) throw error
+    return data || []
+  },
+
+  async getById(id: string): Promise<TeamType | null> {
+    const { data, error } = await supabase
+      .from('teams')
+      .select('*')
+      .eq('id', id)
+      .single()
+    if (error) return null
+    return data
+  },
+
+  async getByAccessCode(accessCode: string): Promise<TeamType | null> {
+    const { data, error } = await supabase
+      .from('teams')
+      .select('*')
+      .eq('access_code', accessCode)
+      .single()
+    if (error) return null
+    return data
+  },
+
+  async create(team: Omit<TeamType, 'id' | 'created_at' | 'total_score' | 'access_code'>): Promise<{ team: TeamType; accessCode: string }> {
+    // Generate unique 6-digit access code
+    let accessCode = '';
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    while (attempts < maxAttempts) {
+      accessCode = Math.floor(100000 + Math.random() * 900000).toString();
+      
+      // Check if code already exists
+      const existing = await TeamService.getByAccessCode(accessCode);
+      if (!existing) break;
+      
+      attempts++;
+    }
+
+    if (attempts >= maxAttempts) {
+      throw new Error('Failed to generate unique access code');
+    }
+
+    const { data, error } = await supabase
+      .from('teams')
+      .insert({ ...team, total_score: 0, access_code: accessCode })
+      .select()
+      .single()
+    if (error) throw error
+    return { team: data, accessCode }
+  },
+
+  async update(id: string, updates: Partial<TeamType>): Promise<TeamType> {
+    const { data, error } = await supabase
+      .from('teams')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+
+  async delete(id: string): Promise<void> {
+    const { error } = await supabase.from('teams').delete().eq('id', id)
+    if (error) throw error
+  },
+
+  async updateScore(id: string, score: number): Promise<void> {
+    const { error } = await supabase
+      .from('teams')
+      .update({ total_score: score })
+      .eq('id', id)
+    if (error) throw error
+  },
+
+  subscribeToAll(callback: (teams: TeamType[]) => void): () => void {
+    const channel = supabase
+      .channel('teams_realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, async () => {
+        const teams = await TeamService.getAll()
+        callback(teams)
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }
+}
+
+// Device Service  
+export const DeviceService = {
+  async getAll(): Promise<DeviceType[]> {
+    const { data, error } = await supabase
+      .from('devices')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data || []
+  },
+
+  async getByFingerprint(fingerprint: string): Promise<DeviceType | null> {
+    const { data, error } = await supabase
+      .from('devices')
+      .select('*')
+      .eq('fingerprint', fingerprint)
+      .single()
+    if (error) return null
+    return data
+  },
+
+  async create(device: Omit<DeviceType, 'id' | 'created_at'>): Promise<DeviceType> {
+    const { data, error } = await supabase
+      .from('devices')
+      .insert(device)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+
+  async update(id: string, updates: Partial<DeviceType>): Promise<DeviceType> {
+    const { data, error } = await supabase
+      .from('devices')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+
+  async updateStatus(id: string, status: DeviceType['status']): Promise<void> {
+    const { error } = await supabase
+      .from('devices')
+      .update({ status })
+      .eq('id', id)
+    if (error) throw error
+  },
+
+  async delete(id: string): Promise<void> {
+    const { error } = await supabase.from('devices').delete().eq('id', id)
+    if (error) throw error
+  },
+
+  subscribeToAll(callback: (devices: DeviceType[]) => void): () => void {
+    const channel = supabase
+      .channel('devices_realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'devices' }, async () => {
+        const devices = await DeviceService.getAll()
+        callback(devices)
+      })
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }
+}
+
+// Task Service
+export const TaskService = {
+  async getAll(): Promise<TaskType[]> {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data || []
+  },
+
+  async getActive(): Promise<TaskType[]> {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('active', true)
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data || []
+  },
+
+  async getByType(type: TaskType['type']): Promise<TaskType[]> {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('type', type)
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data || []
+  },
+
+  async getById(id: string): Promise<TaskType | null> {
+    const { data, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('id', id)
+      .single()
+    if (error) return null
+    return data
+  },
+
+  async create(task: Omit<TaskType, 'id' | 'created_at'>): Promise<TaskType> {
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert(task)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+
+  async update(id: string, updates: Partial<TaskType>): Promise<TaskType> {
+    const { data, error } = await supabase
+      .from('tasks')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+
+  async delete(id: string): Promise<void> {
+    const { error } = await supabase.from('tasks').delete().eq('id', id)
+    if (error) throw error
+  },
+
+  async toggleActive(id: string, active: boolean): Promise<void> {
+    const { error } = await supabase
+      .from('tasks')
+      .update({ active })
+      .eq('id', id)
+    if (error) throw error
+  }
+}
+
+// Session Service
+export const SessionService = {
+  async getAll(): Promise<SessionType[]> {
+    const { data, error } = await supabase
+      .from('sessions')
+      .select('*')
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data || []
+  },
+
+  async getByTeam(teamId: string): Promise<SessionType[]> {
+    const { data, error } = await supabase
+      .from('sessions')
+      .select('*')
+      .eq('team_id', teamId)
+      .order('created_at', { ascending: false })
+    if (error) throw error
+    return data || []
+  },
+
+  async getById(id: string): Promise<SessionType | null> {
+    const { data, error } = await supabase
+      .from('sessions')
+      .select('*')
+      .eq('id', id)
+      .single()
+    if (error) return null
+    return data
+  },
+
+  async create(session: Omit<SessionType, 'id' | 'created_at'>): Promise<SessionType> {
+    const { data, error } = await supabase
+      .from('sessions')
+      .insert(session)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+
+  async update(id: string, updates: Partial<SessionType>): Promise<SessionType> {
+    const { data, error } = await supabase
+      .from('sessions')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  }
+}
+
+// Activity Service
+export const ActivityService = {
+  async getAll(limit = 50, offset = 0): Promise<ActivityLogType[]> {
+    const { data, error } = await supabase
+      .from('activity_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(offset, offset + limit - 1)
+    if (error) throw error
+    return data || []
+  },
+
+  async create(action: string, description: string, metadata?: Record<string, unknown>): Promise<ActivityLogType> {
+    const { data, error } = await supabase
+      .from('activity_logs')
+      .insert({ action, description, metadata })
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  },
+
+  async clearAll(): Promise<void> {
+    const { error } = await supabase.from('activity_logs').delete().neq('id', '')
+    if (error) throw error
+  }
+}
+
+// Event Settings Service
+export const EventSettingsService = {
+  async get(): Promise<EventSettings | null> {
+    const { data, error } = await supabase
+      .from('event_settings')
+      .select('*')
+      .single()
+    if (error) {
+      // If no settings exist, create default
+      if (error.code === 'PGRST116') {
+        return await EventSettingsService.createDefault()
+      }
+      return null
+    }
+    return data
+  },
+
+  async createDefault(): Promise<EventSettings> {
+    const defaultSettings = {
+      event_name: 'IT1-CAMP 2025',
+      event_description: null,
+      game_duration_minutes: 30,
+      warning_time_minutes: 5,
+      auto_submit_on_timeout: true,
+      code_enabled: true,
+      draw_enabled: true,
+      rubik_enabled: true,
+      code_max_score: 100,
+      draw_max_score: 100,
+      rubik_max_score: 100,
+      ai_grading_enabled: true,
+      openai_model: 'gpt-4-vision-preview',
+      require_device_approval: true,
+      allow_multiple_sessions: false,
+    }
+    
+    const { data, error } = await supabase
+      .from('event_settings')
+      .insert(defaultSettings)
+      .select()
+      .single()
+    
+    if (error) throw error
+    return data
+  },
+
+  async update(updates: Partial<EventSettings>): Promise<EventSettings> {
+    // First check if exists
+    const existing = await EventSettingsService.get()
+    
+    if (!existing) {
+      // Create with updates
+      const { data, error } = await supabase
+        .from('event_settings')
+        .insert(updates)
+        .select()
+        .single()
+      if (error) throw error
+      return data
+    }
+
+    const { data, error } = await supabase
+      .from('event_settings')
+      .update(updates)
+      .eq('id', existing.id)
+      .select()
+      .single()
+    if (error) throw error
+    return data
+  }
+}
+
+// Auth Service for admin authentication
+export const AuthService = {
+  async verifyPassword(password: string): Promise<boolean> {
+    const settings = await EventSettingsService.get()
+    return settings?.admin_password === password
+  },
+
+  async updatePassword(newPassword: string): Promise<void> {
+    await EventSettingsService.update({ admin_password: newPassword })
+  }
+}
