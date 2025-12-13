@@ -10,7 +10,7 @@ import type {
   SocketEvents,
   GlobalSetting,
 } from "../src/types/database";
-import { EventSettingsService } from "../src/lib/supabase-service";
+import { EventSettingsService, DeviceService } from "../src/lib/supabase-service";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "localhost";
@@ -224,16 +224,33 @@ app.prepare().then(() => {
         const settings = await EventSettingsService.get();
         const requireApproval = settings?.require_device_approval ?? true;
 
-        // Check if device already exists
+        // Check if device exists in database first
+        let dbDevice = await DeviceService.getByFingerprint(fingerprint);
+        
         let device = Array.from(state.devices.values()).find(
           (d) => d.fingerprint === fingerprint
         );
 
-        if (device) {
-          // Update existing device
-          device.socketId = socket.id;
-          device.lastHeartbeat = Date.now();
-          device.ip = ip;
+        if (dbDevice) {
+          // Device exists in database, update it
+          await DeviceService.update(dbDevice.id, {
+            last_seen: new Date().toISOString(),
+            last_active: new Date().toISOString(),
+          });
+
+          device = {
+            id: dbDevice.id,
+            fingerprint: dbDevice.fingerprint,
+            name: dbDevice.name || `Device ${state.devices.size + 1}`,
+            status: dbDevice.status,
+            socketId: socket.id,
+            lastHeartbeat: Date.now(),
+            ip,
+            userAgent,
+            teamId: dbDevice.current_team_id || undefined,
+          };
+
+          state.devices.set(dbDevice.id, device);
 
           // If previously blocked, reject
           if (device.status === "blocked") {
@@ -248,15 +265,24 @@ app.prepare().then(() => {
             teamId: device.teamId,
           });
         } else {
-          // Create new device - always start as guest
-          const deviceId = `dev_${Date.now()}_${Math.random()
-            .toString(36)
-            .substr(2, 9)}`;
-          
-          device = {
-            id: deviceId,
+          // Create new device in database - always start as guest
+          const newDevice = await DeviceService.create({
             fingerprint,
             name: `Device ${state.devices.size + 1}`,
+            device_type: userAgent.includes("Mobile") ? "mobile" : "desktop",
+            status: "guest",
+            current_team_id: null,
+            station: null,
+            last_seen: new Date().toISOString(),
+            last_active: new Date().toISOString(),
+            ip_address: ip,
+            user_agent: userAgent,
+          });
+
+          device = {
+            id: newDevice.id,
+            fingerprint: newDevice.fingerprint,
+            name: newDevice.name || `Device ${state.devices.size + 1}`,
             status: "guest",
             socketId: socket.id,
             lastHeartbeat: Date.now(),
@@ -264,17 +290,17 @@ app.prepare().then(() => {
             userAgent,
           };
 
-          state.devices.set(deviceId, device);
+          state.devices.set(newDevice.id, device);
 
           socket.emit("device_registered", {
-            deviceId,
+            deviceId: device.id,
             status: "guest",
           });
 
           // Notify admins
           adminNamespace.emit("device_connected", device);
 
-          console.log(`[STATION] New device connected as guest: ${deviceId}`);
+          console.log(`[STATION] New device connected as guest: ${device.id}`);
           if (!requireApproval) {
             console.log(`[STATION] Guest can register (approval not required)`);
           }

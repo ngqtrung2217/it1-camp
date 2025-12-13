@@ -20,6 +20,7 @@ import {
   LogOut,
   Shield,
   ChevronRight,
+  Image,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ const NAV_ITEMS = [
   { href: "/admin/tasks", label: "Task Management", icon: Gamepad2 },
   { href: "/admin/teams", label: "Teams", icon: Users },
   { href: "/admin/devices", label: "Devices", icon: Monitor },
+  { href: "/admin/gallery", label: "Drawing Gallery", icon: Image },
   { href: "/admin/activity", label: "Activity Log", icon: Activity },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];

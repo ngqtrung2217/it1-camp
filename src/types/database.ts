@@ -26,13 +26,15 @@ export interface Device {
   id: string;
   fingerprint: string;
   name: string | null;
-  device_type?: string;
+  device_type?: string | null;
   status: DeviceStatus;
   current_team_id: string | null;
-  station?: string;
-  last_seen?: string;
-  last_active?: string;
+  station?: string | null;
+  last_seen?: string | null;
+  last_active?: string | null;
   is_online?: boolean;
+  ip_address?: string | null;
+  user_agent?: string | null;
   created_at: string;
 }
 
