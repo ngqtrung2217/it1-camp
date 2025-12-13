@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useState, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Monitor,
   Users,
@@ -16,7 +16,7 @@ import {
   Code,
   Palette,
   Box,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   NeonCard,
   GlitchText,
@@ -24,8 +24,8 @@ import {
   StatusBadge,
   NeonButton,
   ToggleSwitch,
-} from '@/components/ui';
-import { BigTimer } from '@/components/ui/Timer';
+} from "@/components/ui";
+import { BigTimer } from "@/components/ui/Timer";
 import {
   getAllDevices,
   getAllTeams,
@@ -50,8 +50,8 @@ import {
   type ActivityLog,
   type GlobalSettings,
   type LeaderboardEntry,
-} from '@/lib/supabase-service';
-import toast from 'react-hot-toast';
+} from "@/lib/supabase-service";
+import toast from "react-hot-toast";
 
 export default function AdminDashboard() {
   // State
@@ -120,8 +120,8 @@ export default function AdminDashboard() {
         setSelectedTask(settingsData.current_task_id);
       }
     } catch (error) {
-      console.error('Error loading data:', error);
-      toast.error('Failed to load data from database');
+      console.error("Error loading data:", error);
+      toast.error("Failed to load data from database");
     } finally {
       setLoading(false);
     }
@@ -135,7 +135,7 @@ export default function AdminDashboard() {
   // Set up realtime subscriptions
   useEffect(() => {
     const devicesSub = subscribeToDevices((device, event) => {
-      if (event === 'DELETE') {
+      if (event === "DELETE") {
         setDevices((prev) => prev.filter((d) => d.id !== device.id));
       } else {
         setDevices((prev) => {
@@ -151,7 +151,7 @@ export default function AdminDashboard() {
     });
 
     const teamsSub = subscribeToTeams((team, event) => {
-      if (event === 'DELETE') {
+      if (event === "DELETE") {
         setTeams((prev) => prev.filter((t) => t.id !== team.id));
       } else {
         setTeams((prev) => {
@@ -186,8 +186,8 @@ export default function AdminDashboard() {
     const success = await setTimer(timerValue, true);
     if (success) {
       setTimerRunning(true);
-      await logActivity('timer_started', { seconds: timerValue });
-      toast.success('Timer started');
+      await logActivity("timer_started", { seconds: timerValue });
+      toast.success("Timer started");
     }
   };
 
@@ -196,8 +196,8 @@ export default function AdminDashboard() {
     const success = await togglePause(newPausedState);
     if (success) {
       setIsPaused(newPausedState);
-      await logActivity(newPausedState ? 'game_paused' : 'game_resumed');
-      toast.success(newPausedState ? 'Game paused' : 'Game resumed');
+      await logActivity(newPausedState ? "game_paused" : "game_resumed");
+      toast.success(newPausedState ? "Game paused" : "Game resumed");
     }
   };
 
@@ -206,8 +206,8 @@ export default function AdminDashboard() {
     if (success) {
       setTimerValue(300);
       setTimerRunning(false);
-      await logActivity('timer_reset');
-      toast.success('Timer reset');
+      await logActivity("timer_reset");
+      toast.success("Timer reset");
     }
   };
 
@@ -216,7 +216,10 @@ export default function AdminDashboard() {
     if (success) {
       setSelectedTask(taskId);
       const task = tasks.find((t) => t.id === taskId);
-      await logActivity('task_selected', { task_id: taskId, task_title: task?.title });
+      await logActivity("task_selected", {
+        task_id: taskId,
+        task_title: task?.title,
+      });
       toast.success(`Selected: ${task?.title}`);
     }
   };
@@ -224,37 +227,37 @@ export default function AdminDashboard() {
   // Stats cards config
   const statsCards = [
     {
-      label: 'Online Stations',
+      label: "Online Stations",
       value: statsData.onlineDevices,
       total: statsData.totalDevices,
       icon: Monitor,
-      color: 'text-neon-green',
-      bgColor: 'bg-neon-green/10',
-      borderColor: 'border-neon-green/30',
+      color: "text-neon-green",
+      bgColor: "bg-neon-green/10",
+      borderColor: "border-neon-green/30",
     },
     {
-      label: 'Teams',
+      label: "Teams",
       value: statsData.totalTeams,
       icon: Users,
-      color: 'text-neon-cyan',
-      bgColor: 'bg-neon-cyan/10',
-      borderColor: 'border-neon-cyan/30',
+      color: "text-neon-cyan",
+      bgColor: "bg-neon-cyan/10",
+      borderColor: "border-neon-cyan/30",
     },
     {
-      label: 'Active Games',
+      label: "Active Games",
       value: statsData.activeSessions,
       icon: Gamepad2,
-      color: 'text-neon-purple',
-      bgColor: 'bg-neon-purple/10',
-      borderColor: 'border-neon-purple/30',
+      color: "text-neon-purple",
+      bgColor: "bg-neon-purple/10",
+      borderColor: "border-neon-purple/30",
     },
     {
-      label: 'Avg Score',
+      label: "Avg Score",
       value: statsData.averageScore,
       icon: Trophy,
-      color: 'text-neon-orange',
-      bgColor: 'bg-neon-orange/10',
-      borderColor: 'border-neon-orange/30',
+      color: "text-neon-orange",
+      bgColor: "bg-neon-orange/10",
+      borderColor: "border-neon-orange/30",
     },
   ];
 
@@ -280,7 +283,7 @@ export default function AdminDashboard() {
             className="text-2xl md:text-3xl text-neon-cyan"
           />
           <p className="text-foreground/50 text-sm mt-1">
-            {settings?.event_name || 'IT1-CAMP'} • Real-time control
+            {settings?.event_name || "IT1-CAMP"} • Real-time control
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -296,7 +299,7 @@ export default function AdminDashboard() {
           <NeonButton
             variant="outline"
             size="sm"
-            onClick={() => window.location.href = '/admin/password'}
+            onClick={() => (window.location.href = "/admin/password")}
             className="gap-2"
           >
             <Settings className="w-4 h-4" />
@@ -328,7 +331,9 @@ export default function AdminDashboard() {
                   >
                     <AnimatedCounter value={stat.value} />
                     {stat.total !== undefined && (
-                      <span className="text-foreground/40 text-sm">/{stat.total}</span>
+                      <span className="text-foreground/40 text-sm">
+                        /{stat.total}
+                      </span>
                     )}
                   </div>
                   <div className="text-xs text-foreground/50">{stat.label}</div>
@@ -357,8 +362,8 @@ export default function AdminDashboard() {
                 initialTime={timerValue}
                 isRunning={timerRunning && !isPaused}
                 onComplete={() => {
-                  toast.success('Time is up!');
-                  logActivity('timer_completed');
+                  toast.success("Time is up!");
+                  logActivity("timer_completed");
                 }}
                 variant="cyan"
                 size="md"
@@ -368,7 +373,7 @@ export default function AdminDashboard() {
             {/* Timer Controls */}
             <div className="flex justify-center gap-2 mb-6">
               <NeonButton
-                variant={timerRunning ? 'secondary' : 'primary'}
+                variant={timerRunning ? "secondary" : "primary"}
                 size="sm"
                 onClick={timerRunning ? handlePauseTimer : handleStartTimer}
                 className="gap-2"
@@ -381,7 +386,7 @@ export default function AdminDashboard() {
                 ) : (
                   <>
                     <Play className="w-4 h-4" />
-                    {isPaused ? 'Resume' : 'Start'}
+                    {isPaused ? "Resume" : "Start"}
                   </>
                 )}
               </NeonButton>
@@ -399,7 +404,9 @@ export default function AdminDashboard() {
             {/* Quick Settings */}
             <div className="space-y-3 border-t border-border pt-4">
               <div className="flex items-center justify-between">
-                <span className="text-sm text-foreground/70">Sound Effects</span>
+                <span className="text-sm text-foreground/70">
+                  Sound Effects
+                </span>
                 <ToggleSwitch
                   checked={soundEnabled}
                   onChange={setSoundEnabled}
@@ -425,43 +432,50 @@ export default function AdminDashboard() {
             </div>
 
             <div className="space-y-2">
-              {tasks.filter(t => t.is_active).map((task) => {
-                const icons: Record<string, React.ReactNode> = {
-                  code: <Code className="w-4 h-4" />,
-                  draw: <Palette className="w-4 h-4" />,
-                  rubik: <Box className="w-4 h-4" />,
-                };
+              {tasks
+                .filter((t) => t.is_active)
+                .map((task) => {
+                  const icons: Record<string, React.ReactNode> = {
+                    code: <Code className="w-4 h-4" />,
+                    draw: <Palette className="w-4 h-4" />,
+                    rubik: <Box className="w-4 h-4" />,
+                  };
 
-                const isSelected = selectedTask === task.id;
-                return (
-                  <motion.button
-                    key={task.id}
-                    onClick={() => handleSelectTask(task.id)}
-                    className={`w-full p-3 rounded-lg border transition-all flex items-center gap-3 ${
-                      isSelected
-                        ? 'bg-neon-purple/20 border-neon-purple text-neon-purple'
-                        : 'bg-background-secondary/30 border-border hover:border-neon-purple/50'
-                    }`}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <div className={`p-1.5 rounded ${isSelected ? 'bg-neon-purple/30' : 'bg-foreground/10'}`}>
-                      {icons[task.type]}
-                    </div>
-                    <div className="flex-1 text-left">
-                      <div className="font-medium text-sm">{task.title}</div>
-                      <div className="text-xs text-foreground/50">
-                        {task.time_limit}s • {task.max_score}pts • {task.difficulty}
+                  const isSelected = selectedTask === task.id;
+                  return (
+                    <motion.button
+                      key={task.id}
+                      onClick={() => handleSelectTask(task.id)}
+                      className={`w-full p-3 rounded-lg border transition-all flex items-center gap-3 ${
+                        isSelected
+                          ? "bg-neon-purple/20 border-neon-purple text-neon-purple"
+                          : "bg-background-secondary/30 border-border hover:border-neon-purple/50"
+                      }`}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <div
+                        className={`p-1.5 rounded ${
+                          isSelected ? "bg-neon-purple/30" : "bg-foreground/10"
+                        }`}
+                      >
+                        {icons[task.type]}
                       </div>
-                    </div>
-                    {isSelected && (
-                      <div className="w-2 h-2 rounded-full bg-neon-purple animate-pulse" />
-                    )}
-                  </motion.button>
-                );
-              })}
+                      <div className="flex-1 text-left">
+                        <div className="font-medium text-sm">{task.title}</div>
+                        <div className="text-xs text-foreground/50">
+                          {task.time_limit}s • {task.max_score}pts •{" "}
+                          {task.difficulty}
+                        </div>
+                      </div>
+                      {isSelected && (
+                        <div className="w-2 h-2 rounded-full bg-neon-purple animate-pulse" />
+                      )}
+                    </motion.button>
+                  );
+                })}
 
-              {tasks.filter(t => t.is_active).length === 0 && (
+              {tasks.filter((t) => t.is_active).length === 0 && (
                 <p className="text-sm text-foreground/50 text-center py-4">
                   No active tasks. Create tasks in the database.
                 </p>
@@ -482,17 +496,17 @@ export default function AdminDashboard() {
               </div>
               <StatusBadge
                 status={`${statsData.onlineDevices} online`}
-                variant={statsData.onlineDevices > 0 ? 'success' : 'default'}
+                variant={statsData.onlineDevices > 0 ? "success" : "default"}
               />
             </div>
 
             <div className="space-y-2 max-h-[400px] overflow-y-auto">
               {devices.map((device) => {
                 const statusColors: Record<string, string> = {
-                  online: 'bg-neon-green',
-                  playing: 'bg-neon-purple',
-                  idle: 'bg-neon-orange',
-                  offline: 'bg-foreground/30',
+                  online: "bg-neon-green",
+                  playing: "bg-neon-purple",
+                  idle: "bg-neon-orange",
+                  offline: "bg-foreground/30",
                 };
 
                 return (
@@ -505,30 +519,37 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <div
-                          className={`w-2 h-2 rounded-full ${statusColors[device.status]}`}
+                          className={`w-2 h-2 rounded-full ${
+                            statusColors[device.status]
+                          }`}
                         />
                         <div>
-                          <div className="font-medium text-sm">{device.name}</div>
+                          <div className="font-medium text-sm">
+                            {device.name}
+                          </div>
                           <div className="text-xs text-foreground/50">
-                            {device.ip_address || 'No IP'}
+                            {device.ip_address || "No IP"}
                           </div>
                         </div>
                       </div>
                       <StatusBadge
                         status={device.status}
                         variant={
-                          device.status === 'online' || device.status === 'playing'
-                            ? 'success'
-                            : device.status === 'idle'
-                            ? 'warning'
-                            : 'default'
+                          device.status === "online" ||
+                          device.status === "playing"
+                            ? "success"
+                            : device.status === "idle"
+                            ? "warning"
+                            : "default"
                         }
                       />
                     </div>
 
                     {device.current_team_id && (
                       <div className="mt-2 text-xs text-foreground/60">
-                        Team: {teams.find((t) => t.id === device.current_team_id)?.name || 'Unknown'}
+                        Team:{" "}
+                        {teams.find((t) => t.id === device.current_team_id)
+                          ?.name || "Unknown"}
                       </div>
                     )}
                   </motion.div>
@@ -557,9 +578,9 @@ export default function AdminDashboard() {
             <div className="space-y-2">
               {leaderboard.map((entry, index) => {
                 const rankColors = [
-                  'text-yellow-400 bg-yellow-400/10 border-yellow-400/30',
-                  'text-gray-400 bg-gray-400/10 border-gray-400/30',
-                  'text-orange-500 bg-orange-500/10 border-orange-500/30',
+                  "text-yellow-400 bg-yellow-400/10 border-yellow-400/30",
+                  "text-gray-400 bg-gray-400/10 border-gray-400/30",
+                  "text-orange-500 bg-orange-500/10 border-orange-500/30",
                 ];
 
                 return (
@@ -572,13 +593,16 @@ export default function AdminDashboard() {
                   >
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm border ${
-                        rankColors[index] || 'text-foreground/50 bg-foreground/5 border-border'
+                        rankColors[index] ||
+                        "text-foreground/50 bg-foreground/5 border-border"
                       }`}
                     >
                       {index + 1}
                     </div>
                     <div className="flex-1">
-                      <div className="font-medium text-sm">{entry.team_name}</div>
+                      <div className="font-medium text-sm">
+                        {entry.team_name}
+                      </div>
                       <div className="text-xs text-foreground/50">
                         {entry.sessions_count} games
                       </div>
@@ -616,17 +640,18 @@ export default function AdminDashboard() {
           <AnimatePresence mode="popLayout">
             {activities.map((activity, index) => {
               const typeColors: Record<string, string> = {
-                timer_started: 'bg-neon-green',
-                timer_completed: 'bg-neon-orange',
-                game_paused: 'bg-neon-orange',
-                game_resumed: 'bg-neon-green',
-                task_selected: 'bg-neon-purple',
-                team_registered: 'bg-neon-cyan',
-                device_connected: 'bg-neon-green',
-                session_completed: 'bg-neon-cyan',
+                timer_started: "bg-neon-green",
+                timer_completed: "bg-neon-orange",
+                game_paused: "bg-neon-orange",
+                game_resumed: "bg-neon-green",
+                task_selected: "bg-neon-purple",
+                team_registered: "bg-neon-cyan",
+                device_connected: "bg-neon-green",
+                session_completed: "bg-neon-cyan",
               };
 
-              const actionColor = typeColors[activity.action] || 'bg-foreground/50';
+              const actionColor =
+                typeColors[activity.action] || "bg-foreground/50";
               const timeAgo = getTimeAgo(activity.created_at);
 
               return (
@@ -640,9 +665,7 @@ export default function AdminDashboard() {
                 >
                   <div className={`w-2 h-2 rounded-full ${actionColor}`} />
                   <div className="flex-1">
-                    <p className="text-sm">
-                      {formatActivityMessage(activity)}
-                    </p>
+                    <p className="text-sm">{formatActivityMessage(activity)}</p>
                   </div>
                   <span className="text-xs text-foreground/40">{timeAgo}</span>
                 </motion.div>
@@ -670,7 +693,7 @@ function getTimeAgo(dateString: string): string {
   const diffMin = Math.floor(diffSec / 60);
   const diffHour = Math.floor(diffMin / 60);
 
-  if (diffSec < 60) return 'just now';
+  if (diffSec < 60) return "just now";
   if (diffMin < 60) return `${diffMin} min ago`;
   if (diffHour < 24) return `${diffHour}h ago`;
   return date.toLocaleDateString();
@@ -680,29 +703,29 @@ function formatActivityMessage(activity: ActivityLog): string {
   const details = activity.details as Record<string, unknown> | null;
 
   switch (activity.action) {
-    case 'timer_started':
+    case "timer_started":
       return `Timer started (${details?.seconds}s)`;
-    case 'timer_completed':
-      return 'Timer completed';
-    case 'timer_reset':
-      return 'Timer reset';
-    case 'game_paused':
-      return 'Game paused';
-    case 'game_resumed':
-      return 'Game resumed';
-    case 'task_selected':
+    case "timer_completed":
+      return "Timer completed";
+    case "timer_reset":
+      return "Timer reset";
+    case "game_paused":
+      return "Game paused";
+    case "game_resumed":
+      return "Game resumed";
+    case "task_selected":
       return `Task selected: ${details?.task_title}`;
-    case 'team_registered':
+    case "team_registered":
       return `Team "${details?.team_name}" registered`;
-    case 'device_connected':
+    case "device_connected":
       return `Device connected: ${details?.device_name}`;
-    case 'device_status_changed':
+    case "device_status_changed":
       return `Device status changed to ${details?.status}`;
-    case 'session_started':
+    case "session_started":
       return `Game session started`;
-    case 'session_completed':
+    case "session_completed":
       return `Session completed with score ${details?.score}`;
     default:
-      return activity.action.replace(/_/g, ' ');
+      return activity.action.replace(/_/g, " ");
   }
 }

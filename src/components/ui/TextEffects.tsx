@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface GlitchTextProps {
   text: string;
   className?: string;
-  as?: 'h1' | 'h2' | 'h3' | 'h4' | 'p' | 'span';
+  as?: "h1" | "h2" | "h3" | "h4" | "p" | "span";
   glitchOnHover?: boolean;
   animate?: boolean;
 }
@@ -15,7 +15,7 @@ interface GlitchTextProps {
 export function GlitchText({
   text,
   className,
-  as: Component = 'span',
+  as: Component = "span",
   glitchOnHover = false,
   animate = false,
 }: GlitchTextProps) {
@@ -34,9 +34,9 @@ export function GlitchText({
   return (
     <Component
       className={cn(
-        'font-[family-name:var(--font-orbitron)] relative inline-block',
-        isGlitching && 'glitch-text',
-        glitchOnHover && 'hover:glitch-text',
+        "font-[family-name:var(--font-orbitron)] relative inline-block",
+        isGlitching && "glitch-text",
+        glitchOnHover && "hover:glitch-text",
         className
       )}
       data-text={text}
@@ -61,7 +61,7 @@ export function TypewriterText({
   speed = 50,
   onComplete,
 }: TypewriterTextProps) {
-  const [displayedText, setDisplayedText] = React.useState('');
+  const [displayedText, setDisplayedText] = React.useState("");
   const [currentIndex, setCurrentIndex] = React.useState(0);
 
   React.useEffect(() => {
@@ -77,7 +77,7 @@ export function TypewriterText({
   }, [currentIndex, text, speed, onComplete]);
 
   return (
-    <span className={cn('font-[family-name:var(--font-jetbrains)]', className)}>
+    <span className={cn("font-[family-name:var(--font-jetbrains)]", className)}>
       {displayedText}
       <span className="animate-pulse text-neon-cyan">|</span>
     </span>
@@ -121,7 +121,10 @@ export function AnimatedCounter({
       key={value}
       initial={{ scale: 1.2, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      className={cn('font-[family-name:var(--font-orbitron)] tabular-nums', className)}
+      className={cn(
+        "font-[family-name:var(--font-orbitron)] tabular-nums",
+        className
+      )}
     >
       {displayValue}
     </motion.span>

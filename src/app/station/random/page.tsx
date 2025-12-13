@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
-import { RandomGameSelector } from '@/components/station/RandomGameSelector';
-import type { Task } from '@/types/database';
+import React from "react";
+import { useRouter } from "next/navigation";
+import { RandomGameSelector } from "@/components/station/RandomGameSelector";
+import type { Task } from "@/types/database";
 
 export default function RandomPage() {
   const router = useRouter();
@@ -18,7 +18,7 @@ export default function RandomPage() {
   };
 
   const handleHome = () => {
-    router.push('/station');
+    router.push("/station");
   };
 
   return (

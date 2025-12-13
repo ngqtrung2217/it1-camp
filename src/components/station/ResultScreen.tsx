@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Trophy,
   Star,
@@ -17,14 +17,14 @@ import {
   ChevronRight,
   CheckCircle,
   XCircle,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   NeonCard,
   NeonButton,
   GlitchText,
   AnimatedCounter,
-} from '@/components/ui';
-import { Session, Task, AIFeedback } from '@/types/database';
+} from "@/components/ui";
+import { Session, Task, AIFeedback } from "@/types/database";
 
 interface ResultScreenProps {
   session: Session;
@@ -47,20 +47,25 @@ export function ResultScreen({
 }: ResultScreenProps) {
   const score = session.final_score || 0;
   const feedback = session.ai_feedback;
-  
+
   const getScoreGrade = (score: number) => {
-    if (score >= 90) return { grade: 'S', color: 'text-yellow-400', label: 'EXCEPTIONAL' };
-    if (score >= 80) return { grade: 'A', color: 'text-neon-green', label: 'EXCELLENT' };
-    if (score >= 70) return { grade: 'B', color: 'text-neon-cyan', label: 'GOOD' };
-    if (score >= 60) return { grade: 'C', color: 'text-foreground', label: 'AVERAGE' };
-    if (score >= 50) return { grade: 'D', color: 'text-neon-orange', label: 'BELOW AVERAGE' };
-    return { grade: 'F', color: 'text-neon-red', label: 'NEEDS IMPROVEMENT' };
+    if (score >= 90)
+      return { grade: "S", color: "text-yellow-400", label: "EXCEPTIONAL" };
+    if (score >= 80)
+      return { grade: "A", color: "text-neon-green", label: "EXCELLENT" };
+    if (score >= 70)
+      return { grade: "B", color: "text-neon-cyan", label: "GOOD" };
+    if (score >= 60)
+      return { grade: "C", color: "text-foreground", label: "AVERAGE" };
+    if (score >= 50)
+      return { grade: "D", color: "text-neon-orange", label: "BELOW AVERAGE" };
+    return { grade: "F", color: "text-neon-red", label: "NEEDS IMPROVEMENT" };
   };
 
   const { grade, color, label } = getScoreGrade(score);
 
   return (
-    <div className={cn('max-w-2xl mx-auto space-y-8', className)}>
+    <div className={cn("max-w-2xl mx-auto space-y-8", className)}>
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -20 }}
@@ -70,7 +75,7 @@ export function ResultScreen({
         <motion.div
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
-          transition={{ type: 'spring', delay: 0.2 }}
+          transition={{ type: "spring", delay: 0.2 }}
           className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-neon-cyan/10 border-2 border-neon-cyan mb-4"
         >
           <Trophy className="w-10 h-10 text-neon-cyan" />
@@ -84,9 +89,9 @@ export function ResultScreen({
 
         {task && (
           <p className="text-foreground/50">
-            {task.type === 'code' && 'Coding Challenge'}
-            {task.type === 'draw' && 'Drawing Challenge'}
-            {task.type === 'rubik' && "Rubik's Challenge"}
+            {task.type === "code" && "Coding Challenge"}
+            {task.type === "draw" && "Drawing Challenge"}
+            {task.type === "rubik" && "Rubik's Challenge"}
           </p>
         )}
       </motion.div>
@@ -99,7 +104,7 @@ export function ResultScreen({
         className="relative"
       >
         <NeonCard
-          variant={score >= 70 ? 'green' : score >= 50 ? 'cyan' : 'red'}
+          variant={score >= 70 ? "green" : score >= 50 ? "cyan" : "red"}
           glow
           className="p-8 text-center"
         >
@@ -107,14 +112,14 @@ export function ResultScreen({
           <motion.div
             initial={{ scale: 0, rotate: -180 }}
             animate={{ scale: 1, rotate: 0 }}
-            transition={{ type: 'spring', delay: 0.5 }}
+            transition={{ type: "spring", delay: 0.5 }}
             className={cn(
-              'absolute -top-6 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full flex items-center justify-center text-3xl font-bold font-[family-name:var(--font-orbitron)] border-4',
+              "absolute -top-6 left-1/2 -translate-x-1/2 w-16 h-16 rounded-full flex items-center justify-center text-3xl font-bold font-[family-name:var(--font-orbitron)] border-4",
               color,
-              score >= 90 && 'bg-yellow-400/20 border-yellow-400',
-              score >= 70 && score < 90 && 'bg-neon-green/20 border-neon-green',
-              score >= 50 && score < 70 && 'bg-neon-cyan/20 border-neon-cyan',
-              score < 50 && 'bg-neon-red/20 border-neon-red'
+              score >= 90 && "bg-yellow-400/20 border-yellow-400",
+              score >= 70 && score < 90 && "bg-neon-green/20 border-neon-green",
+              score >= 50 && score < 70 && "bg-neon-cyan/20 border-neon-cyan",
+              score < 50 && "bg-neon-red/20 border-neon-red"
             )}
           >
             {grade}
@@ -124,10 +129,10 @@ export function ResultScreen({
           <div className="mt-8 mb-4">
             <div
               className={cn(
-                'text-7xl md:text-8xl font-bold font-[family-name:var(--font-orbitron)]',
+                "text-7xl md:text-8xl font-bold font-[family-name:var(--font-orbitron)]",
                 color,
-                score >= 70 && 'text-glow-green',
-                score < 70 && score >= 50 && 'text-glow-cyan'
+                score >= 70 && "text-glow-green",
+                score < 70 && score >= 50 && "text-glow-cyan"
               )}
             >
               <AnimatedCounter value={score} duration={1.5} />
@@ -136,7 +141,7 @@ export function ResultScreen({
           </div>
 
           {/* Label */}
-          <p className={cn('text-lg font-medium', color)}>{label}</p>
+          <p className={cn("text-lg font-medium", color)}>{label}</p>
 
           {/* Stars */}
           <div className="flex justify-center gap-1 mt-4">
@@ -149,10 +154,10 @@ export function ResultScreen({
               >
                 <Star
                   className={cn(
-                    'w-6 h-6',
+                    "w-6 h-6",
                     i < Math.ceil(score / 20)
-                      ? 'text-yellow-400 fill-yellow-400'
-                      : 'text-foreground/20'
+                      ? "text-yellow-400 fill-yellow-400"
+                      : "text-foreground/20"
                   )}
                 />
               </motion.div>
@@ -167,8 +172,8 @@ export function ResultScreen({
               transition={{ delay: 1 }}
               className="mt-4 p-2 rounded bg-neon-red/10 border border-neon-red/30 text-sm text-neon-red"
             >
-              -{session.penalty_count * 5}% penalty ({session.penalty_count}{' '}
-              {session.penalty_count === 1 ? 'mistake' : 'mistakes'})
+              -{session.penalty_count * 5}% penalty ({session.penalty_count}{" "}
+              {session.penalty_count === 1 ? "mistake" : "mistakes"})
             </motion.div>
           )}
         </NeonCard>
@@ -277,10 +282,10 @@ export function TestCaseResult({
       animate={{ opacity: 1, x: 0 }}
       transition={{ delay: index * 0.1 }}
       className={cn(
-        'rounded-lg border overflow-hidden',
+        "rounded-lg border overflow-hidden",
         passed
-          ? 'border-neon-green/30 bg-neon-green/5'
-          : 'border-neon-red/30 bg-neon-red/5'
+          ? "border-neon-green/30 bg-neon-green/5"
+          : "border-neon-red/30 bg-neon-red/5"
       )}
     >
       <button
@@ -296,7 +301,7 @@ export function TestCaseResult({
           )}
           <span className="font-medium">
             Test Case #{index + 1}
-            {hidden && ' (Hidden)'}
+            {hidden && " (Hidden)"}
           </span>
         </div>
         {!hidden && (
@@ -310,7 +315,7 @@ export function TestCaseResult({
         {expanded && !hidden && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
+            animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             className="border-t border-border overflow-hidden"
           >

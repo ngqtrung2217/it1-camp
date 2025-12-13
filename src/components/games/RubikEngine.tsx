@@ -1,21 +1,23 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Play,
   Pause,
   RotateCcw,
   Trophy,
   Clock,
-  Target,
+  Box,
+  Timer,
+  CheckCircle,
+  AlertCircle,
   Zap,
-  Flame,
-  Puzzle,
-  Eye,
-} from 'lucide-react';
-import { NeonButton, NeonCard, BigTimer } from '@/components/ui';
-import { cn, playSound } from '@/lib/utils';
+  Hand,
+  Shuffle,
+} from "lucide-react";
+import { NeonButton, NeonCard, BigTimer } from "@/components/ui";
+import { cn, playSound } from "@/lib/utils";
 
 // ================
 // Types
@@ -28,212 +30,304 @@ interface RubikEngineProps {
   onTimeUp?: () => void;
 }
 
-interface PatternStep {
-  color: string;
-  position: number;
+// Generate random scramble
+function generateScramble(length: number = 20): string[] {
+  const scramble: string[] = [];
+  const faces = ["U", "D", "R", "L", "F", "B"];
+  const modifiers = ["", "'", "2"];
+  const opposites: Record<string, string> = {
+    U: "D",
+    D: "U",
+    R: "L",
+    L: "R",
+    F: "B",
+    B: "F",
+  };
+  let lastFace = "";
+  let secondLastFace = "";
+
+  for (let i = 0; i < length; i++) {
+    let face: string;
+    do {
+      face = faces[Math.floor(Math.random() * faces.length)];
+    } while (
+      face === lastFace ||
+      (face === opposites[lastFace] && face === secondLastFace)
+    );
+
+    const modifier = modifiers[Math.floor(Math.random() * modifiers.length)];
+    scramble.push(face + modifier);
+
+    secondLastFace = lastFace;
+    lastFace = face;
+  }
+
+  return scramble;
 }
 
 // ================
-// Constants
-// ================
-const COLORS = [
-  '#FF073A', // Red
-  '#39FF14', // Green  
-  '#00E5FF', // Cyan
-  '#FFD700', // Yellow
-  '#FF6B00', // Orange
-  '#BF00FF', // Purple
-];
-
-const PATTERN_SIZE = 9; // 3x3 grid
-const SEQUENCE_LENGTH = 5; // Start with 5 patterns
-
-// ================
-// Pattern Memory Game
+// Rubik's Cube Timer Game
 // ================
 export function RubikEngine({
   taskId,
   timeLimit,
-  targetTime = 30,
+  targetTime = 60,
   onSubmit,
   onTimeUp,
 }: RubikEngineProps) {
   // Game state
-  const [gameState, setGameState] = useState<'ready' | 'showing' | 'input' | 'complete'>('ready');
-  const [pattern, setPattern] = useState<PatternStep[]>([]);
-  const [userPattern, setUserPattern] = useState<number[]>([]);
-  const [currentShowIndex, setCurrentShowIndex] = useState(0);
-  const [score, setScore] = useState(0);
-  const [round, setRound] = useState(1);
-  const [moves, setMoves] = useState(0);
-  const [elapsedTime, setElapsedTime] = useState(0);
+  const [gameState, setGameState] = useState<
+    "scramble" | "inspection" | "solving" | "complete"
+  >("scramble");
+  const [scramble, setScramble] = useState<string[]>([]);
+  const [solveTime, setSolveTime] = useState(0);
+  const [inspectionTime, setInspectionTime] = useState(15);
+  const [solveTimes, setSolveTimes] = useState<number[]>([]);
+  const [currentAttempt, setCurrentAttempt] = useState(1);
+  const [totalAttempts] = useState(5);
   const [timeRemaining, setTimeRemaining] = useState(timeLimit);
-  const [highlightedCell, setHighlightedCell] = useState<number | null>(null);
-  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
-  const [streak, setStreak] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const [holdingSpace, setHoldingSpace] = useState(false);
+  const [readyToStart, setReadyToStart] = useState(false);
+  const [penalty, setPenalty] = useState<"+2" | "DNF" | null>(null);
 
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
-  const showTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const solveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const inspectionTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const holdStartRef = useRef<number>(0);
 
-  // Generate random pattern
-  const generatePattern = useCallback((length: number) => {
-    const newPattern: PatternStep[] = [];
-    for (let i = 0; i < length; i++) {
-      newPattern.push({
-        color: COLORS[Math.floor(Math.random() * COLORS.length)],
-        position: Math.floor(Math.random() * PATTERN_SIZE),
-      });
-    }
-    return newPattern;
+  // Generate new scramble
+  const newScramble = useCallback(() => {
+    setScramble(generateScramble(20));
+    setGameState("scramble");
+    setSolveTime(0);
+    setInspectionTime(15);
+    setPenalty(null);
+    setHoldingSpace(false);
+    setReadyToStart(false);
   }, []);
 
-  // Start new round
-  const startRound = useCallback(() => {
-    const patternLength = SEQUENCE_LENGTH + Math.floor(round / 2);
-    const newPattern = generatePattern(patternLength);
-    setPattern(newPattern);
-    setUserPattern([]);
-    setCurrentShowIndex(0);
-    setGameState('showing');
-  }, [round, generatePattern]);
-
-  // Show pattern animation
+  // Initialize on mount
   useEffect(() => {
-    if (gameState !== 'showing') return;
-
-    if (currentShowIndex < pattern.length) {
-      const step = pattern[currentShowIndex];
-      setHighlightedCell(step.position);
-      
-      showTimeoutRef.current = setTimeout(() => {
-        setHighlightedCell(null);
-        setTimeout(() => {
-          setCurrentShowIndex(prev => prev + 1);
-        }, 200);
-      }, 600);
-    } else {
-      // Done showing, switch to input mode
-      setGameState('input');
-    }
-
-    return () => {
-      if (showTimeoutRef.current) {
-        clearTimeout(showTimeoutRef.current);
-      }
-    };
-  }, [gameState, currentShowIndex, pattern]);
-
-  // Start timer when game begins
-  useEffect(() => {
-    if (gameState === 'input' || gameState === 'showing') {
-      timerRef.current = setInterval(() => {
-        setElapsedTime(prev => prev + 0.1);
-      }, 100);
-    } else {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
-    }
-
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-      }
-    };
-  }, [gameState]);
+    newScramble();
+  }, [newScramble]);
 
   // Handle time up
   useEffect(() => {
     if (timeRemaining <= 0 && onTimeUp) {
-      setGameState('complete');
+      setGameState("complete");
       onTimeUp();
     }
   }, [timeRemaining, onTimeUp]);
 
-  // Handle cell click
-  const handleCellClick = (position: number) => {
-    if (gameState !== 'input') return;
-
-    setMoves(prev => prev + 1);
-    const newUserPattern = [...userPattern, position];
-    setUserPattern(newUserPattern);
-    
-    // Flash the cell
-    setHighlightedCell(position);
-    setTimeout(() => setHighlightedCell(null), 150);
-
-    // Check if correct
-    const currentIndex = newUserPattern.length - 1;
-    const isCorrect = pattern[currentIndex]?.position === position;
-
-    if (!isCorrect) {
-      // Wrong!
-      setFeedback('wrong');
-      playSound('error');
-      setTimeout(() => {
-        setFeedback(null);
-        setStreak(0);
-        // Reset round
-        setUserPattern([]);
-        startRound();
-      }, 500);
-      return;
+  // Start solving
+  const startSolving = useCallback(() => {
+    if (inspectionTimerRef.current) {
+      clearInterval(inspectionTimerRef.current);
     }
+    setGameState("solving");
+    setSolveTime(0);
+  }, []);
 
-    // Correct!
-    setFeedback('correct');
-    playSound('success');
-    setTimeout(() => setFeedback(null), 200);
+  // Inspection timer
+  useEffect(() => {
+    if (gameState !== "inspection" || isPaused) return;
 
-    // Check if completed pattern
-    if (newUserPattern.length === pattern.length) {
-      // Calculate score
-      const timeBonus = Math.max(0, Math.floor((targetTime - elapsedTime) * 10));
-      const roundScore = pattern.length * 10 + timeBonus;
-      const streakBonus = streak * 5;
-      
-      setScore(prev => prev + roundScore + streakBonus);
-      setStreak(prev => prev + 1);
-      setRound(prev => prev + 1);
-
-      // Small delay then start next round
-      setTimeout(() => {
-        if (round < 10) {
-          startRound();
-        } else {
-          // Game complete!
-          setGameState('complete');
-          onSubmit(elapsedTime, moves);
+    inspectionTimerRef.current = setInterval(() => {
+      setInspectionTime((prev) => {
+        if (prev <= 1) {
+          setPenalty("+2");
+          startSolving();
+          return 0;
         }
-      }, 1000);
+        if (prev <= 8) {
+          playSound("tick");
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      if (inspectionTimerRef.current) {
+        clearInterval(inspectionTimerRef.current);
+      }
+    };
+  }, [gameState, isPaused, startSolving]);
+
+  // Solve timer
+  useEffect(() => {
+    if (gameState !== "solving" || isPaused) return;
+
+    solveTimerRef.current = setInterval(() => {
+      setSolveTime((prev) => prev + 0.01);
+    }, 10);
+
+    return () => {
+      if (solveTimerRef.current) {
+        clearInterval(solveTimerRef.current);
+      }
+    };
+  }, [gameState, isPaused]);
+
+  // Stop solving
+  const stopSolving = useCallback(() => {
+    if (solveTimerRef.current) {
+      clearInterval(solveTimerRef.current);
+    }
+
+    let finalTime = solveTime;
+    if (penalty === "+2") {
+      finalTime += 2;
+    }
+
+    const newTimes = [...solveTimes, finalTime];
+    setSolveTimes(newTimes);
+    playSound("success");
+
+    if (currentAttempt < totalAttempts) {
+      setCurrentAttempt((prev) => prev + 1);
+      setTimeout(() => newScramble(), 1500);
+    } else {
+      setGameState("complete");
+    }
+  }, [
+    solveTime,
+    penalty,
+    solveTimes,
+    currentAttempt,
+    totalAttempts,
+    newScramble,
+  ]);
+
+  // Keyboard controls
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !isPaused) {
+        e.preventDefault();
+
+        if (gameState === "scramble") {
+          setGameState("inspection");
+          playSound("tick");
+        } else if (gameState === "inspection") {
+          if (!holdingSpace) {
+            setHoldingSpace(true);
+            holdStartRef.current = Date.now();
+          }
+        } else if (gameState === "solving") {
+          stopSolving();
+        }
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "Space" && !isPaused) {
+        e.preventDefault();
+
+        if (gameState === "inspection" && holdingSpace) {
+          const holdDuration = Date.now() - holdStartRef.current;
+          if (holdDuration >= 500) {
+            startSolving();
+          }
+          setHoldingSpace(false);
+          setReadyToStart(false);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keyup", handleKeyUp);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keyup", handleKeyUp);
+    };
+  }, [gameState, isPaused, holdingSpace, startSolving, stopSolving]);
+
+  // Check if holding long enough
+  useEffect(() => {
+    if (holdingSpace && gameState === "inspection") {
+      const checkHold = setTimeout(() => {
+        setReadyToStart(true);
+        playSound("success");
+      }, 500);
+
+      return () => clearTimeout(checkHold);
+    }
+  }, [holdingSpace, gameState]);
+
+  // Calculate average (remove best and worst for Ao5)
+  const calculateAverage = (times: number[]): number | null => {
+    if (times.length < 3) return null;
+
+    const sorted = [...times].sort((a, b) => a - b);
+    if (times.length >= 5) {
+      const middle = sorted.slice(1, -1);
+      return middle.reduce((a, b) => a + b, 0) / middle.length;
+    }
+    return times.reduce((a, b) => a + b, 0) / times.length;
+  };
+
+  const bestTime = solveTimes.length > 0 ? Math.min(...solveTimes) : null;
+  const average = calculateAverage(solveTimes);
+
+  // Format time
+  const formatTime = (time: number): string => {
+    const minutes = Math.floor(time / 60);
+    const seconds = Math.floor(time % 60);
+    const ms = Math.floor((time % 1) * 100);
+
+    if (minutes > 0) {
+      return `${minutes}:${seconds.toString().padStart(2, "0")}.${ms
+        .toString()
+        .padStart(2, "0")}`;
+    }
+    return `${seconds}.${ms.toString().padStart(2, "0")}`;
+  };
+
+  // Handle manual start
+  const handleManualStart = () => {
+    if (isPaused) return;
+
+    if (gameState === "scramble") {
+      setGameState("inspection");
+      playSound("tick");
     }
   };
 
-  // Start game
-  const handleStart = () => {
-    setScore(0);
-    setRound(1);
-    setMoves(0);
-    setElapsedTime(0);
-    setStreak(0);
-    startRound();
+  const handleTouchStart = () => {
+    if (gameState === "inspection" && !isPaused) {
+      setHoldingSpace(true);
+      holdStartRef.current = Date.now();
+    }
   };
 
-  // Reset game
-  const handleReset = () => {
-    setGameState('ready');
-    setScore(0);
-    setRound(1);
-    setMoves(0);
-    setElapsedTime(0);
-    setStreak(0);
-    setPattern([]);
-    setUserPattern([]);
+  const handleTouchEnd = () => {
+    if (gameState === "inspection" && holdingSpace) {
+      const holdDuration = Date.now() - holdStartRef.current;
+      if (holdDuration >= 500) {
+        startSolving();
+      }
+      setHoldingSpace(false);
+      setReadyToStart(false);
+    } else if (gameState === "solving" && !isPaused) {
+      stopSolving();
+    }
   };
 
-  // Submit final score
+  // Submit final results
   const handleSubmit = () => {
-    onSubmit(elapsedTime, moves);
+    const avgTime =
+      average ||
+      (solveTimes.length > 0
+        ? solveTimes.reduce((a, b) => a + b, 0) / solveTimes.length
+        : 0);
+    onSubmit(avgTime, solveTimes.length);
+  };
+
+  // Reset all
+  const handleReset = () => {
+    setSolveTimes([]);
+    setCurrentAttempt(1);
+    newScramble();
   };
 
   return (
@@ -241,211 +335,271 @@ export function RubikEngine({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-neon-yellow font-[family-name:var(--font-orbitron)]">
-            Pattern Memory
+          <h2 className="text-xl font-bold text-neon-purple font-[family-name:var(--font-orbitron)]">
+            Rubik's Cube Challenge
           </h2>
           <p className="text-sm text-foreground/60 mt-1">
-            Remember and repeat the pattern!
+            Attempt {currentAttempt}/{totalAttempts} • Speedcubing Timer
           </p>
         </div>
-        
-        <BigTimer
-          initialTime={timeLimit}
-          onTimeChange={setTimeRemaining}
-          autoStart={gameState !== 'ready'}
-          className="scale-75"
-        />
+
+        <div className="flex items-center gap-3">
+          <NeonButton
+            variant="outline"
+            size="sm"
+            onClick={() => setIsPaused(!isPaused)}
+          >
+            {isPaused ? (
+              <Play className="w-4 h-4" />
+            ) : (
+              <Pause className="w-4 h-4" />
+            )}
+          </NeonButton>
+          <BigTimer
+            initialTime={timeLimit}
+            onTimeChange={setTimeRemaining}
+            autoStart={gameState !== "complete" && !isPaused}
+            className="scale-75"
+          />
+        </div>
       </div>
 
       {/* Stats bar */}
       <div className="grid grid-cols-4 gap-4">
         <NeonCard className="p-3 text-center">
-          <div className="text-xs text-foreground/50 mb-1">Round</div>
-          <div className="text-2xl font-bold text-neon-cyan">{round}/10</div>
-        </NeonCard>
-        <NeonCard className="p-3 text-center">
-          <div className="text-xs text-foreground/50 mb-1">Score</div>
-          <div className="text-2xl font-bold text-neon-green">{score}</div>
-        </NeonCard>
-        <NeonCard className="p-3 text-center">
-          <div className="text-xs text-foreground/50 mb-1">Streak</div>
-          <div className="text-2xl font-bold text-neon-yellow flex items-center gap-1">
-            {streak}
-            <Flame className="w-6 h-6" />
+          <div className="text-xs text-foreground/50 mb-1">Best</div>
+          <div className="text-xl font-bold text-neon-green">
+            {bestTime !== null ? formatTime(bestTime) : "--"}
           </div>
         </NeonCard>
         <NeonCard className="p-3 text-center">
-          <div className="text-xs text-foreground/50 mb-1">Time</div>
-          <div className="text-2xl font-bold text-neon-purple">{elapsedTime.toFixed(1)}s</div>
+          <div className="text-xs text-foreground/50 mb-1">Average</div>
+          <div className="text-xl font-bold text-neon-cyan">
+            {average !== null ? formatTime(average) : "--"}
+          </div>
+        </NeonCard>
+        <NeonCard className="p-3 text-center">
+          <div className="text-xs text-foreground/50 mb-1">Solves</div>
+          <div className="text-xl font-bold text-neon-yellow">
+            {solveTimes.length}/{totalAttempts}
+          </div>
+        </NeonCard>
+        <NeonCard className="p-3 text-center">
+          <div className="text-xs text-foreground/50 mb-1">Attempt</div>
+          <div className="text-xl font-bold text-neon-purple">
+            #{currentAttempt}
+          </div>
         </NeonCard>
       </div>
 
-      {/* Game area */}
-      <div className="flex-1 flex items-center justify-center">
-        {gameState === 'ready' && (
+      {/* Main game area */}
+      <div className="flex-1 flex flex-col items-center justify-center">
+        {gameState === "complete" ? (
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             className="text-center"
           >
-            <Puzzle className="w-16 h-16 text-neon-purple mb-6" />
-            <h3 className="text-2xl font-bold text-neon-yellow mb-4">
-              Pattern Memory Challenge
-            </h3>
-            <p className="text-foreground/60 mb-8 max-w-md">
-              Watch the pattern carefully, then repeat it by clicking the cells in the same order.
-              Complete 10 rounds to win!
-            </p>
-            <NeonButton variant="primary" size="lg" onClick={handleStart}>
-              <Play className="w-5 h-5 mr-2" />
-              Start Game
-            </NeonButton>
-          </motion.div>
-        )}
-
-        {gameState === 'complete' && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="text-center"
-          >
-            <Trophy className="w-16 h-16 text-neon-yellow mb-6" />
+            <Trophy className="w-16 h-16 text-neon-yellow mx-auto mb-6" />
             <h3 className="text-2xl font-bold text-neon-green mb-4">
-              Challenge Complete!
+              Session Complete!
             </h3>
-            <div className="grid grid-cols-2 gap-4 mb-8 max-w-sm mx-auto">
+
+            <div className="grid grid-cols-2 gap-4 mb-6 max-w-md mx-auto">
               <NeonCard variant="green" className="p-4">
-                <Trophy className="w-8 h-8 text-neon-green mx-auto mb-2" />
-                <div className="text-3xl font-bold">{score}</div>
-                <div className="text-xs text-foreground/50">Final Score</div>
+                <Zap className="w-8 h-8 text-neon-green mx-auto mb-2" />
+                <div className="text-3xl font-bold font-mono">
+                  {bestTime !== null ? formatTime(bestTime) : "--"}
+                </div>
+                <div className="text-xs text-foreground/50">Best Time</div>
               </NeonCard>
               <NeonCard variant="cyan" className="p-4">
-                <Clock className="w-8 h-8 text-neon-cyan mx-auto mb-2" />
-                <div className="text-3xl font-bold">{elapsedTime.toFixed(1)}s</div>
-                <div className="text-xs text-foreground/50">Total Time</div>
+                <Timer className="w-8 h-8 text-neon-cyan mx-auto mb-2" />
+                <div className="text-3xl font-bold font-mono">
+                  {average !== null ? formatTime(average) : "--"}
+                </div>
+                <div className="text-xs text-foreground/50">Ao5 Average</div>
               </NeonCard>
             </div>
+
+            <div className="flex gap-2 justify-center mb-8">
+              {solveTimes.map((time, i) => (
+                <div
+                  key={i}
+                  className={cn(
+                    "px-3 py-1 rounded text-sm font-mono",
+                    time === bestTime
+                      ? "bg-neon-green/20 text-neon-green"
+                      : "bg-foreground/10 text-foreground/70"
+                  )}
+                >
+                  {formatTime(time)}
+                </div>
+              ))}
+            </div>
+
             <div className="flex gap-4 justify-center">
               <NeonButton variant="secondary" onClick={handleReset}>
                 <RotateCcw className="w-4 h-4 mr-2" />
-                Play Again
+                New Session
               </NeonButton>
               <NeonButton variant="primary" onClick={handleSubmit}>
                 <Trophy className="w-4 h-4 mr-2" />
-                Submit Score
+                Submit Results
               </NeonButton>
             </div>
           </motion.div>
-        )}
-
-        {(gameState === 'showing' || gameState === 'input') && (
-          <div className="flex flex-col items-center gap-6">
-            {/* Status message */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={gameState}
-                initial={{ opacity: 0, y: -20 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 20 }}
-                className={cn(
-                  'text-xl font-bold px-6 py-2 rounded-full',
-                  gameState === 'showing'
-                    ? 'bg-neon-cyan/20 text-neon-cyan'
-                    : 'bg-neon-green/20 text-neon-green'
-                )}
-              >
-                {gameState === 'showing' ? (
-                  <span className="flex items-center gap-2">
-                    <Eye className="w-5 h-5" />
-                    Watch carefully!
-                  </span>
-                ) : (
-                  <span className="flex items-center gap-2">
-                    <Target className="w-5 h-5" />
-                    Your turn!
-                  </span>
-                )}
-              </motion.div>
-            </AnimatePresence>
-
-            {/* Progress indicator */}
-            {gameState === 'input' && (
-              <div className="flex gap-1">
-                {pattern.map((_, i) => (
+        ) : (
+          <div
+            className="w-full max-w-2xl flex flex-col items-center gap-6"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            onMouseDown={handleTouchStart}
+            onMouseUp={handleTouchEnd}
+          >
+            {/* Timer display */}
+            <div className="relative">
+              {gameState === "inspection" && (
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="text-center"
+                >
                   <div
+                    className={cn(
+                      "text-9xl font-mono font-bold mb-6",
+                      inspectionTime <= 3
+                        ? "text-neon-red"
+                        : inspectionTime <= 8
+                        ? "text-neon-yellow"
+                        : "text-neon-cyan"
+                    )}
+                  >
+                    {inspectionTime}
+                  </div>
+                  <p className="text-foreground/60 mb-4">Inspection Time</p>
+
+                  <motion.div
+                    className={cn(
+                      "py-4 px-8 rounded-xl text-lg font-bold transition-colors",
+                      readyToStart
+                        ? "bg-neon-green/20 text-neon-green"
+                        : holdingSpace
+                        ? "bg-neon-yellow/20 text-neon-yellow"
+                        : "bg-foreground/10 text-foreground/50"
+                    )}
+                    animate={holdingSpace ? { scale: [1, 1.02, 1] } : {}}
+                    transition={{ repeat: Infinity, duration: 0.3 }}
+                  >
+                    {readyToStart ? (
+                      <span className="flex items-center gap-2 justify-center">
+                        <CheckCircle className="w-5 h-5" /> Release to Start!
+                      </span>
+                    ) : holdingSpace ? (
+                      <span className="flex items-center gap-2 justify-center">
+                        <Hand className="w-5 h-5" /> Hold...
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2 justify-center">
+                        <Hand className="w-5 h-5" /> Hold Space to Start
+                      </span>
+                    )}
+                  </motion.div>
+                </motion.div>
+              )}
+
+              {gameState === "solving" && (
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="text-center"
+                >
+                  <div className="text-9xl font-mono font-bold text-neon-green mb-6">
+                    {formatTime(solveTime)}
+                  </div>
+                  {penalty && (
+                    <div className="text-neon-yellow text-xl mb-2">
+                      {penalty} penalty
+                    </div>
+                  )}
+                  <p className="text-foreground/60 mb-4">Solving...</p>
+                  <div className="py-4 px-8 rounded-xl bg-neon-red/20 text-neon-red text-lg font-bold">
+                    Press Space to Stop
+                  </div>
+                </motion.div>
+              )}
+
+              {gameState === "scramble" && (
+                <motion.div
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  className="text-center"
+                >
+                  <Box className="w-24 h-24 text-neon-purple mx-auto mb-8" />
+                  <h3 className="text-3xl font-bold text-neon-yellow mb-6">
+                    Ready Your Cube!
+                  </h3>
+                  <p className="text-foreground/60 text-lg mb-10 max-w-md">
+                    Scramble your physical cube, then press Space to start
+                    inspection.
+                  </p>
+                  <NeonButton
+                    variant="primary"
+                    size="lg"
+                    onClick={handleManualStart}
+                    disabled={isPaused}
+                  >
+                    <Play className="w-5 h-5 mr-2" />
+                    Start Inspection
+                  </NeonButton>
+                </motion.div>
+              )}
+            </div>
+
+            {/* Previous times */}
+            {solveTimes.length > 0 && (
+              <div className="flex gap-2 justify-center">
+                <span className="text-foreground/50 text-sm mr-2">Times:</span>
+                {solveTimes.map((time, i) => (
+                  <span
                     key={i}
                     className={cn(
-                      'w-3 h-3 rounded-full transition-colors',
-                      i < userPattern.length
-                        ? 'bg-neon-green'
-                        : 'bg-foreground/20'
+                      "px-2 py-0.5 rounded text-sm font-mono",
+                      time === bestTime
+                        ? "bg-neon-green/20 text-neon-green"
+                        : "bg-foreground/10 text-foreground/70"
                     )}
-                  />
+                  >
+                    {formatTime(time)}
+                  </span>
                 ))}
               </div>
             )}
-
-            {/* Grid */}
-            <motion.div
-              className={cn(
-                'grid grid-cols-3 gap-3 p-6 rounded-2xl transition-colors',
-                feedback === 'correct' && 'bg-neon-green/10',
-                feedback === 'wrong' && 'bg-neon-red/10'
-              )}
-            >
-              {Array.from({ length: PATTERN_SIZE }).map((_, index) => {
-                const isHighlighted = highlightedCell === index;
-                const patternStep = pattern.find(
-                  (p, i) => p.position === index && i === currentShowIndex - 1
-                );
-                const showColor = isHighlighted && gameState === 'showing' 
-                  ? pattern[currentShowIndex]?.color 
-                  : undefined;
-
-                return (
-                  <motion.button
-                    key={index}
-                    onClick={() => handleCellClick(index)}
-                    disabled={gameState !== 'input'}
-                    className={cn(
-                      'w-24 h-24 rounded-xl border-2 transition-all',
-                      'disabled:cursor-not-allowed',
-                      isHighlighted
-                        ? 'scale-95 border-white'
-                        : 'border-border/50 hover:border-neon-cyan/50'
-                    )}
-                    style={{
-                      backgroundColor: showColor || '#1a1a1a',
-                      boxShadow: isHighlighted
-                        ? `0 0 30px ${showColor || '#00E5FF'}`
-                        : 'none',
-                    }}
-                    whileHover={gameState === 'input' ? { scale: 1.05 } : {}}
-                    whileTap={gameState === 'input' ? { scale: 0.95 } : {}}
-                  />
-                );
-              })}
-            </motion.div>
-
-            {/* Feedback indicator */}
-            <AnimatePresence>
-              {feedback && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.5 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.5 }}
-                  className={cn(
-                    'text-4xl',
-                    feedback === 'correct' ? 'text-neon-green' : 'text-neon-red'
-                  )}
-                >
-                  {feedback === 'correct' ? '✓' : '✗'}
-                </motion.div>
-              )}
-            </AnimatePresence>
           </div>
         )}
       </div>
+
+      {/* Instructions */}
+      {gameState !== "complete" && (
+        <NeonCard className="p-3">
+          <div className="flex items-center gap-6 justify-center text-sm text-foreground/60">
+            <div className="flex items-center gap-2">
+              <kbd className="px-2 py-1 bg-black/50 rounded border border-border font-mono">
+                Space
+              </kbd>
+              <span>Hold to start / Stop timer</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4" />
+              <span>15s inspection time</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-neon-yellow" />
+              <span>+2 penalty if over inspection</span>
+            </div>
+          </div>
+        </NeonCard>
+      )}
     </div>
   );
 }

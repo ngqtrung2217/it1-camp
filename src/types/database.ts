@@ -1,9 +1,21 @@
 // Database Types for Supabase
 
-export type DeviceStatus = 'pending' | 'approved' | 'blocked';
-export type SessionStatus = 'playing' | 'submitted' | 'cancelled' | 'in_progress' | 'completed';
-export type TaskType = 'code' | 'draw' | 'rubik';
-export type TaskDifficulty = 'easy' | 'medium' | 'hard';
+export type DeviceStatus = "pending" | "approved" | "blocked";
+export type SessionStatus =
+  | "playing"
+  | "submitted"
+  | "cancelled"
+  | "in_progress"
+  | "completed";
+export type TaskType =
+  | "code"
+  | "draw"
+  | "rubik"
+  | "pattern"
+  | "typing"
+  | "sudoku"
+  | "hanoi";
+export type TaskDifficulty = "easy" | "medium" | "hard";
 
 export interface GlobalSetting {
   key: string;
@@ -51,19 +63,29 @@ export interface TaskAssets {
   time_limit?: number;
   memory_limit?: number;
   hints?: string[];
-  
+
   // Code task specific
   test_cases?: TestCase[];
   starter_code?: string;
-  
+
   // Draw task specific
   reference_image?: string;
   reference_image_url?: string;
   grading_criteria?: string;
-  
+
   // Rubik task specific
   pattern_size?: number;
   num_rounds?: number;
+
+  // Typing task specific
+  text_content?: string;
+  language?: string;
+
+  // Sudoku task specific
+  sudoku_difficulty?: "easy" | "medium" | "hard";
+
+  // Hanoi task specific
+  num_disks?: number;
 }
 
 export interface Task {
@@ -89,7 +111,7 @@ export interface AIFeedback {
 export interface Session {
   id: string;
   team_id: string;
-  device_id: string;
+  device_id: string | null;
   task_id: string;
   start_time: string;
   end_time: string | null;
@@ -115,15 +137,15 @@ export interface DeviceWithTeam extends Device {
 
 // Settings keys
 export type SettingKey =
-  | 'allow_registration'
-  | 'random_game_mode'
-  | 'hidden_timer'
-  | 'strict_penalties'
-  | 'lock_all_stations'
-  | 'stream_monitoring'
-  | 'anti_tab'
-  | 'auto_print'
-  | 'public_leaderboard';
+  | "allow_registration"
+  | "random_game_mode"
+  | "hidden_timer"
+  | "strict_penalties"
+  | "lock_all_stations"
+  | "stream_monitoring"
+  | "anti_tab"
+  | "auto_print"
+  | "public_leaderboard";
 
 export const DEFAULT_SETTINGS: Record<SettingKey, boolean> = {
   allow_registration: true,
@@ -174,11 +196,14 @@ export interface EventSettings {
 export interface SocketEvents {
   // Client -> Server
   device_connect: { fingerprint: string };
-  team_register: { deviceId: string; teamData: Omit<Team, 'id' | 'created_at' | 'total_score'> };
+  team_register: {
+    deviceId: string;
+    teamData: Omit<Team, "id" | "created_at" | "total_score">;
+  };
   start_game: { sessionId: string };
   submit_answer: { sessionId: string; data: string };
   stream_data: { deviceId: string; data: string };
-  
+
   // Server -> Client
   device_approved: { device: Device };
   device_blocked: { reason: string };

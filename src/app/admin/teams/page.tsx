@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
   Edit,
@@ -17,20 +17,32 @@ import {
   AlertCircle,
   CheckCircle,
   Loader2,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
-import { GlitchText, NeonButton, NeonCard, StatusBadge } from '@/components/ui';
-import { TeamService, SessionService, logActivity } from '@/lib/supabase-service';
-import type { Team, Session } from '@/types/database';
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
+import {
+  TeamService,
+  SessionService,
+  logActivity,
+} from "@/lib/supabase-service";
+import type { Team, Session } from "@/types/database";
 
 export default function TeamManagementPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [sessions, setSessions] = useState<Record<string, Session[]>>({});
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
-  const [editForm, setEditForm] = useState({ name: '', notes: '', total_score: 0 });
-  const [scoreAdjust, setScoreAdjust] = useState<{ teamId: string; amount: number; reason: string } | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: "",
+    notes: "",
+    total_score: 0,
+  });
+  const [scoreAdjust, setScoreAdjust] = useState<{
+    teamId: string;
+    amount: number;
+    reason: string;
+  } | null>(null);
   const [viewingSessions, setViewingSessions] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -39,8 +51,8 @@ export default function TeamManagementPage() {
       const teamsData = await TeamService.getAll();
       setTeams(teamsData);
     } catch (error) {
-      console.error('Failed to load teams:', error);
-      toast.error('Failed to load teams');
+      console.error("Failed to load teams:", error);
+      toast.error("Failed to load teams");
     } finally {
       setLoading(false);
     }
@@ -48,12 +60,12 @@ export default function TeamManagementPage() {
 
   const loadSessions = async (teamId: string) => {
     if (sessions[teamId]) return;
-    
+
     try {
       const teamSessions = await SessionService.getByTeam(teamId);
-      setSessions(prev => ({ ...prev, [teamId]: teamSessions }));
+      setSessions((prev) => ({ ...prev, [teamId]: teamSessions }));
     } catch (error) {
-      console.error('Failed to load sessions:', error);
+      console.error("Failed to load sessions:", error);
     }
   };
 
@@ -65,7 +77,7 @@ export default function TeamManagementPage() {
     setEditingTeam(team);
     setEditForm({
       name: team.name,
-      notes: team.notes || '',
+      notes: team.notes || "",
       total_score: team.total_score || 0,
     });
   };
@@ -76,31 +88,35 @@ export default function TeamManagementPage() {
 
     try {
       await TeamService.update(editingTeam.id, editForm);
-      await logActivity('team_updated', `Team "${editForm.name}" updated`);
-      toast.success('Team updated successfully!');
+      await logActivity("team_updated", `Team "${editForm.name}" updated`);
+      toast.success("Team updated successfully!");
       setEditingTeam(null);
       loadData();
     } catch (error) {
-      console.error('Save error:', error);
-      toast.error('Failed to update team');
+      console.error("Save error:", error);
+      toast.error("Failed to update team");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (team: Team) => {
-    if (!confirm(`Are you sure you want to delete team "${team.name}"? This will also delete all their sessions.`)) {
+    if (
+      !confirm(
+        `Are you sure you want to delete team "${team.name}"? This will also delete all their sessions.`
+      )
+    ) {
       return;
     }
 
     try {
       await TeamService.delete(team.id);
-      await logActivity('team_deleted', `Team "${team.name}" deleted`);
-      toast.success('Team deleted successfully!');
+      await logActivity("team_deleted", `Team "${team.name}" deleted`);
+      toast.success("Team deleted successfully!");
       loadData();
     } catch (error) {
-      console.error('Delete error:', error);
-      toast.error('Failed to delete team');
+      console.error("Delete error:", error);
+      toast.error("Failed to delete team");
     }
   };
 
@@ -109,29 +125,41 @@ export default function TeamManagementPage() {
     setSaving(true);
 
     try {
-      const team = teams.find(t => t.id === scoreAdjust.teamId);
+      const team = teams.find((t) => t.id === scoreAdjust.teamId);
       if (!team) return;
 
-      const newScore = Math.max(0, (team.total_score || 0) + scoreAdjust.amount);
+      const newScore = Math.max(
+        0,
+        (team.total_score || 0) + scoreAdjust.amount
+      );
       await TeamService.update(scoreAdjust.teamId, { total_score: newScore });
       await logActivity(
-        'score_adjusted',
-        `Score adjusted for "${team.name}": ${scoreAdjust.amount > 0 ? '+' : ''}${scoreAdjust.amount} (${scoreAdjust.reason})`
+        "score_adjusted",
+        `Score adjusted for "${team.name}": ${
+          scoreAdjust.amount > 0 ? "+" : ""
+        }${scoreAdjust.amount} (${scoreAdjust.reason})`
       );
-      toast.success(`Score adjusted: ${scoreAdjust.amount > 0 ? '+' : ''}${scoreAdjust.amount} points`);
+      toast.success(
+        `Score adjusted: ${scoreAdjust.amount > 0 ? "+" : ""}${
+          scoreAdjust.amount
+        } points`
+      );
       setScoreAdjust(null);
       loadData();
     } catch (error) {
-      console.error('Score adjust error:', error);
-      toast.error('Failed to adjust score');
+      console.error("Score adjust error:", error);
+      toast.error("Failed to adjust score");
     } finally {
       setSaving(false);
     }
   };
 
-  const filteredTeams = teams.filter(team =>
-    team.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    team.members?.some(m => m.name.toLowerCase().includes(searchQuery.toLowerCase()))
+  const filteredTeams = teams.filter(
+    (team) =>
+      team.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      team.members?.some((m) =>
+        m.name.toLowerCase().includes(searchQuery.toLowerCase())
+      )
   );
 
   if (loading) {
@@ -150,8 +178,14 @@ export default function TeamManagementPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <GlitchText text="TEAM MANAGEMENT" as="h1" className="text-2xl md:text-3xl text-neon-cyan" />
-          <p className="text-foreground/50 text-sm mt-1">{teams.length} teams registered</p>
+          <GlitchText
+            text="TEAM MANAGEMENT"
+            as="h1"
+            className="text-2xl md:text-3xl text-neon-cyan"
+          />
+          <p className="text-foreground/50 text-sm mt-1">
+            {teams.length} teams registered
+          </p>
         </div>
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/30" />
@@ -185,7 +219,10 @@ export default function TeamManagementPage() {
         </NeonCard>
         <NeonCard className="p-4 text-center">
           <p className="text-2xl font-bold text-neon-orange">
-            {Math.round(teams.reduce((sum, t) => sum + (t.total_score || 0), 0) / Math.max(teams.length, 1))}
+            {Math.round(
+              teams.reduce((sum, t) => sum + (t.total_score || 0), 0) /
+                Math.max(teams.length, 1)
+            )}
           </p>
           <p className="text-xs text-foreground/50">Avg Score</p>
         </NeonCard>
@@ -213,11 +250,20 @@ export default function TeamManagementPage() {
                       <div>
                         <h3 className="font-medium text-lg">{team.name}</h3>
                         <p className="text-xs text-foreground/40">
-                          Created {new Date(team.created_at).toLocaleDateString()}
+                          Created{" "}
+                          {new Date(team.created_at).toLocaleDateString()}
                         </p>
+                        {team.access_code && (
+                          <p className="text-sm text-neon-cyan font-mono mt-1">
+                            Code:{" "}
+                            <span className="font-bold">
+                              {team.access_code}
+                            </span>
+                          </p>
+                        )}
                       </div>
                     </div>
-                    
+
                     {/* Members */}
                     <div className="flex flex-wrap gap-2 mb-2">
                       {team.members?.map((member, i) => (
@@ -231,7 +277,9 @@ export default function TeamManagementPage() {
                     </div>
 
                     {team.notes && (
-                      <p className="text-sm text-foreground/50 italic">"{team.notes}"</p>
+                      <p className="text-sm text-foreground/50 italic">
+                        "{team.notes}"
+                      </p>
                     )}
                   </div>
 
@@ -240,7 +288,9 @@ export default function TeamManagementPage() {
                     <div className="text-center px-6 py-3 rounded-lg bg-background-secondary border border-border">
                       <div className="flex items-center gap-2 text-neon-cyan">
                         <Trophy className="w-5 h-5" />
-                        <span className="text-2xl font-bold">{team.total_score || 0}</span>
+                        <span className="text-2xl font-bold">
+                          {team.total_score || 0}
+                        </span>
                       </div>
                       <p className="text-xs text-foreground/40">points</p>
                     </div>
@@ -251,7 +301,11 @@ export default function TeamManagementPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          setScoreAdjust({ teamId: team.id, amount: 0, reason: '' });
+                          setScoreAdjust({
+                            teamId: team.id,
+                            amount: 0,
+                            reason: "",
+                          });
                         }}
                         title="Adjust Score"
                       >
@@ -261,7 +315,9 @@ export default function TeamManagementPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          setViewingSessions(viewingSessions === team.id ? null : team.id);
+                          setViewingSessions(
+                            viewingSessions === team.id ? null : team.id
+                          );
                           loadSessions(team.id);
                         }}
                         title="View Sessions"
@@ -293,7 +349,7 @@ export default function TeamManagementPage() {
                   {viewingSessions === team.id && (
                     <motion.div
                       initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
+                      animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       className="mt-4 pt-4 border-t border-border overflow-hidden"
                     >
@@ -312,15 +368,17 @@ export default function TeamManagementPage() {
                                 <StatusBadge
                                   status={session.status}
                                   variant={
-                                    session.status === 'completed'
-                                      ? 'success'
-                                      : session.status === 'in_progress'
-                                      ? 'warning'
-                                      : 'default'
+                                    session.status === "completed"
+                                      ? "success"
+                                      : session.status === "in_progress"
+                                      ? "warning"
+                                      : "default"
                                   }
                                 />
                                 <span className="text-sm">
-                                  {new Date(session.start_time).toLocaleString()}
+                                  {new Date(
+                                    session.start_time
+                                  ).toLocaleString()}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">
@@ -350,7 +408,9 @@ export default function TeamManagementPage() {
           <div className="text-center py-12">
             <Users className="w-12 h-12 mx-auto text-foreground/20 mb-4" />
             <p className="text-foreground/50">
-              {searchQuery ? 'No teams match your search' : 'No teams registered yet'}
+              {searchQuery
+                ? "No teams match your search"
+                : "No teams registered yet"}
             </p>
           </div>
         )}
@@ -376,39 +436,65 @@ export default function TeamManagementPage() {
               <h2 className="text-lg font-medium mb-4">Edit Team</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Team Name</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Team Name
+                  </label>
                   <input
                     type="text"
                     value={editForm.name}
-                    onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, name: e.target.value })
+                    }
                     className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Notes</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Notes
+                  </label>
                   <textarea
                     value={editForm.notes}
-                    onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                    onChange={(e) =>
+                      setEditForm({ ...editForm, notes: e.target.value })
+                    }
                     className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan min-h-[80px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Total Score</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Total Score
+                  </label>
                   <input
                     type="number"
                     value={editForm.total_score}
-                    onChange={(e) => setEditForm({ ...editForm, total_score: parseInt(e.target.value) || 0 })}
+                    onChange={(e) =>
+                      setEditForm({
+                        ...editForm,
+                        total_score: parseInt(e.target.value) || 0,
+                      })
+                    }
                     className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
                     min={0}
                   />
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
-                <NeonButton variant="outline" onClick={() => setEditingTeam(null)}>
+                <NeonButton
+                  variant="outline"
+                  onClick={() => setEditingTeam(null)}
+                >
                   Cancel
                 </NeonButton>
-                <NeonButton variant="cyan" onClick={handleSaveEdit} disabled={saving}>
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <NeonButton
+                  variant="cyan"
+                  onClick={handleSaveEdit}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
                   Save
                 </NeonButton>
               </div>
@@ -437,36 +523,57 @@ export default function TeamManagementPage() {
               <h2 className="text-lg font-medium mb-4">Adjust Score</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Amount</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Amount
+                  </label>
                   <div className="flex items-center gap-2">
                     <NeonButton
-                      variant={scoreAdjust.amount < 0 ? 'red' : 'outline'}
+                      variant={scoreAdjust.amount < 0 ? "red" : "outline"}
                       size="sm"
-                      onClick={() => setScoreAdjust({ ...scoreAdjust, amount: scoreAdjust.amount - 10 })}
+                      onClick={() =>
+                        setScoreAdjust({
+                          ...scoreAdjust,
+                          amount: scoreAdjust.amount - 10,
+                        })
+                      }
                     >
                       <Minus className="w-4 h-4" />
                     </NeonButton>
                     <input
                       type="number"
                       value={scoreAdjust.amount}
-                      onChange={(e) => setScoreAdjust({ ...scoreAdjust, amount: parseInt(e.target.value) || 0 })}
+                      onChange={(e) =>
+                        setScoreAdjust({
+                          ...scoreAdjust,
+                          amount: parseInt(e.target.value) || 0,
+                        })
+                      }
                       className="flex-1 px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan text-center text-xl font-bold"
                     />
                     <NeonButton
-                      variant={scoreAdjust.amount > 0 ? 'green' : 'outline'}
+                      variant={scoreAdjust.amount > 0 ? "green" : "outline"}
                       size="sm"
-                      onClick={() => setScoreAdjust({ ...scoreAdjust, amount: scoreAdjust.amount + 10 })}
+                      onClick={() =>
+                        setScoreAdjust({
+                          ...scoreAdjust,
+                          amount: scoreAdjust.amount + 10,
+                        })
+                      }
                     >
                       <Plus className="w-4 h-4" />
                     </NeonButton>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-2">Reason</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Reason
+                  </label>
                   <input
                     type="text"
                     value={scoreAdjust.reason}
-                    onChange={(e) => setScoreAdjust({ ...scoreAdjust, reason: e.target.value })}
+                    onChange={(e) =>
+                      setScoreAdjust({ ...scoreAdjust, reason: e.target.value })
+                    }
                     className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
                     placeholder="Bonus, penalty, correction..."
                     required
@@ -474,16 +581,26 @@ export default function TeamManagementPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
-                <NeonButton variant="outline" onClick={() => setScoreAdjust(null)}>
+                <NeonButton
+                  variant="outline"
+                  onClick={() => setScoreAdjust(null)}
+                >
                   Cancel
                 </NeonButton>
                 <NeonButton
-                  variant={scoreAdjust.amount >= 0 ? 'green' : 'red'}
+                  variant={scoreAdjust.amount >= 0 ? "green" : "red"}
                   onClick={handleScoreAdjust}
-                  disabled={saving || !scoreAdjust.reason || scoreAdjust.amount === 0}
+                  disabled={
+                    saving || !scoreAdjust.reason || scoreAdjust.amount === 0
+                  }
                 >
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                  Apply {scoreAdjust.amount > 0 ? '+' : ''}{scoreAdjust.amount}
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <CheckCircle className="w-4 h-4" />
+                  )}
+                  Apply {scoreAdjust.amount > 0 ? "+" : ""}
+                  {scoreAdjust.amount}
                 </NeonButton>
               </div>
             </motion.div>

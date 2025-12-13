@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Monitor,
   Smartphone,
@@ -19,19 +19,19 @@ import {
   Power,
   Clock,
   MapPin,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
-import { GlitchText, NeonButton, NeonCard, StatusBadge } from '@/components/ui';
-import { DeviceService, logActivity } from '@/lib/supabase-service';
-import type { Device } from '@/types/database';
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
+import { DeviceService, logActivity } from "@/lib/supabase-service";
+import type { Device } from "@/types/database";
 
 export default function DeviceManagementPage() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterStatus, setFilterStatus] = useState<string>("all");
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
-  const [editName, setEditName] = useState('');
+  const [editName, setEditName] = useState("");
   const [saving, setSaving] = useState(false);
 
   const loadDevices = useCallback(async () => {
@@ -39,8 +39,8 @@ export default function DeviceManagementPage() {
       const devicesData = await DeviceService.getAll();
       setDevices(devicesData);
     } catch (error) {
-      console.error('Failed to load devices:', error);
-      toast.error('Failed to load devices');
+      console.error("Failed to load devices:", error);
+      toast.error("Failed to load devices");
     } finally {
       setLoading(false);
     }
@@ -48,7 +48,7 @@ export default function DeviceManagementPage() {
 
   useEffect(() => {
     loadDevices();
-    
+
     // Subscribe to realtime updates
     const unsubscribe = DeviceService.subscribeToAll((updatedDevices) => {
       setDevices(updatedDevices);
@@ -61,9 +61,9 @@ export default function DeviceManagementPage() {
 
   const getDeviceIcon = (type: string) => {
     switch (type?.toLowerCase()) {
-      case 'mobile':
+      case "mobile":
         return <Smartphone className="w-5 h-5" />;
-      case 'tablet':
+      case "tablet":
         return <Tablet className="w-5 h-5" />;
       default:
         return <Monitor className="w-5 h-5" />;
@@ -72,40 +72,49 @@ export default function DeviceManagementPage() {
 
   const handleApprove = async (device: Device) => {
     try {
-      await DeviceService.updateStatus(device.id, 'approved');
-      await logActivity('device_approved', `Device "${device.name || device.fingerprint}" approved`);
-      toast.success('Device approved!');
+      await DeviceService.updateStatus(device.id, "approved");
+      await logActivity(
+        "device_approved",
+        `Device "${device.name || device.fingerprint}" approved`
+      );
+      toast.success("Device approved!");
     } catch (error) {
-      console.error('Approve error:', error);
-      toast.error('Failed to approve device');
+      console.error("Approve error:", error);
+      toast.error("Failed to approve device");
     }
   };
 
   const handleBlock = async (device: Device) => {
     try {
-      await DeviceService.updateStatus(device.id, 'blocked');
-      await logActivity('device_blocked', `Device "${device.name || device.fingerprint}" blocked`);
-      toast.success('Device blocked!');
+      await DeviceService.updateStatus(device.id, "blocked");
+      await logActivity(
+        "device_blocked",
+        `Device "${device.name || device.fingerprint}" blocked`
+      );
+      toast.success("Device blocked!");
     } catch (error) {
-      console.error('Block error:', error);
-      toast.error('Failed to block device');
+      console.error("Block error:", error);
+      toast.error("Failed to block device");
     }
   };
 
   const handlePending = async (device: Device) => {
     try {
-      await DeviceService.updateStatus(device.id, 'pending');
-      await logActivity('device_reset', `Device "${device.name || device.fingerprint}" set to pending`);
-      toast.success('Device set to pending!');
+      await DeviceService.updateStatus(device.id, "pending");
+      await logActivity(
+        "device_reset",
+        `Device "${device.name || device.fingerprint}" set to pending`
+      );
+      toast.success("Device set to pending!");
     } catch (error) {
-      console.error('Reset error:', error);
-      toast.error('Failed to reset device');
+      console.error("Reset error:", error);
+      toast.error("Failed to reset device");
     }
   };
 
   const handleEdit = (device: Device) => {
     setEditingDevice(device);
-    setEditName(device.name || '');
+    setEditName(device.name || "");
   };
 
   const handleSaveEdit = async () => {
@@ -114,51 +123,61 @@ export default function DeviceManagementPage() {
 
     try {
       await DeviceService.update(editingDevice.id, { name: editName });
-      await logActivity('device_renamed', `Device renamed to "${editName}"`);
-      toast.success('Device name updated!');
+      await logActivity("device_renamed", `Device renamed to "${editName}"`);
+      toast.success("Device name updated!");
       setEditingDevice(null);
       loadDevices();
     } catch (error) {
-      console.error('Save error:', error);
-      toast.error('Failed to update device');
+      console.error("Save error:", error);
+      toast.error("Failed to update device");
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (device: Device) => {
-    if (!confirm(`Are you sure you want to delete device "${device.name || device.fingerprint}"?`)) {
+    if (
+      !confirm(
+        `Are you sure you want to delete device "${
+          device.name || device.fingerprint
+        }"?`
+      )
+    ) {
       return;
     }
 
     try {
       await DeviceService.delete(device.id);
-      await logActivity('device_deleted', `Device "${device.name || device.fingerprint}" deleted`);
-      toast.success('Device deleted!');
+      await logActivity(
+        "device_deleted",
+        `Device "${device.name || device.fingerprint}" deleted`
+      );
+      toast.success("Device deleted!");
       loadDevices();
     } catch (error) {
-      console.error('Delete error:', error);
-      toast.error('Failed to delete device');
+      console.error("Delete error:", error);
+      toast.error("Failed to delete device");
     }
   };
 
-  const filteredDevices = devices.filter(device => {
-    const matchesSearch = 
+  const filteredDevices = devices.filter((device) => {
+    const matchesSearch =
       device.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       device.fingerprint.toLowerCase().includes(searchQuery.toLowerCase()) ||
       device.station?.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    const matchesStatus = filterStatus === 'all' || device.status === filterStatus;
-    
+
+    const matchesStatus =
+      filterStatus === "all" || device.status === filterStatus;
+
     return matchesSearch && matchesStatus;
   });
 
   const stats = {
     total: devices.length,
-    approved: devices.filter(d => d.status === 'approved').length,
-    pending: devices.filter(d => d.status === 'pending').length,
-    blocked: devices.filter(d => d.status === 'blocked').length,
-    online: devices.filter(d => d.is_online).length,
+    approved: devices.filter((d) => d.status === "approved").length,
+    pending: devices.filter((d) => d.status === "pending").length,
+    blocked: devices.filter((d) => d.status === "blocked").length,
+    online: devices.filter((d) => d.is_online).length,
   };
 
   if (loading) {
@@ -177,8 +196,14 @@ export default function DeviceManagementPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <GlitchText text="DEVICE MANAGEMENT" as="h1" className="text-2xl md:text-3xl text-neon-cyan" />
-          <p className="text-foreground/50 text-sm mt-1">Manage station devices and access</p>
+          <GlitchText
+            text="DEVICE MANAGEMENT"
+            as="h1"
+            className="text-2xl md:text-3xl text-neon-cyan"
+          />
+          <p className="text-foreground/50 text-sm mt-1">
+            Manage station devices and access
+          </p>
         </div>
         <NeonButton variant="outline" onClick={loadDevices}>
           <RefreshCw className="w-4 h-4" />
@@ -223,10 +248,10 @@ export default function DeviceManagementPage() {
           />
         </div>
         <div className="flex gap-2">
-          {['all', 'approved', 'pending', 'blocked'].map(status => (
+          {["all", "approved", "pending", "blocked"].map((status) => (
             <NeonButton
               key={status}
-              variant={filterStatus === status ? 'cyan' : 'outline'}
+              variant={filterStatus === status ? "cyan" : "outline"}
               size="sm"
               onClick={() => setFilterStatus(status)}
             >
@@ -252,19 +277,21 @@ export default function DeviceManagementPage() {
                   {/* Device Info */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-3 mb-2">
-                      <div className={`p-2 rounded-lg ${
-                        device.status === 'approved' 
-                          ? 'bg-neon-green/10 border border-neon-green/30 text-neon-green'
-                          : device.status === 'blocked'
-                          ? 'bg-neon-red/10 border border-neon-red/30 text-neon-red'
-                          : 'bg-neon-orange/10 border border-neon-orange/30 text-neon-orange'
-                      }`}>
-                        {getDeviceIcon(device.device_type || 'desktop')}
+                      <div
+                        className={`p-2 rounded-lg ${
+                          device.status === "approved"
+                            ? "bg-neon-green/10 border border-neon-green/30 text-neon-green"
+                            : device.status === "blocked"
+                            ? "bg-neon-red/10 border border-neon-red/30 text-neon-red"
+                            : "bg-neon-orange/10 border border-neon-orange/30 text-neon-orange"
+                        }`}
+                      >
+                        {getDeviceIcon(device.device_type || "desktop")}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
                           <h3 className="font-medium truncate">
-                            {device.name || 'Unnamed Device'}
+                            {device.name || "Unnamed Device"}
                           </h3>
                           {device.is_online && (
                             <span className="flex items-center gap-1 text-xs text-neon-green">
@@ -278,7 +305,7 @@ export default function DeviceManagementPage() {
                         </p>
                       </div>
                     </div>
-                    
+
                     <div className="flex flex-wrap items-center gap-3 text-sm text-foreground/50">
                       {device.station && (
                         <span className="flex items-center gap-1">
@@ -288,9 +315,10 @@ export default function DeviceManagementPage() {
                       )}
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        Last: {device.last_active 
+                        Last:{" "}
+                        {device.last_active
                           ? new Date(device.last_active).toLocaleString()
-                          : 'Never'}
+                          : "Never"}
                       </span>
                     </div>
                   </div>
@@ -300,16 +328,16 @@ export default function DeviceManagementPage() {
                     <StatusBadge
                       status={device.status}
                       variant={
-                        device.status === 'approved' 
-                          ? 'success'
-                          : device.status === 'blocked'
-                          ? 'error'
-                          : 'warning'
+                        device.status === "approved"
+                          ? "success"
+                          : device.status === "blocked"
+                          ? "error"
+                          : "warning"
                       }
                     />
 
                     <div className="flex items-center gap-2">
-                      {device.status !== 'approved' && (
+                      {device.status !== "approved" && (
                         <NeonButton
                           variant="green"
                           size="sm"
@@ -319,7 +347,7 @@ export default function DeviceManagementPage() {
                           <Shield className="w-4 h-4" />
                         </NeonButton>
                       )}
-                      {device.status !== 'pending' && (
+                      {device.status !== "pending" && (
                         <NeonButton
                           variant="outline"
                           size="sm"
@@ -329,7 +357,7 @@ export default function DeviceManagementPage() {
                           <RefreshCw className="w-4 h-4" />
                         </NeonButton>
                       )}
-                      {device.status !== 'blocked' && (
+                      {device.status !== "blocked" && (
                         <NeonButton
                           variant="red"
                           size="sm"
@@ -367,9 +395,9 @@ export default function DeviceManagementPage() {
           <div className="text-center py-12">
             <Monitor className="w-12 h-12 mx-auto text-foreground/20 mb-4" />
             <p className="text-foreground/50">
-              {searchQuery || filterStatus !== 'all'
-                ? 'No devices match your filters'
-                : 'No devices registered yet'}
+              {searchQuery || filterStatus !== "all"
+                ? "No devices match your filters"
+                : "No devices registered yet"}
             </p>
           </div>
         )}
@@ -395,7 +423,9 @@ export default function DeviceManagementPage() {
               <h2 className="text-lg font-medium mb-4">Edit Device Name</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Device Name</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Device Name
+                  </label>
                   <input
                     type="text"
                     value={editName}
@@ -411,11 +441,22 @@ export default function DeviceManagementPage() {
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
-                <NeonButton variant="outline" onClick={() => setEditingDevice(null)}>
+                <NeonButton
+                  variant="outline"
+                  onClick={() => setEditingDevice(null)}
+                >
                   Cancel
                 </NeonButton>
-                <NeonButton variant="cyan" onClick={handleSaveEdit} disabled={saving}>
-                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <NeonButton
+                  variant="cyan"
+                  onClick={handleSaveEdit}
+                  disabled={saving}
+                >
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Save className="w-4 h-4" />
+                  )}
                   Save
                 </NeonButton>
               </div>

@@ -102,19 +102,19 @@ CREATE TABLE IF NOT EXISTS tasks (
     time_limit INTEGER DEFAULT 600, -- seconds
     max_score INTEGER DEFAULT 100,
     is_active BOOLEAN DEFAULT true,
-    
+
     -- For code tasks
     starter_code TEXT,
     language TEXT DEFAULT 'javascript',
-    
+
     -- For draw tasks
     prompt TEXT,
     criteria JSONB DEFAULT '["creativity", "accuracy", "technique"]'::jsonb,
-    
+
     -- For rubik tasks
     pattern_length INTEGER DEFAULT 5,
     target_time INTEGER DEFAULT 30,
-    
+
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -146,21 +146,21 @@ CREATE TABLE IF NOT EXISTS sessions (
     team_id UUID REFERENCES teams(id) ON DELETE CASCADE,
     task_id UUID REFERENCES tasks(id) ON DELETE CASCADE,
     status TEXT DEFAULT 'in_progress' CHECK (status IN ('in_progress', 'submitted', 'graded', 'timeout')),
-    
+
     -- Submission data
     submission_content TEXT,
     submission_url TEXT, -- For images (Cloudinary)
-    
+
     -- Scoring
     score INTEGER DEFAULT 0,
     time_taken INTEGER, -- seconds
-    
+
     -- AI Feedback
     ai_feedback JSONB,
-    
+
     -- Test results for code
     test_results JSONB,
-    
+
     started_at TIMESTAMPTZ DEFAULT NOW(),
     submitted_at TIMESTAMPTZ,
     graded_at TIMESTAMPTZ,
@@ -257,7 +257,7 @@ CREATE TRIGGER update_team_score_on_session_grade
 ```sql
 -- Leaderboard view
 CREATE OR REPLACE VIEW leaderboard AS
-SELECT 
+SELECT
     t.id,
     t.name,
     t.total_score,
@@ -273,7 +273,7 @@ ORDER BY t.total_score DESC;
 
 -- Active sessions view
 CREATE OR REPLACE VIEW active_sessions AS
-SELECT 
+SELECT
     s.*,
     t.name as team_name,
     tk.title as task_title,
@@ -477,7 +477,7 @@ SELECT t.title, tc.input, tc.expected_output FROM tasks t JOIN test_cases tc ON 
 Trong app, kiểm tra kết nối:
 
 ```typescript
-import { createClient } from '@supabase/supabase-js';
+import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -485,6 +485,6 @@ const supabase = createClient(
 );
 
 // Test query
-const { data, error } = await supabase.from('global_settings').select('*');
+const { data, error } = await supabase.from("global_settings").select("*");
 console.log(data, error);
 ```

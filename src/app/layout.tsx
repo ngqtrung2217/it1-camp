@@ -17,7 +17,8 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: "IT1-CAMP | Game Station Control",
-  description: "Centralized Station Management System - Midnight Black & Neon Theme",
+  description:
+    "Centralized Station Management System - Midnight Black & Neon Theme",
   icons: {
     icon: "/favicon.ico",
   },
@@ -38,28 +39,28 @@ export default function RootLayout({
           toastOptions={{
             duration: 4000,
             style: {
-              background: '#0a0a0a',
-              color: '#ededed',
-              border: '1px solid #222',
-              fontFamily: 'var(--font-jetbrains)',
-              fontSize: '14px',
+              background: "#0a0a0a",
+              color: "#ededed",
+              border: "1px solid #222",
+              fontFamily: "var(--font-jetbrains)",
+              fontSize: "14px",
             },
             success: {
               iconTheme: {
-                primary: '#39FF14',
-                secondary: '#0a0a0a',
+                primary: "#39FF14",
+                secondary: "#0a0a0a",
               },
               style: {
-                borderColor: '#39FF14',
+                borderColor: "#39FF14",
               },
             },
             error: {
               iconTheme: {
-                primary: '#FF073A',
-                secondary: '#0a0a0a',
+                primary: "#FF073A",
+                secondary: "#0a0a0a",
               },
               style: {
-                borderColor: '#FF073A',
+                borderColor: "#FF073A",
               },
             },
           }}

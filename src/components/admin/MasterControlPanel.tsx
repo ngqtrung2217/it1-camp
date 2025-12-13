@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 import {
   Settings,
   Monitor,
@@ -19,7 +19,7 @@ import {
   AlertTriangle,
   Printer,
   BarChart3,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   NeonCard,
   NeonButton,
@@ -27,83 +27,83 @@ import {
   ToggleSwitch,
   StatusBadge,
   getStatusVariant,
-} from '@/components/ui';
-import { SettingKey, DEFAULT_SETTINGS } from '@/types/database';
+} from "@/components/ui";
+import { SettingKey, DEFAULT_SETTINGS } from "@/types/database";
 
 interface SettingConfig {
   key: SettingKey;
   label: string;
   description: string;
   icon: React.ReactNode;
-  category: 'flow' | 'device' | 'utility';
+  category: "flow" | "device" | "utility";
 }
 
 const SETTINGS_CONFIG: SettingConfig[] = [
   // Game Flow Controls
   {
-    key: 'allow_registration',
-    label: 'Allow Self-Registration',
-    description: 'Let stations register teams themselves',
+    key: "allow_registration",
+    label: "Allow Self-Registration",
+    description: "Let stations register teams themselves",
     icon: <Users className="w-4 h-4" />,
-    category: 'flow',
+    category: "flow",
   },
   {
-    key: 'random_game_mode',
-    label: 'Random Game Mode',
-    description: 'Randomly assign games instead of letting teams choose',
+    key: "random_game_mode",
+    label: "Random Game Mode",
+    description: "Randomly assign games instead of letting teams choose",
     icon: <Activity className="w-4 h-4" />,
-    category: 'flow',
+    category: "flow",
   },
   {
-    key: 'hidden_timer',
-    label: 'Hidden Timer',
-    description: 'Hide countdown timer from players',
+    key: "hidden_timer",
+    label: "Hidden Timer",
+    description: "Hide countdown timer from players",
     icon: <EyeOff className="w-4 h-4" />,
-    category: 'flow',
+    category: "flow",
   },
   {
-    key: 'strict_penalties',
-    label: 'Strict Penalties',
-    description: 'Enable heavy score deduction for mistakes',
+    key: "strict_penalties",
+    label: "Strict Penalties",
+    description: "Enable heavy score deduction for mistakes",
     icon: <AlertTriangle className="w-4 h-4" />,
-    category: 'flow',
+    category: "flow",
   },
   // Device & Security
   {
-    key: 'lock_all_stations',
-    label: 'Lock All Stations',
-    description: 'Pause all stations with system lock screen',
+    key: "lock_all_stations",
+    label: "Lock All Stations",
+    description: "Pause all stations with system lock screen",
     icon: <Lock className="w-4 h-4" />,
-    category: 'device',
+    category: "device",
   },
   {
-    key: 'stream_monitoring',
-    label: 'Stream Monitoring',
-    description: 'Enable live screen streaming from stations',
+    key: "stream_monitoring",
+    label: "Stream Monitoring",
+    description: "Enable live screen streaming from stations",
     icon: <Monitor className="w-4 h-4" />,
-    category: 'device',
+    category: "device",
   },
   {
-    key: 'anti_tab',
-    label: 'Anti-Tab Switch',
-    description: 'Auto-submit when player switches browser tabs',
+    key: "anti_tab",
+    label: "Anti-Tab Switch",
+    description: "Auto-submit when player switches browser tabs",
     icon: <Eye className="w-4 h-4" />,
-    category: 'device',
+    category: "device",
   },
   // Utility
   {
-    key: 'auto_print',
-    label: 'Auto Print',
-    description: 'Automatically print results after grading',
+    key: "auto_print",
+    label: "Auto Print",
+    description: "Automatically print results after grading",
     icon: <Printer className="w-4 h-4" />,
-    category: 'utility',
+    category: "utility",
   },
   {
-    key: 'public_leaderboard',
-    label: 'Public Leaderboard',
-    description: 'Show leaderboard to all stations',
+    key: "public_leaderboard",
+    label: "Public Leaderboard",
+    description: "Show leaderboard to all stations",
     icon: <BarChart3 className="w-4 h-4" />,
-    category: 'utility',
+    category: "utility",
   },
 ];
 
@@ -119,13 +119,21 @@ export function MasterControlPanel({
   className,
 }: MasterControlPanelProps) {
   const categories = [
-    { id: 'flow', label: 'Game Flow Controls', icon: <Activity className="w-5 h-5" /> },
-    { id: 'device', label: 'Device & Security', icon: <Lock className="w-5 h-5" /> },
-    { id: 'utility', label: 'Utility', icon: <Settings className="w-5 h-5" /> },
+    {
+      id: "flow",
+      label: "Game Flow Controls",
+      icon: <Activity className="w-5 h-5" />,
+    },
+    {
+      id: "device",
+      label: "Device & Security",
+      icon: <Lock className="w-5 h-5" />,
+    },
+    { id: "utility", label: "Utility", icon: <Settings className="w-5 h-5" /> },
   ];
 
   return (
-    <NeonCard variant="cyan" className={cn('p-6', className)}>
+    <NeonCard variant="cyan" className={cn("p-6", className)}>
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30">
           <Settings className="w-6 h-6 text-neon-cyan" />
@@ -160,7 +168,9 @@ export function MasterControlPanel({
                     <div className="flex items-center gap-3">
                       <div className="text-foreground/50">{setting.icon}</div>
                       <div>
-                        <div className="text-sm font-medium">{setting.label}</div>
+                        <div className="text-sm font-medium">
+                          {setting.label}
+                        </div>
                         <div className="text-xs text-foreground/40">
                           {setting.description}
                         </div>
@@ -168,7 +178,9 @@ export function MasterControlPanel({
                     </div>
                     <ToggleSwitch
                       checked={settings[setting.key]}
-                      onChange={(checked) => onSettingChange(setting.key, checked)}
+                      onChange={(checked) =>
+                        onSettingChange(setting.key, checked)
+                      }
                       size="sm"
                     />
                   </motion.div>
@@ -183,14 +195,14 @@ export function MasterControlPanel({
       <div className="mt-6 pt-6 border-t border-border">
         <div className="flex flex-wrap gap-3">
           <NeonButton
-            variant={settings.lock_all_stations ? 'red' : 'outline'}
+            variant={settings.lock_all_stations ? "red" : "outline"}
             size="sm"
             icon={settings.lock_all_stations ? <Unlock /> : <Lock />}
             onClick={() =>
-              onSettingChange('lock_all_stations', !settings.lock_all_stations)
+              onSettingChange("lock_all_stations", !settings.lock_all_stations)
             }
           >
-            {settings.lock_all_stations ? 'Unlock All' : 'Lock All'}
+            {settings.lock_all_stations ? "Unlock All" : "Lock All"}
           </NeonButton>
           <NeonButton
             variant="outline"

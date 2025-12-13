@@ -1,23 +1,22 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Code2,
   Palette,
   Box,
+  Grid3x3,
   Dices,
   ChevronRight,
   Sparkles,
   Timer,
-} from 'lucide-react';
-import {
-  NeonCard,
-  NeonButton,
-  GlitchText,
-} from '@/components/ui';
-import { TaskType } from '@/types/database';
+  Keyboard,
+  Layers,
+} from "lucide-react";
+import { NeonCard, NeonButton, GlitchText } from "@/components/ui";
+import { TaskType } from "@/types/database";
 
 interface GameOption {
   type: TaskType;
@@ -31,31 +30,67 @@ interface GameOption {
 
 const GAME_OPTIONS: GameOption[] = [
   {
-    type: 'code',
-    title: 'CODE CHALLENGE',
-    description: 'Solve programming puzzles with limited time',
+    type: "code",
+    title: "CODE CHALLENGE",
+    description: "Solve programming puzzles with limited time",
     icon: <Code2 className="w-12 h-12" />,
-    color: 'text-neon-cyan',
-    bgColor: 'bg-neon-cyan/10',
-    borderColor: 'border-neon-cyan/50 hover:border-neon-cyan',
+    color: "text-neon-cyan",
+    bgColor: "bg-neon-cyan/10",
+    borderColor: "border-neon-cyan/50 hover:border-neon-cyan",
   },
   {
-    type: 'draw',
-    title: 'DRAWING ARENA',
-    description: 'Recreate the reference image using digital canvas',
+    type: "draw",
+    title: "DRAWING ARENA",
+    description: "Recreate the reference image using digital canvas",
     icon: <Palette className="w-12 h-12" />,
-    color: 'text-neon-green',
-    bgColor: 'bg-neon-green/10',
-    borderColor: 'border-neon-green/50 hover:border-neon-green',
+    color: "text-neon-green",
+    bgColor: "bg-neon-green/10",
+    borderColor: "border-neon-green/50 hover:border-neon-green",
   },
   {
-    type: 'rubik',
+    type: "rubik",
     title: "RUBIK'S RACE",
-    description: 'Physical speed challenge with Rubik cube',
+    description: "Solve cube patterns quickly",
     icon: <Box className="w-12 h-12" />,
-    color: 'text-neon-purple',
-    bgColor: 'bg-neon-purple/10',
-    borderColor: 'border-neon-purple/50 hover:border-neon-purple',
+    color: "text-neon-purple",
+    bgColor: "bg-neon-purple/10",
+    borderColor: "border-neon-purple/50 hover:border-neon-purple",
+  },
+  {
+    type: "pattern",
+    title: "PATTERN MEMORY",
+    description: "Remember and match sequences",
+    icon: <Grid3x3 className="w-12 h-12" />,
+    color: "text-neon-orange",
+    bgColor: "bg-neon-orange/10",
+    borderColor: "border-neon-orange/50 hover:border-neon-orange",
+  },
+  {
+    type: "typing",
+    title: "TYPING SPEED",
+    description: "Test your typing speed",
+    icon: <Keyboard className="w-12 h-12" />,
+    color: "text-neon-yellow",
+    bgColor: "bg-neon-yellow/10",
+    borderColor: "border-neon-yellow/50 hover:border-neon-yellow",
+  },
+  {
+    type: "sudoku",
+    title: "SUDOKU PUZZLE",
+    description: "Solve number logic puzzles",
+    icon: <Grid3x3 className="w-12 h-12" />,
+    color: "text-neon-cyan",
+    bgColor: "bg-neon-cyan/10",
+    borderColor: "border-neon-cyan/50 hover:border-neon-cyan",
+  },
+  {
+    type: "hanoi",
+    title: "TOWER OF HANOI",
+    description: "Master the classic puzzle",
+    icon: <Layers className="w-12 h-12" />,
+    color: "text-neon-purple",
+    bgColor: "bg-neon-purple/10",
+    borderColor: "border-neon-purple/50 hover:border-neon-purple",
   },
 ];
 
@@ -65,11 +100,15 @@ interface GameSelectorProps {
   className?: string;
 }
 
-export function GameSelector({ onSelect, disabled, className }: GameSelectorProps) {
+export function GameSelector({
+  onSelect,
+  disabled,
+  className,
+}: GameSelectorProps) {
   const [hoveredGame, setHoveredGame] = React.useState<TaskType | null>(null);
 
   return (
-    <div className={cn('space-y-6', className)}>
+    <div className={cn("space-y-6", className)}>
       <div className="text-center">
         <GlitchText
           text="SELECT YOUR CHALLENGE"
@@ -81,7 +120,7 @@ export function GameSelector({ onSelect, disabled, className }: GameSelectorProp
         </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {GAME_OPTIONS.map((game) => (
           <motion.button
             key={game.type}
@@ -92,20 +131,20 @@ export function GameSelector({ onSelect, disabled, className }: GameSelectorProp
             onClick={() => !disabled && onSelect(game.type)}
             disabled={disabled}
             className={cn(
-              'relative p-6 rounded-lg border text-left transition-all duration-300',
-              'bg-background-card/50 backdrop-blur',
+              "relative p-6 rounded-lg border text-left transition-all duration-300",
+              "bg-background-card/50 backdrop-blur",
               game.borderColor,
-              hoveredGame === game.type && 'shadow-lg',
-              disabled && 'opacity-50 cursor-not-allowed'
+              hoveredGame === game.type && "shadow-lg",
+              disabled && "opacity-50 cursor-not-allowed"
             )}
           >
             {/* Icon */}
-            <div className={cn('mb-4', game.color)}>{game.icon}</div>
+            <div className={cn("mb-4", game.color)}>{game.icon}</div>
 
             {/* Title */}
             <h3
               className={cn(
-                'text-lg font-bold font-[family-name:var(--font-orbitron)] mb-2',
+                "text-lg font-bold font-[family-name:var(--font-orbitron)] mb-2",
                 game.color
               )}
             >
@@ -118,7 +157,10 @@ export function GameSelector({ onSelect, disabled, className }: GameSelectorProp
             {/* Arrow */}
             <motion.div
               animate={{ x: hoveredGame === game.type ? 4 : 0 }}
-              className={cn('absolute right-4 top-1/2 -translate-y-1/2', game.color)}
+              className={cn(
+                "absolute right-4 top-1/2 -translate-y-1/2",
+                game.color
+              )}
             >
               <ChevronRight className="w-6 h-6" />
             </motion.div>
@@ -128,7 +170,7 @@ export function GameSelector({ onSelect, disabled, className }: GameSelectorProp
               <motion.div
                 layoutId="game-glow"
                 className={cn(
-                  'absolute inset-0 -z-10 rounded-lg opacity-20 blur-xl',
+                  "absolute inset-0 -z-10 rounded-lg opacity-20 blur-xl",
                   game.bgColor
                 )}
               />
@@ -157,19 +199,30 @@ export function SpinWheel({ onResult, className }: SpinWheelProps) {
     setResult(null);
 
     // Random result
-    const types: TaskType[] = ['code', 'draw', 'rubik'];
+    const types: TaskType[] = [
+      "code",
+      "draw",
+      "rubik",
+      "pattern",
+      "typing",
+      "sudoku",
+      "hanoi",
+    ];
     const selectedType = types[Math.floor(Math.random() * types.length)];
 
-    // Calculate rotation
-    // Each section is 120 degrees
+    // Calculate rotation - 7 sections, each is ~51.4 degrees
     const sectionMap: Record<TaskType, number> = {
       code: 0,
-      draw: 120,
-      rubik: 240,
+      draw: 51,
+      rubik: 103,
+      pattern: 154,
+      typing: 206,
+      sudoku: 257,
+      hanoi: 309,
     };
     const baseRotation = sectionMap[selectedType];
     const fullSpins = 5; // Number of full rotations
-    const finalRotation = rotation + fullSpins * 360 + baseRotation + 60;
+    const finalRotation = rotation + fullSpins * 360 + baseRotation + 45;
 
     setRotation(finalRotation);
 
@@ -182,13 +235,13 @@ export function SpinWheel({ onResult, className }: SpinWheelProps) {
   };
 
   const segments = [
-    { type: 'code' as TaskType, color: '#00E5FF', label: 'CODE' },
-    { type: 'draw' as TaskType, color: '#39FF14', label: 'DRAW' },
-    { type: 'rubik' as TaskType, color: '#BF00FF', label: 'RUBIK' },
+    { type: "code" as TaskType, color: "#00E5FF", label: "CODE" },
+    { type: "draw" as TaskType, color: "#39FF14", label: "DRAW" },
+    { type: "rubik" as TaskType, color: "#BF00FF", label: "RUBIK" },
   ];
 
   return (
-    <div className={cn('flex flex-col items-center gap-8', className)}>
+    <div className={cn("flex flex-col items-center gap-8", className)}>
       <div className="text-center">
         <GlitchText
           text="SPIN THE WHEEL"
@@ -247,7 +300,9 @@ export function SpinWheel({ onResult, className }: SpinWheelProps) {
                     fontWeight="bold"
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    transform={`rotate(${index * 120 + 60}, ${labelX}, ${labelY})`}
+                    transform={`rotate(${
+                      index * 120 + 60
+                    }, ${labelX}, ${labelY})`}
                   >
                     {segment.label}
                   </text>
@@ -255,7 +310,14 @@ export function SpinWheel({ onResult, className }: SpinWheelProps) {
               );
             })}
             {/* Center circle */}
-            <circle cx="100" cy="100" r="20" fill="#000" stroke="#00E5FF" strokeWidth="2" />
+            <circle
+              cx="100"
+              cy="100"
+              r="20"
+              fill="#000"
+              stroke="#00E5FF"
+              strokeWidth="2"
+            />
             <circle cx="100" cy="100" r="10" fill="#00E5FF" />
           </svg>
         </motion.div>
@@ -278,7 +340,7 @@ export function SpinWheel({ onResult, className }: SpinWheelProps) {
               icon={<Dices className="w-5 h-5" />}
               className="min-w-[200px]"
             >
-              {isSpinning ? 'SPINNING...' : 'SPIN NOW'}
+              {isSpinning ? "SPINNING..." : "SPIN NOW"}
             </NeonButton>
           </motion.div>
         ) : (
@@ -288,18 +350,20 @@ export function SpinWheel({ onResult, className }: SpinWheelProps) {
             animate={{ opacity: 1, scale: 1 }}
             className="text-center"
           >
-            <p className="text-foreground/50 text-sm mb-2">Your challenge is:</p>
+            <p className="text-foreground/50 text-sm mb-2">
+              Your challenge is:
+            </p>
             <div
               className={cn(
-                'text-3xl font-bold font-[family-name:var(--font-orbitron)]',
-                result === 'code' && 'text-neon-cyan text-glow-cyan',
-                result === 'draw' && 'text-neon-green text-glow-green',
-                result === 'rubik' && 'text-neon-purple'
+                "text-3xl font-bold font-[family-name:var(--font-orbitron)]",
+                result === "code" && "text-neon-cyan text-glow-cyan",
+                result === "draw" && "text-neon-green text-glow-green",
+                result === "rubik" && "text-neon-purple"
               )}
             >
-              {result === 'code' && 'CODE CHALLENGE'}
-              {result === 'draw' && 'DRAWING ARENA'}
-              {result === 'rubik' && "RUBIK'S RACE"}
+              {result === "code" && "CODE CHALLENGE"}
+              {result === "draw" && "DRAWING ARENA"}
+              {result === "rubik" && "RUBIK'S RACE"}
             </div>
             <motion.div
               initial={{ opacity: 0 }}

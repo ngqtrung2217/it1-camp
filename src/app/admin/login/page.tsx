@@ -1,43 +1,43 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { Lock, Eye, EyeOff, Shield, AlertCircle } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { GlitchText, NeonButton, NeonCard } from '@/components/ui';
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { Lock, Eye, EyeOff, Shield, AlertCircle } from "lucide-react";
+import toast from "react-hot-toast";
+import { GlitchText, NeonButton, NeonCard } from "@/components/ui";
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
-      const res = await fetch('/api/admin/auth', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, action: 'login' }),
+      const res = await fetch("/api/admin/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password, action: "login" }),
       });
 
       const data = await res.json();
 
       if (data.success) {
-        toast.success('Login successful!');
-        router.push('/admin/dashboard');
+        toast.success("Login successful!");
+        router.push("/admin/dashboard");
       } else {
-        setError(data.message || 'Invalid password');
-        toast.error('Invalid password');
+        setError(data.message || "Invalid password");
+        toast.error("Invalid password");
       }
     } catch (err) {
-      setError('Connection error. Please try again.');
-      toast.error('Connection error');
+      setError("Connection error. Please try again.");
+      toast.error("Connection error");
     } finally {
       setLoading(false);
     }
@@ -54,7 +54,7 @@ export default function AdminLoginPage() {
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
-            transition={{ type: 'spring', delay: 0.2 }}
+            transition={{ type: "spring", delay: 0.2 }}
             className="w-20 h-20 mx-auto mb-6 rounded-2xl bg-neon-cyan/10 border-2 border-neon-cyan flex items-center justify-center"
           >
             <Shield className="w-10 h-10 text-neon-cyan" />
@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-foreground/40" />
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-10 pr-12 py-3 bg-background border border-border rounded-lg focus:outline-none focus:border-neon-cyan focus:ring-1 focus:ring-neon-cyan transition-colors"

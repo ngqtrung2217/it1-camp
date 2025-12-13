@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
 import {
   Settings,
   Save,
@@ -15,11 +15,11 @@ import {
   Loader2,
   CheckCircle,
   AlertTriangle,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
-import { GlitchText, NeonButton, NeonCard } from '@/components/ui';
-import { EventSettingsService, logActivity } from '@/lib/supabase-service';
-import type { EventSettings } from '@/types/database';
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { GlitchText, NeonButton, NeonCard } from "@/components/ui";
+import { EventSettingsService, logActivity } from "@/lib/supabase-service";
+import type { EventSettings } from "@/types/database";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<EventSettings | null>(null);
@@ -27,9 +27,9 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     // Event
-    event_name: 'IT1-CAMP 2025',
-    event_description: '',
-    admin_password: 'it1camp2025',
+    event_name: "IT1-CAMP 2025",
+    event_description: "",
+    admin_password: "it1camp2025",
     // Timer
     game_duration_minutes: 30,
     warning_time_minutes: 5,
@@ -45,7 +45,7 @@ export default function SettingsPage() {
     rubik_max_score: 100,
     // AI Settings
     ai_grading_enabled: true,
-    openai_model: 'gpt-4-vision-preview',
+    openai_model: "gpt-4-vision-preview",
     // Security
     require_device_approval: true,
     allow_multiple_sessions: false,
@@ -57,9 +57,9 @@ export default function SettingsPage() {
       if (data) {
         setSettings(data);
         setFormData({
-          event_name: data.event_name || 'IT1-CAMP 2025',
-          event_description: data.event_description || '',
-          admin_password: data.admin_password || 'it1camp2025',
+          event_name: data.event_name || "IT1-CAMP 2025",
+          event_description: data.event_description || "",
+          admin_password: data.admin_password || "it1camp2025",
           game_duration_minutes: data.game_duration_minutes || 30,
           warning_time_minutes: data.warning_time_minutes || 5,
           auto_submit_on_timeout: data.auto_submit_on_timeout ?? true,
@@ -71,14 +71,14 @@ export default function SettingsPage() {
           draw_max_score: data.draw_max_score || 100,
           rubik_max_score: data.rubik_max_score || 100,
           ai_grading_enabled: data.ai_grading_enabled ?? true,
-          openai_model: data.openai_model || 'gpt-4-vision-preview',
+          openai_model: data.openai_model || "gpt-4-vision-preview",
           require_device_approval: data.require_device_approval ?? true,
           allow_multiple_sessions: data.allow_multiple_sessions ?? false,
         });
       }
     } catch (error) {
-      console.error('Failed to load settings:', error);
-      toast.error('Failed to load settings');
+      console.error("Failed to load settings:", error);
+      toast.error("Failed to load settings");
     } finally {
       setLoading(false);
     }
@@ -92,12 +92,12 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       await EventSettingsService.update(formData);
-      await logActivity('settings_updated', 'Event settings updated');
-      toast.success('Settings saved successfully!');
+      await logActivity("settings_updated", "Event settings updated");
+      toast.success("Settings saved successfully!");
       loadSettings();
     } catch (error) {
-      console.error('Save error:', error);
-      toast.error('Failed to save settings');
+      console.error("Save error:", error);
+      toast.error("Failed to save settings");
     } finally {
       setSaving(false);
     }
@@ -106,9 +106,9 @@ export default function SettingsPage() {
   const handleReset = () => {
     if (!settings) return;
     setFormData({
-      event_name: settings.event_name || 'IT1-CAMP 2025',
-      event_description: settings.event_description || '',
-      admin_password: settings.admin_password || 'it1camp2025',
+      event_name: settings.event_name || "IT1-CAMP 2025",
+      event_description: settings.event_description || "",
+      admin_password: settings.admin_password || "it1camp2025",
       game_duration_minutes: settings.game_duration_minutes || 30,
       warning_time_minutes: settings.warning_time_minutes || 5,
       auto_submit_on_timeout: settings.auto_submit_on_timeout ?? true,
@@ -120,26 +120,34 @@ export default function SettingsPage() {
       draw_max_score: settings.draw_max_score || 100,
       rubik_max_score: settings.rubik_max_score || 100,
       ai_grading_enabled: settings.ai_grading_enabled ?? true,
-      openai_model: settings.openai_model || 'gpt-4-vision-preview',
+      openai_model: settings.openai_model || "gpt-4-vision-preview",
       require_device_approval: settings.require_device_approval ?? true,
       allow_multiple_sessions: settings.allow_multiple_sessions ?? false,
     });
-    toast.success('Settings reset to saved values');
+    toast.success("Settings reset to saved values");
   };
 
-  const Toggle = ({ checked, onChange, disabled = false }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) => (
+  const Toggle = ({
+    checked,
+    onChange,
+    disabled = false,
+  }: {
+    checked: boolean;
+    onChange: (v: boolean) => void;
+    disabled?: boolean;
+  }) => (
     <button
       type="button"
       onClick={() => onChange(!checked)}
       disabled={disabled}
       className={`relative w-12 h-6 rounded-full transition-colors ${
-        checked ? 'bg-neon-cyan' : 'bg-background-secondary'
-      } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
+        checked ? "bg-neon-cyan" : "bg-background-secondary"
+      } ${disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
     >
       <motion.div
         className="absolute top-1 w-4 h-4 bg-white rounded-full"
-        animate={{ left: checked ? '28px' : '4px' }}
-        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+        animate={{ left: checked ? "28px" : "4px" }}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
       />
     </button>
   );
@@ -160,8 +168,14 @@ export default function SettingsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <GlitchText text="SETTINGS" as="h1" className="text-2xl md:text-3xl text-neon-cyan" />
-          <p className="text-foreground/50 text-sm mt-1">Configure event and game settings</p>
+          <GlitchText
+            text="SETTINGS"
+            as="h1"
+            className="text-2xl md:text-3xl text-neon-cyan"
+          />
+          <p className="text-foreground/50 text-sm mt-1">
+            Configure event and game settings
+          </p>
         </div>
         <div className="flex gap-2">
           <NeonButton variant="outline" onClick={handleReset}>
@@ -169,7 +183,11 @@ export default function SettingsPage() {
             Reset
           </NeonButton>
           <NeonButton variant="cyan" onClick={handleSave} disabled={saving}>
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {saving ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
             Save Changes
           </NeonButton>
         </div>
@@ -190,31 +208,42 @@ export default function SettingsPage() {
             <input
               type="text"
               value={formData.event_name}
-              onChange={(e) => setFormData({ ...formData, event_name: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, event_name: e.target.value })
+              }
               className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">Event Description</label>
+            <label className="block text-sm font-medium mb-2">
+              Event Description
+            </label>
             <textarea
               value={formData.event_description}
-              onChange={(e) => setFormData({ ...formData, event_description: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, event_description: e.target.value })
+              }
               className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan min-h-[80px]"
               placeholder="Brief description of the event..."
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">Admin Password</label>
+            <label className="block text-sm font-medium mb-2">
+              Admin Password
+            </label>
             <input
               type="password"
               value={formData.admin_password}
-              onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, admin_password: e.target.value })
+              }
               className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan font-mono"
               placeholder="Enter admin password"
               autoComplete="new-password"
             />
             <p className="text-xs text-foreground/40 mt-1">
-              ⚠️ This password is used for admin login. Change it regularly for security.
+              ⚠️ This password is used for admin login. Change it regularly for
+              security.
             </p>
           </div>
         </div>
@@ -232,22 +261,36 @@ export default function SettingsPage() {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Game Duration (minutes)</label>
+              <label className="block text-sm font-medium mb-2">
+                Game Duration (minutes)
+              </label>
               <input
                 type="number"
                 value={formData.game_duration_minutes}
-                onChange={(e) => setFormData({ ...formData, game_duration_minutes: parseInt(e.target.value) || 30 })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    game_duration_minutes: parseInt(e.target.value) || 30,
+                  })
+                }
                 className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
                 min={1}
                 max={120}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Warning Time (minutes)</label>
+              <label className="block text-sm font-medium mb-2">
+                Warning Time (minutes)
+              </label>
               <input
                 type="number"
                 value={formData.warning_time_minutes}
-                onChange={(e) => setFormData({ ...formData, warning_time_minutes: parseInt(e.target.value) || 5 })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    warning_time_minutes: parseInt(e.target.value) || 5,
+                  })
+                }
                 className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
                 min={1}
                 max={30}
@@ -257,11 +300,15 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div>
               <p className="font-medium">Auto-submit on Timeout</p>
-              <p className="text-sm text-foreground/50">Automatically submit work when time runs out</p>
+              <p className="text-sm text-foreground/50">
+                Automatically submit work when time runs out
+              </p>
             </div>
             <Toggle
               checked={formData.auto_submit_on_timeout}
-              onChange={(v) => setFormData({ ...formData, auto_submit_on_timeout: v })}
+              onChange={(v) =>
+                setFormData({ ...formData, auto_submit_on_timeout: v })
+              }
             />
           </div>
         </div>
@@ -283,7 +330,9 @@ export default function SettingsPage() {
               <Code className="w-5 h-5 text-neon-cyan" />
               <div>
                 <p className="font-medium">Code Challenge</p>
-                <p className="text-sm text-foreground/50">Programming tasks with Judge0</p>
+                <p className="text-sm text-foreground/50">
+                  Programming tasks with Judge0
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -292,7 +341,12 @@ export default function SettingsPage() {
                 <input
                   type="number"
                   value={formData.code_max_score}
-                  onChange={(e) => setFormData({ ...formData, code_max_score: parseInt(e.target.value) || 100 })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      code_max_score: parseInt(e.target.value) || 100,
+                    })
+                  }
                   className="w-20 px-2 py-1 bg-background border border-border rounded text-center"
                   min={1}
                 />
@@ -310,7 +364,9 @@ export default function SettingsPage() {
               <Image className="w-5 h-5 text-neon-green" />
               <div>
                 <p className="font-medium">Draw Challenge</p>
-                <p className="text-sm text-foreground/50">AI-graded drawing tasks</p>
+                <p className="text-sm text-foreground/50">
+                  AI-graded drawing tasks
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -319,7 +375,12 @@ export default function SettingsPage() {
                 <input
                   type="number"
                   value={formData.draw_max_score}
-                  onChange={(e) => setFormData({ ...formData, draw_max_score: parseInt(e.target.value) || 100 })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      draw_max_score: parseInt(e.target.value) || 100,
+                    })
+                  }
                   className="w-20 px-2 py-1 bg-background border border-border rounded text-center"
                   min={1}
                 />
@@ -337,7 +398,9 @@ export default function SettingsPage() {
               <Box className="w-5 h-5 text-neon-orange" />
               <div>
                 <p className="font-medium">Rubik Challenge</p>
-                <p className="text-sm text-foreground/50">Pattern matching game</p>
+                <p className="text-sm text-foreground/50">
+                  Pattern matching game
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -346,7 +409,12 @@ export default function SettingsPage() {
                 <input
                   type="number"
                   value={formData.rubik_max_score}
-                  onChange={(e) => setFormData({ ...formData, rubik_max_score: parseInt(e.target.value) || 100 })}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      rubik_max_score: parseInt(e.target.value) || 100,
+                    })
+                  }
                   className="w-20 px-2 py-1 bg-background border border-border rounded text-center"
                   min={1}
                 />
@@ -362,11 +430,15 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary border-2 border-neon-purple/30">
             <div>
               <p className="font-medium">Random Task Selection</p>
-              <p className="text-sm text-foreground/50">Enable random task assignment at stations</p>
+              <p className="text-sm text-foreground/50">
+                Enable random task assignment at stations
+              </p>
             </div>
             <Toggle
               checked={formData.random_task_mode}
-              onChange={(v) => setFormData({ ...formData, random_task_mode: v })}
+              onChange={(v) =>
+                setFormData({ ...formData, random_task_mode: v })
+              }
             />
           </div>
         </div>
@@ -385,19 +457,27 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div>
               <p className="font-medium">AI Grading Enabled</p>
-              <p className="text-sm text-foreground/50">Use OpenAI to grade drawings</p>
+              <p className="text-sm text-foreground/50">
+                Use OpenAI to grade drawings
+              </p>
             </div>
             <Toggle
               checked={formData.ai_grading_enabled}
-              onChange={(v) => setFormData({ ...formData, ai_grading_enabled: v })}
+              onChange={(v) =>
+                setFormData({ ...formData, ai_grading_enabled: v })
+              }
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">OpenAI Model</label>
+            <label className="block text-sm font-medium mb-2">
+              OpenAI Model
+            </label>
             <select
               value={formData.openai_model}
-              onChange={(e) => setFormData({ ...formData, openai_model: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, openai_model: e.target.value })
+              }
               className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
               disabled={!formData.ai_grading_enabled}
             >
@@ -422,22 +502,30 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div>
               <p className="font-medium">Require Device Approval</p>
-              <p className="text-sm text-foreground/50">Devices must be approved before playing</p>
+              <p className="text-sm text-foreground/50">
+                Devices must be approved before playing
+              </p>
             </div>
             <Toggle
               checked={formData.require_device_approval}
-              onChange={(v) => setFormData({ ...formData, require_device_approval: v })}
+              onChange={(v) =>
+                setFormData({ ...formData, require_device_approval: v })
+              }
             />
           </div>
 
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div>
               <p className="font-medium">Allow Multiple Sessions</p>
-              <p className="text-sm text-foreground/50">Teams can play on multiple devices simultaneously</p>
+              <p className="text-sm text-foreground/50">
+                Teams can play on multiple devices simultaneously
+              </p>
             </div>
             <Toggle
               checked={formData.allow_multiple_sessions}
-              onChange={(v) => setFormData({ ...formData, allow_multiple_sessions: v })}
+              onChange={(v) =>
+                setFormData({ ...formData, allow_multiple_sessions: v })
+              }
             />
           </div>
 
@@ -445,7 +533,9 @@ export default function SettingsPage() {
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-neon-orange flex-shrink-0 mt-0.5" />
               <div>
-                <p className="font-medium text-neon-orange">Environment Variables</p>
+                <p className="font-medium text-neon-orange">
+                  Environment Variables
+                </p>
                 <p className="text-sm text-foreground/50 mt-1">
                   Make sure the following environment variables are configured:
                 </p>

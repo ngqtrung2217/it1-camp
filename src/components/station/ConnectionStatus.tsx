@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Wifi,
   WifiOff,
@@ -11,16 +11,22 @@ import {
   Clock,
   AlertTriangle,
   RefreshCw,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   NeonCard,
   NeonButton,
   GlitchText,
   TypewriterText,
   LoadingSpinner,
-} from '@/components/ui';
+} from "@/components/ui";
 
-type ConnectionStatus = 'connecting' | 'connected' | 'pending' | 'approved' | 'blocked' | 'error';
+type ConnectionStatus =
+  | "connecting"
+  | "connected"
+  | "pending"
+  | "approved"
+  | "blocked"
+  | "error";
 
 interface ConnectionStatusProps {
   status: ConnectionStatus;
@@ -41,39 +47,39 @@ const statusConfig: Record<
 > = {
   connecting: {
     icon: <Wifi className="w-16 h-16 animate-pulse" />,
-    title: 'CONNECTING',
-    description: 'Establishing connection to the server...',
-    color: 'text-neon-cyan',
+    title: "CONNECTING",
+    description: "Establishing connection to the server...",
+    color: "text-neon-cyan",
   },
   connected: {
     icon: <Wifi className="w-16 h-16" />,
-    title: 'CONNECTED',
-    description: 'Connection established. Waiting for handshake...',
-    color: 'text-neon-cyan',
+    title: "CONNECTED",
+    description: "Connection established. Waiting for handshake...",
+    color: "text-neon-cyan",
   },
   pending: {
     icon: <Clock className="w-16 h-16 animate-pulse" />,
-    title: 'PENDING APPROVAL',
-    description: 'Waiting for admin to approve this station...',
-    color: 'text-neon-orange',
+    title: "PENDING APPROVAL",
+    description: "Waiting for admin to approve this station...",
+    color: "text-neon-orange",
   },
   approved: {
     icon: <CheckCircle className="w-16 h-16" />,
-    title: 'APPROVED',
-    description: 'Station approved! Redirecting to lobby...',
-    color: 'text-neon-green',
+    title: "APPROVED",
+    description: "Station approved! Redirecting to lobby...",
+    color: "text-neon-green",
   },
   blocked: {
     icon: <WifiOff className="w-16 h-16" />,
-    title: 'ACCESS DENIED',
-    description: 'This station has been blocked by the admin.',
-    color: 'text-neon-red',
+    title: "ACCESS DENIED",
+    description: "This station has been blocked by the admin.",
+    color: "text-neon-red",
   },
   error: {
     icon: <AlertTriangle className="w-16 h-16" />,
-    title: 'CONNECTION ERROR',
-    description: 'Failed to connect to the server.',
-    color: 'text-neon-red',
+    title: "CONNECTION ERROR",
+    description: "Failed to connect to the server.",
+    color: "text-neon-red",
   },
 };
 
@@ -89,7 +95,7 @@ export function ConnectionStatus({
   return (
     <div
       className={cn(
-        'fixed inset-0 flex flex-col items-center justify-center bg-background grid-background',
+        "fixed inset-0 flex flex-col items-center justify-center bg-background grid-background",
         className
       )}
     >
@@ -101,12 +107,12 @@ export function ConnectionStatus({
         {/* Icon */}
         <motion.div
           animate={
-            status === 'connecting' || status === 'pending'
+            status === "connecting" || status === "pending"
               ? { scale: [1, 1.1, 1], opacity: [1, 0.7, 1] }
               : {}
           }
           transition={{ duration: 2, repeat: Infinity }}
-          className={cn('mb-8', config.color)}
+          className={cn("mb-8", config.color)}
         >
           {config.icon}
         </motion.div>
@@ -115,20 +121,18 @@ export function ConnectionStatus({
         <GlitchText
           text={config.title}
           as="h1"
-          className={cn('text-3xl md:text-4xl mb-4', config.color)}
-          animate={status === 'pending'}
+          className={cn("text-3xl md:text-4xl mb-4", config.color)}
+          animate={status === "pending"}
         />
 
         {/* Description */}
         <p className="text-foreground/60 mb-2">{config.description}</p>
 
         {/* Error message */}
-        {error && (
-          <p className="text-neon-red text-sm mt-2">{error}</p>
-        )}
+        {error && <p className="text-neon-red text-sm mt-2">{error}</p>}
 
         {/* Device name if approved */}
-        {status === 'approved' && deviceName && (
+        {status === "approved" && deviceName && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -142,21 +146,23 @@ export function ConnectionStatus({
         )}
 
         {/* Loading indicator for connecting/pending */}
-        {(status === 'connecting' || status === 'connected' || status === 'pending') && (
+        {(status === "connecting" ||
+          status === "connected" ||
+          status === "pending") && (
           <div className="mt-8">
             <LoadingSpinner />
           </div>
         )}
 
         {/* Retry button for error */}
-        {(status === 'error' || status === 'blocked') && onRetry && (
+        {(status === "error" || status === "blocked") && onRetry && (
           <NeonButton
-            variant={status === 'error' ? 'cyan' : 'red'}
+            variant={status === "error" ? "cyan" : "red"}
             className="mt-8"
             icon={<RefreshCw className="w-4 h-4" />}
             onClick={onRetry}
           >
-            {status === 'error' ? 'Retry Connection' : 'Request Access'}
+            {status === "error" ? "Retry Connection" : "Request Access"}
           </NeonButton>
         )}
 
@@ -164,35 +170,27 @@ export function ConnectionStatus({
         <div className="mt-8 w-full max-w-sm">
           <div className="p-4 rounded-lg border border-border bg-background-card font-mono text-xs text-left">
             <div className="text-neon-green mb-1">
-              {'>'} System initializing...
+              {">"} System initializing...
             </div>
             <div className="text-foreground/50 mb-1">
-              {'>'} Fingerprint generated
+              {">"} Fingerprint generated
             </div>
-            {status !== 'connecting' && (
-              <div className="text-neon-cyan mb-1">
-                {'>'} Socket connected
-              </div>
+            {status !== "connecting" && (
+              <div className="text-neon-cyan mb-1">{">"} Socket connected</div>
             )}
-            {(status === 'pending' || status === 'approved') && (
+            {(status === "pending" || status === "approved") && (
               <div className="text-neon-orange mb-1">
-                {'>'} Device registered, awaiting approval
+                {">"} Device registered, awaiting approval
               </div>
             )}
-            {status === 'approved' && (
-              <div className="text-neon-green">
-                {'>'} ACCESS GRANTED
-              </div>
+            {status === "approved" && (
+              <div className="text-neon-green">{">"} ACCESS GRANTED</div>
             )}
-            {status === 'blocked' && (
-              <div className="text-neon-red">
-                {'>'} ACCESS DENIED
-              </div>
+            {status === "blocked" && (
+              <div className="text-neon-red">{">"} ACCESS DENIED</div>
             )}
-            {status === 'error' && (
-              <div className="text-neon-red">
-                {'>'} CONNECTION FAILED
-              </div>
+            {status === "error" && (
+              <div className="text-neon-red">{">"} CONNECTION FAILED</div>
             )}
             <span className="animate-pulse">_</span>
           </div>
@@ -210,7 +208,7 @@ interface WaitingScreenProps {
 }
 
 export function WaitingScreen({
-  message = 'Please wait...',
+  message = "Please wait...",
   subMessage,
   showProgress = true,
   className,
@@ -218,13 +216,13 @@ export function WaitingScreen({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center min-h-[400px] text-center',
+        "flex flex-col items-center justify-center min-h-[400px] text-center",
         className
       )}
     >
       <motion.div
         animate={{ rotate: 360 }}
-        transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+        transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
         className="w-16 h-16 border-4 border-neon-cyan/30 border-t-neon-cyan rounded-full mb-8"
       />
 
@@ -234,17 +232,15 @@ export function WaitingScreen({
         className="text-xl md:text-2xl text-neon-cyan mb-2"
       />
 
-      {subMessage && (
-        <p className="text-foreground/50 text-sm">{subMessage}</p>
-      )}
+      {subMessage && <p className="text-foreground/50 text-sm">{subMessage}</p>}
 
       {showProgress && (
         <div className="mt-8 w-64 h-1 bg-background-secondary rounded-full overflow-hidden">
           <motion.div
             className="h-full bg-neon-cyan"
-            animate={{ x: ['-100%', '200%'] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-            style={{ width: '50%' }}
+            animate={{ x: ["-100%", "200%"] }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+            style={{ width: "50%" }}
           />
         </div>
       )}

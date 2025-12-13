@@ -1,58 +1,63 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'it1camp2025';
-const SESSION_COOKIE = 'it1camp_admin_session';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "it1camp2025";
+const SESSION_COOKIE = "it1camp_admin_session";
 const SESSION_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
 // Simple session token generation
 function generateToken(): string {
-  return Buffer.from(`${Date.now()}-${Math.random().toString(36).slice(2)}`).toString('base64');
+  return Buffer.from(
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  ).toString("base64");
 }
 
 export async function POST(request: NextRequest) {
   try {
     const { password, action } = await request.json();
 
-    if (action === 'logout') {
+    if (action === "logout") {
       const cookieStore = await cookies();
       cookieStore.delete(SESSION_COOKIE);
-      return NextResponse.json({ success: true, message: 'Logged out successfully' });
+      return NextResponse.json({
+        success: true,
+        message: "Logged out successfully",
+      });
     }
 
-    if (action === 'login') {
+    if (action === "login") {
       if (password === ADMIN_PASSWORD) {
         const token = generateToken();
         const cookieStore = await cookies();
-        
+
         cookieStore.set(SESSION_COOKIE, token, {
           httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'strict',
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "strict",
           maxAge: SESSION_DURATION / 1000,
-          path: '/',
+          path: "/",
         });
 
-        return NextResponse.json({ 
-          success: true, 
-          message: 'Login successful' 
+        return NextResponse.json({
+          success: true,
+          message: "Login successful",
         });
       } else {
         return NextResponse.json(
-          { success: false, message: 'Invalid password' },
+          { success: false, message: "Invalid password" },
           { status: 401 }
         );
       }
     }
 
     return NextResponse.json(
-      { success: false, message: 'Invalid action' },
+      { success: false, message: "Invalid action" },
       { status: 400 }
     );
   } catch (error) {
-    console.error('Auth error:', error);
+    console.error("Auth error:", error);
     return NextResponse.json(
-      { success: false, message: 'Server error' },
+      { success: false, message: "Server error" },
       { status: 500 }
     );
   }
@@ -69,7 +74,7 @@ export async function GET() {
 
     return NextResponse.json({ authenticated: false }, { status: 401 });
   } catch (error) {
-    console.error('Auth check error:', error);
+    console.error("Auth check error:", error);
     return NextResponse.json({ authenticated: false }, { status: 401 });
   }
 }

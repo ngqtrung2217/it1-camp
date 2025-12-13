@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Users,
   Plus,
@@ -11,18 +11,22 @@ import {
   FileText,
   Send,
   Loader2,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   NeonCard,
   NeonButton,
   GlitchText,
   Input,
   TextArea,
-} from '@/components/ui';
-import { TeamMember } from '@/types/database';
+} from "@/components/ui";
+import { TeamMember } from "@/types/database";
 
 interface RegistrationFormProps {
-  onSubmit: (data: { name: string; members: TeamMember[]; notes: string }) => void;
+  onSubmit: (data: {
+    name: string;
+    members: TeamMember[];
+    notes: string;
+  }) => void;
   loading?: boolean;
   error?: string;
   className?: string;
@@ -34,14 +38,18 @@ export function RegistrationForm({
   error,
   className,
 }: RegistrationFormProps) {
-  const [teamName, setTeamName] = React.useState('');
-  const [members, setMembers] = React.useState<TeamMember[]>([{ name: '', role: '' }]);
-  const [notes, setNotes] = React.useState('');
-  const [formErrors, setFormErrors] = React.useState<Record<string, string>>({});
+  const [teamName, setTeamName] = React.useState("");
+  const [members, setMembers] = React.useState<TeamMember[]>([
+    { name: "", role: "" },
+  ]);
+  const [notes, setNotes] = React.useState("");
+  const [formErrors, setFormErrors] = React.useState<Record<string, string>>(
+    {}
+  );
 
   const addMember = () => {
     if (members.length < 5) {
-      setMembers([...members, { name: '', role: '' }]);
+      setMembers([...members, { name: "", role: "" }]);
     }
   };
 
@@ -51,7 +59,11 @@ export function RegistrationForm({
     }
   };
 
-  const updateMember = (index: number, field: keyof TeamMember, value: string) => {
+  const updateMember = (
+    index: number,
+    field: keyof TeamMember,
+    value: string
+  ) => {
     const updated = [...members];
     updated[index] = { ...updated[index], [field]: value };
     setMembers(updated);
@@ -61,12 +73,12 @@ export function RegistrationForm({
     const errors: Record<string, string> = {};
 
     if (!teamName.trim()) {
-      errors.teamName = 'Team name is required';
+      errors.teamName = "Team name is required";
     }
 
     const validMembers = members.filter((m) => m.name.trim());
     if (validMembers.length === 0) {
-      errors.members = 'At least one member is required';
+      errors.members = "At least one member is required";
     }
 
     setFormErrors(errors);
@@ -87,7 +99,7 @@ export function RegistrationForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className={cn('space-y-6', className)}>
+    <form onSubmit={handleSubmit} className={cn("space-y-6", className)}>
       <div className="text-center mb-8">
         <GlitchText
           text="TEAM REGISTRATION"
@@ -164,13 +176,13 @@ export function RegistrationForm({
                 <Input
                   placeholder="Member name"
                   value={member.name}
-                  onChange={(e) => updateMember(index, 'name', e.target.value)}
+                  onChange={(e) => updateMember(index, "name", e.target.value)}
                   disabled={loading}
                 />
                 <Input
                   placeholder="Role (optional)"
-                  value={member.role || ''}
-                  onChange={(e) => updateMember(index, 'role', e.target.value)}
+                  value={member.role || ""}
+                  onChange={(e) => updateMember(index, "role", e.target.value)}
                   disabled={loading}
                 />
               </div>
@@ -211,7 +223,7 @@ export function RegistrationForm({
         className="w-full"
         icon={<Send className="w-4 h-4" />}
       >
-        {loading ? 'Registering...' : 'Register Team'}
+        {loading ? "Registering..." : "Register Team"}
       </NeonButton>
     </form>
   );

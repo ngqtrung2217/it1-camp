@@ -1,5 +1,5 @@
-import { NextRequest, NextResponse } from 'next/server';
-import OpenAI from 'openai';
+import { NextRequest, NextResponse } from "next/server";
+import OpenAI from "openai";
 
 // OpenAI Configuration
 const openai = process.env.OPENAI_API_KEY
@@ -7,16 +7,16 @@ const openai = process.env.OPENAI_API_KEY
   : null;
 
 interface GradeDrawingRequest {
-  imageBase64?: string;           // Player's drawing (base64 or URL)
-  playerImageUrl?: string;        // Player's drawing URL
-  referenceImageUrl?: string;     // Reference image URL for comparison
+  imageBase64?: string; // Player's drawing (base64 or URL)
+  playerImageUrl?: string; // Player's drawing URL
+  referenceImageUrl?: string; // Reference image URL for comparison
   prompt: string;
   criteria?: string[];
-  gradingCriteria?: string;       // Custom grading instructions from task
+  gradingCriteria?: string; // Custom grading instructions from task
 }
 
 interface GenerateFeedbackRequest {
-  taskType: 'code' | 'drawing' | 'rubik';
+  taskType: "code" | "drawing" | "rubik";
   score: number;
   details?: Record<string, unknown>;
 }
@@ -26,41 +26,48 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { action } = body;
 
-    if (action === 'grade_drawing') {
+    if (action === "grade_drawing") {
       return gradeDrawing(body);
-    } else if (action === 'generate_feedback') {
+    } else if (action === "generate_feedback") {
       return generateFeedback(body);
-    } else if (action === 'analyze_code') {
+    } else if (action === "analyze_code") {
       return analyzeCode(body);
     }
 
-    return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
+    return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error) {
-    console.error('[AI API] Error:', error);
+    console.error("[AI API] Error:", error);
     return NextResponse.json(
-      { error: 'Internal server error' },
+      { error: "Internal server error" },
       { status: 500 }
     );
   }
 }
 
 async function gradeDrawing(data: GradeDrawingRequest) {
-  const { 
-    imageBase64, 
+  const {
+    imageBase64,
     playerImageUrl,
     referenceImageUrl,
-    prompt, 
-    criteria = ['creativity', 'accuracy', 'technique'],
-    gradingCriteria 
+    prompt,
+    criteria = ["creativity", "accuracy", "technique"],
+    gradingCriteria,
   } = data;
 
   // Get player image (from base64 or URL)
-  const playerImage = playerImageUrl || (imageBase64?.startsWith('data:')
-    ? imageBase64
-    : imageBase64 ? `data:image/png;base64,${imageBase64}` : null);
+  const playerImage =
+    playerImageUrl ||
+    (imageBase64?.startsWith("data:")
+      ? imageBase64
+      : imageBase64
+      ? `data:image/png;base64,${imageBase64}`
+      : null);
 
   if (!playerImage) {
-    return NextResponse.json({ error: 'No player image provided' }, { status: 400 });
+    return NextResponse.json(
+      { error: "No player image provided" },
+      { status: 400 }
+    );
   }
 
   // If no OpenAI API key, use mock response
@@ -85,7 +92,7 @@ Consider: composition, colors, key elements, overall resemblance.`;
     }
 
     systemPrompt += `\n\nCriteria to evaluate:
-${criteria.map((c, i) => `${i + 1}. ${c}`).join('\n')}
+${criteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 
 Respond in JSON format:
 {
@@ -98,42 +105,53 @@ Respond in JSON format:
 }`;
 
     // Build the content array with images
-    const userContent: Array<{ type: 'text' | 'image_url'; text?: string; image_url?: { url: string } }> = [
-      { 
-        type: 'text', 
-        text: `Drawing prompt: "${prompt}"\n\n${referenceImageUrl ? 'Please compare the player\'s drawing to the reference image and evaluate.' : 'Please evaluate this drawing.'}` 
-      }
+    const userContent: Array<{
+      type: "text" | "image_url";
+      text?: string;
+      image_url?: { url: string };
+    }> = [
+      {
+        type: "text",
+        text: `Drawing prompt: "${prompt}"\n\n${
+          referenceImageUrl
+            ? "Please compare the player's drawing to the reference image and evaluate."
+            : "Please evaluate this drawing."
+        }`,
+      },
     ];
 
     // Add reference image first (if provided)
     if (referenceImageUrl) {
       userContent.push({
-        type: 'image_url',
-        image_url: { url: referenceImageUrl }
+        type: "image_url",
+        image_url: { url: referenceImageUrl },
       });
       userContent.push({
-        type: 'text',
-        text: 'Above is the REFERENCE image. Below is the PLAYER\'s drawing:'
+        type: "text",
+        text: "Above is the REFERENCE image. Below is the PLAYER's drawing:",
       });
     }
 
     // Add player's drawing
     userContent.push({
-      type: 'image_url',
-      image_url: { url: playerImage }
+      type: "image_url",
+      image_url: { url: playerImage },
     });
 
     const response = await openai.chat.completions.create({
-      model: process.env.OPENAI_VISION_MODEL || 'gpt-4-vision-preview',
+      model: process.env.OPENAI_VISION_MODEL || "gpt-4o-mini",
       messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: userContent as OpenAI.Chat.ChatCompletionContentPart[] }
+        { role: "system", content: systemPrompt },
+        {
+          role: "user",
+          content: userContent as OpenAI.Chat.ChatCompletionContentPart[],
+        },
       ],
       max_tokens: 800,
     });
 
-    const content = response.choices[0]?.message?.content || '';
-    
+    const content = response.choices[0]?.message?.content || "";
+
     // Parse JSON from response
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
@@ -141,9 +159,9 @@ Respond in JSON format:
       return NextResponse.json(result);
     }
 
-    throw new Error('Failed to parse AI response');
+    throw new Error("Failed to parse AI response");
   } catch (error) {
-    console.error('[OpenAI] Drawing grade error:', error);
+    console.error("[OpenAI] Drawing grade error:", error);
     return mockDrawingGrade(prompt, criteria);
   }
 }
@@ -160,7 +178,7 @@ async function generateFeedback(data: GenerateFeedbackRequest) {
     const prompt = `Generate encouraging feedback for a game competition participant.
 Task type: ${taskType}
 Score: ${score}/100
-${details ? `Details: ${JSON.stringify(details)}` : ''}
+${details ? `Details: ${JSON.stringify(details)}` : ""}
 
 Provide:
 1. A brief congratulatory message (2-3 sentences)
@@ -177,22 +195,22 @@ Keep it friendly, supportive, and game-themed. Respond in JSON:
 }`;
 
     const response = await openai.chat.completions.create({
-      model: 'gpt-4',
-      messages: [{ role: 'user', content: prompt }],
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
       max_tokens: 300,
     });
 
-    const content = response.choices[0]?.message?.content || '';
+    const content = response.choices[0]?.message?.content || "";
     const jsonMatch = content.match(/\{[\s\S]*\}/);
-    
+
     if (jsonMatch) {
       const result = JSON.parse(jsonMatch[0]);
       return NextResponse.json(result);
     }
 
-    throw new Error('Failed to parse AI response');
+    throw new Error("Failed to parse AI response");
   } catch (error) {
-    console.error('[OpenAI] Feedback generation error:', error);
+    console.error("[OpenAI] Feedback generation error:", error);
     return mockFeedback(taskType, score);
   }
 }
@@ -207,10 +225,10 @@ async function analyzeCode(data: { code: string; language: string }) {
 
   try {
     const response = await openai.chat.completions.create({
-      model: 'gpt-4',
+      model: "gpt-4o-mini",
       messages: [
         {
-          role: 'system',
+          role: "system",
           content: `You are a code review assistant. Analyze the code and provide feedback.
 Respond in JSON format:
 {
@@ -221,24 +239,24 @@ Respond in JSON format:
 }`,
         },
         {
-          role: 'user',
+          role: "user",
           content: `Analyze this ${language} code:\n\n${code}`,
         },
       ],
       max_tokens: 300,
     });
 
-    const content = response.choices[0]?.message?.content || '';
+    const content = response.choices[0]?.message?.content || "";
     const jsonMatch = content.match(/\{[\s\S]*\}/);
-    
+
     if (jsonMatch) {
       const result = JSON.parse(jsonMatch[0]);
       return NextResponse.json(result);
     }
 
-    throw new Error('Failed to parse AI response');
+    throw new Error("Failed to parse AI response");
   } catch (error) {
-    console.error('[OpenAI] Code analysis error:', error);
+    console.error("[OpenAI] Code analysis error:", error);
     return mockCodeAnalysis(code);
   }
 }
@@ -246,7 +264,7 @@ Respond in JSON format:
 // Mock functions for development
 function mockDrawingGrade(prompt: string, criteria: string[]) {
   const scores: Record<string, number> = {};
-  criteria.forEach(c => {
+  criteria.forEach((c) => {
     scores[c] = Math.floor(Math.random() * 30) + 70; // 70-100
   });
 
@@ -258,8 +276,8 @@ function mockDrawingGrade(prompt: string, criteria: string[]) {
     scores,
     totalScore,
     feedback: `Great interpretation of "${prompt}"! Your artwork shows creativity and effort.`,
-    strengths: ['Creative approach', 'Good use of colors'],
-    improvements: ['Add more details to enhance the composition'],
+    strengths: ["Creative approach", "Good use of colors"],
+    improvements: ["Add more details to enhance the composition"],
   });
 }
 
@@ -267,21 +285,21 @@ function mockFeedback(taskType: string, score: number) {
   const messages: Record<string, any> = {
     code: {
       message: `Excellent coding skills! You scored ${score} points on this challenge.`,
-      strength: 'Clean code structure and logical approach',
-      tip: 'Consider edge cases for even better results',
-      encouragement: 'Keep coding and level up your skills! 🚀',
+      strength: "Clean code structure and logical approach",
+      tip: "Consider edge cases for even better results",
+      encouragement: "Keep coding and level up your skills! 🚀",
     },
     drawing: {
       message: `Fantastic artwork! You earned ${score} points for your creative drawing.`,
-      strength: 'Great creativity and visual expression',
-      tip: 'Try adding more details to make it pop',
-      encouragement: 'Your artistic talent is shining! 🎨',
+      strength: "Great creativity and visual expression",
+      tip: "Try adding more details to make it pop",
+      encouragement: "Your artistic talent is shining! 🎨",
     },
     rubik: {
       message: `Speed demon! You completed the challenge with ${score} points.`,
-      strength: 'Quick reflexes and pattern recognition',
-      tip: 'Practice the finger tricks for faster times',
-      encouragement: 'Keep twisting and improving! 🧩',
+      strength: "Quick reflexes and pattern recognition",
+      tip: "Practice the finger tricks for faster times",
+      encouragement: "Keep twisting and improving! 🧩",
     },
   };
 
@@ -290,12 +308,13 @@ function mockFeedback(taskType: string, score: number) {
 
 function mockCodeAnalysis(code: string) {
   return NextResponse.json({
-    quality: code.length > 100 ? 'good' : 'fair',
+    quality: code.length > 100 ? "good" : "fair",
     suggestions: [
-      'Consider adding comments for clarity',
-      'Variable names could be more descriptive',
+      "Consider adding comments for clarity",
+      "Variable names could be more descriptive",
     ],
-    complexity: code.includes('for') || code.includes('while') ? 'medium' : 'low',
+    complexity:
+      code.includes("for") || code.includes("while") ? "medium" : "low",
     readability: Math.floor(Math.random() * 3) + 7, // 7-9
   });
 }

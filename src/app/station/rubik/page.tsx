@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useState, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   Box,
@@ -15,9 +15,9 @@ import {
   XCircle,
   Star,
   Zap,
-} from 'lucide-react';
-import { NeonCard, NeonButton, GlitchText, StatusBadge } from '@/components/ui';
-import { BigTimer } from '@/components/ui/Timer';
+} from "lucide-react";
+import { NeonCard, NeonButton, GlitchText, StatusBadge } from "@/components/ui";
+import { BigTimer } from "@/components/ui/Timer";
 import {
   getTasksByType,
   createSession,
@@ -25,17 +25,17 @@ import {
   logActivity,
   type Task,
   type Session,
-} from '@/lib/supabase-service';
-import toast from 'react-hot-toast';
+} from "@/lib/supabase-service";
+import toast from "react-hot-toast";
 
 // Color palette for Rubik patterns
 const COLORS = [
-  { name: 'red', value: '#FF073A', glow: 'shadow-[0_0_10px_#FF073A]' },
-  { name: 'green', value: '#39FF14', glow: 'shadow-[0_0_10px_#39FF14]' },
-  { name: 'blue', value: '#00E5FF', glow: 'shadow-[0_0_10px_#00E5FF]' },
-  { name: 'yellow', value: '#FFD700', glow: 'shadow-[0_0_10px_#FFD700]' },
-  { name: 'purple', value: '#BF00FF', glow: 'shadow-[0_0_10px_#BF00FF]' },
-  { name: 'orange', value: '#FF6B35', glow: 'shadow-[0_0_10px_#FF6B35]' },
+  { name: "red", value: "#FF073A", glow: "shadow-[0_0_10px_#FF073A]" },
+  { name: "green", value: "#39FF14", glow: "shadow-[0_0_10px_#39FF14]" },
+  { name: "blue", value: "#00E5FF", glow: "shadow-[0_0_10px_#00E5FF]" },
+  { name: "yellow", value: "#FFD700", glow: "shadow-[0_0_10px_#FFD700]" },
+  { name: "purple", value: "#BF00FF", glow: "shadow-[0_0_10px_#BF00FF]" },
+  { name: "orange", value: "#FF6B35", glow: "shadow-[0_0_10px_#FF6B35]" },
 ];
 
 interface Cell {
@@ -47,7 +47,7 @@ interface GameState {
   totalRounds: number;
   pattern: Cell[];
   userPattern: Cell[];
-  phase: 'memorize' | 'input' | 'result';
+  phase: "memorize" | "input" | "result";
   isCorrect: boolean | null;
   streak: number;
   memorizeTime: number;
@@ -79,7 +79,7 @@ export default function RubikChallengePage() {
     totalRounds: 10,
     pattern: [],
     userPattern: [],
-    phase: 'memorize',
+    phase: "memorize",
     isCorrect: null,
     streak: 0,
     memorizeTime: INITIAL_MEMORIZE_TIME,
@@ -87,12 +87,14 @@ export default function RubikChallengePage() {
 
   const [selectedColor, setSelectedColor] = useState(0);
   const [showPattern, setShowPattern] = useState(true);
-  const [memorizeCountdown, setMemorizeCountdown] = useState(INITIAL_MEMORIZE_TIME);
+  const [memorizeCountdown, setMemorizeCountdown] = useState(
+    INITIAL_MEMORIZE_TIME
+  );
 
   // Load tasks
   useEffect(() => {
     async function loadTasks() {
-      const rubikTasks = await getTasksByType('rubik');
+      const rubikTasks = await getTasksByType("rubik");
       setTasks(rubikTasks);
       if (rubikTasks.length > 0) {
         selectTask(rubikTasks[0]);
@@ -105,10 +107,10 @@ export default function RubikChallengePage() {
   const selectTask = (task: Task) => {
     setSelectedTask(task);
     setTimeLeft(task.time_limit);
-    
+
     // Get rounds from task config
     const config = task.config as { rounds?: number } | null;
-    setGameState(prev => ({
+    setGameState((prev) => ({
       ...prev,
       totalRounds: config?.rounds || 10,
     }));
@@ -127,7 +129,9 @@ export default function RubikChallengePage() {
 
   // Initialize empty user pattern
   const initUserPattern = useCallback((): Cell[] => {
-    return Array(TOTAL_CELLS).fill(null).map(() => ({ colorIndex: -1 }));
+    return Array(TOTAL_CELLS)
+      .fill(null)
+      .map(() => ({ colorIndex: -1 }));
   }, []);
 
   // Start new round
@@ -138,11 +142,11 @@ export default function RubikChallengePage() {
       INITIAL_MEMORIZE_TIME - (gameState.round - 1) * MEMORIZE_DECREASE
     );
 
-    setGameState(prev => ({
+    setGameState((prev) => ({
       ...prev,
       pattern: newPattern,
       userPattern: initUserPattern(),
-      phase: 'memorize',
+      phase: "memorize",
       isCorrect: null,
       memorizeTime: newMemorizeTime,
     }));
@@ -152,14 +156,14 @@ export default function RubikChallengePage() {
 
   // Memorize phase countdown
   useEffect(() => {
-    if (!gameStarted || gameState.phase !== 'memorize') return;
+    if (!gameStarted || gameState.phase !== "memorize") return;
 
     const timer = setInterval(() => {
-      setMemorizeCountdown(prev => {
+      setMemorizeCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
           setShowPattern(false);
-          setGameState(p => ({ ...p, phase: 'input' }));
+          setGameState((p) => ({ ...p, phase: "input" }));
           return 0;
         }
         return prev - 1;
@@ -176,7 +180,7 @@ export default function RubikChallengePage() {
     setGameStarted(true);
     setScore(0);
     setGameComplete(false);
-    setGameState(prev => ({
+    setGameState((prev) => ({
       ...prev,
       round: 1,
       streak: 0,
@@ -192,25 +196,25 @@ export default function RubikChallengePage() {
         end_time: null,
         score: 0,
         submission_data: null,
-        status: 'in_progress',
+        status: "in_progress",
       });
       setSession(newSession);
     }
 
-    await logActivity('session_started', {
+    await logActivity("session_started", {
       task_id: selectedTask.id,
       task_title: selectedTask.title,
     });
 
-    toast.success('Game started! Memorize the pattern!');
+    toast.success("Game started! Memorize the pattern!");
     startRound();
   };
 
   // Handle cell click
   const handleCellClick = (index: number) => {
-    if (gameState.phase !== 'input') return;
+    if (gameState.phase !== "input") return;
 
-    setGameState(prev => {
+    setGameState((prev) => {
       const newUserPattern = [...prev.userPattern];
       newUserPattern[index] = { colorIndex: selectedColor };
       return { ...prev, userPattern: newUserPattern };
@@ -220,7 +224,8 @@ export default function RubikChallengePage() {
   // Check pattern
   const checkPattern = () => {
     const isCorrect = gameState.pattern.every(
-      (cell, index) => cell.colorIndex === gameState.userPattern[index].colorIndex
+      (cell, index) =>
+        cell.colorIndex === gameState.userPattern[index].colorIndex
     );
 
     // Calculate points
@@ -232,18 +237,22 @@ export default function RubikChallengePage() {
       points = basePoints + streakBonus + timeBonus;
     }
 
-    setScore(prev => prev + points);
-    setGameState(prev => ({
+    setScore((prev) => prev + points);
+    setGameState((prev) => ({
       ...prev,
-      phase: 'result',
+      phase: "result",
       isCorrect,
       streak: isCorrect ? prev.streak + 1 : 0,
     }));
 
     if (isCorrect) {
-      toast.success(`+${points} points! ${gameState.streak > 0 ? `Streak: ${gameState.streak + 1}x` : ''}`);
+      toast.success(
+        `+${points} points! ${
+          gameState.streak > 0 ? `Streak: ${gameState.streak + 1}x` : ""
+        }`
+      );
     } else {
-      toast.error('Wrong pattern!');
+      toast.error("Wrong pattern!");
     }
   };
 
@@ -261,27 +270,27 @@ export default function RubikChallengePage() {
         });
       }
 
-      await logActivity('session_completed', {
+      await logActivity("session_completed", {
         task_id: selectedTask?.id,
         score,
         rounds: gameState.totalRounds,
       });
 
-      toast.success('Game Complete!');
+      toast.success("Game Complete!");
     } else {
       // Next round
-      setGameState(prev => ({
+      setGameState((prev) => ({
         ...prev,
         round: prev.round + 1,
       }));
-      
+
       // Small delay before starting next round
       setTimeout(startRound, 500);
     }
   };
 
   const handleTimeUp = async () => {
-    toast.error('Time is up!');
+    toast.error("Time is up!");
     setGameComplete(true);
     setGameStarted(false);
 
@@ -301,7 +310,7 @@ export default function RubikChallengePage() {
       totalRounds: 10,
       pattern: [],
       userPattern: [],
-      phase: 'memorize',
+      phase: "memorize",
       isCorrect: null,
       streak: 0,
       memorizeTime: INITIAL_MEMORIZE_TIME,
@@ -329,14 +338,17 @@ export default function RubikChallengePage() {
               <NeonButton
                 variant="outline"
                 size="sm"
-                onClick={() => router.push('/station')}
+                onClick={() => router.push("/station")}
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back
               </NeonButton>
               <div className="flex items-center gap-2">
                 <Box className="w-6 h-6 text-neon-orange" />
-                <GlitchText text="PATTERN CHALLENGE" className="text-xl text-neon-orange" />
+                <GlitchText
+                  text="PATTERN CHALLENGE"
+                  className="text-xl text-neon-orange"
+                />
               </div>
             </div>
 
@@ -379,8 +391,8 @@ export default function RubikChallengePage() {
                     onClick={() => selectTask(task)}
                     className={`w-full p-4 rounded-lg border transition-all text-left ${
                       selectedTask?.id === task.id
-                        ? 'bg-neon-orange/20 border-neon-orange'
-                        : 'bg-background-secondary/30 border-border hover:border-neon-orange/50'
+                        ? "bg-neon-orange/20 border-neon-orange"
+                        : "bg-background-secondary/30 border-border hover:border-neon-orange/50"
                     }`}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
@@ -393,10 +405,16 @@ export default function RubikChallengePage() {
                         </p>
                       </div>
                       <div className="text-right">
-                        <StatusBadge status={task.difficulty} variant={
-                          task.difficulty === 'easy' ? 'success' :
-                          task.difficulty === 'medium' ? 'warning' : 'error'
-                        } />
+                        <StatusBadge
+                          status={task.difficulty}
+                          variant={
+                            task.difficulty === "easy"
+                              ? "success"
+                              : task.difficulty === "medium"
+                              ? "warning"
+                              : "error"
+                          }
+                        />
                         <div className="text-xs text-foreground/50 mt-1">
                           {task.time_limit}s • {task.max_score}pts
                         </div>
@@ -421,7 +439,8 @@ export default function RubikChallengePage() {
                     </li>
                     <li className="flex items-start gap-2">
                       <Box className="w-4 h-4 mt-0.5 text-neon-purple" />
-                      Recreate the pattern by clicking cells and selecting colors
+                      Recreate the pattern by clicking cells and selecting
+                      colors
                     </li>
                     <li className="flex items-start gap-2">
                       <Zap className="w-4 h-4 mt-0.5 text-neon-orange" />
@@ -450,7 +469,10 @@ export default function RubikChallengePage() {
                 <div className="w-20 h-20 mx-auto rounded-full bg-neon-orange/20 flex items-center justify-center mb-4">
                   <Star className="w-10 h-10 text-neon-orange" />
                 </div>
-                <GlitchText text="GAME COMPLETE!" className="text-2xl text-neon-orange mb-2" />
+                <GlitchText
+                  text="GAME COMPLETE!"
+                  className="text-2xl text-neon-orange mb-2"
+                />
                 <p className="text-foreground/50">
                   {gameState.round}/{gameState.totalRounds} rounds completed
                 </p>
@@ -463,11 +485,15 @@ export default function RubikChallengePage() {
 
               <div className="grid grid-cols-2 gap-4 mb-6">
                 <div className="bg-background-secondary/30 rounded-lg p-4">
-                  <div className="text-2xl font-bold text-neon-cyan">{gameState.round}</div>
+                  <div className="text-2xl font-bold text-neon-cyan">
+                    {gameState.round}
+                  </div>
                   <div className="text-sm text-foreground/50">Rounds</div>
                 </div>
                 <div className="bg-background-secondary/30 rounded-lg p-4">
-                  <div className="text-2xl font-bold text-neon-green">{gameState.streak}</div>
+                  <div className="text-2xl font-bold text-neon-green">
+                    {gameState.streak}
+                  </div>
                   <div className="text-sm text-foreground/50">Best Streak</div>
                 </div>
               </div>
@@ -483,7 +509,7 @@ export default function RubikChallengePage() {
                 </NeonButton>
                 <NeonButton
                   variant="primary"
-                  onClick={() => router.push('/station')}
+                  onClick={() => router.push("/station")}
                   className="flex-1"
                 >
                   Back to Menu
@@ -497,7 +523,7 @@ export default function RubikChallengePage() {
             {/* Phase Indicator */}
             <div className="text-center">
               <AnimatePresence mode="wait">
-                {gameState.phase === 'memorize' ? (
+                {gameState.phase === "memorize" ? (
                   <motion.div
                     key="memorize"
                     initial={{ opacity: 0, y: -20 }}
@@ -511,7 +537,7 @@ export default function RubikChallengePage() {
                       {memorizeCountdown}
                     </div>
                   </motion.div>
-                ) : gameState.phase === 'input' ? (
+                ) : gameState.phase === "input" ? (
                   <motion.div
                     key="input"
                     initial={{ opacity: 0, y: -20 }}
@@ -520,7 +546,9 @@ export default function RubikChallengePage() {
                     className="flex items-center justify-center gap-3"
                   >
                     <EyeOff className="w-6 h-6 text-neon-purple" />
-                    <span className="text-xl font-medium">Recreate the pattern!</span>
+                    <span className="text-xl font-medium">
+                      Recreate the pattern!
+                    </span>
                   </motion.div>
                 ) : (
                   <motion.div
@@ -532,12 +560,16 @@ export default function RubikChallengePage() {
                     {gameState.isCorrect ? (
                       <>
                         <CheckCircle className="w-8 h-8 text-neon-green" />
-                        <span className="text-2xl font-bold text-neon-green">Correct!</span>
+                        <span className="text-2xl font-bold text-neon-green">
+                          Correct!
+                        </span>
                       </>
                     ) : (
                       <>
                         <XCircle className="w-8 h-8 text-neon-red" />
-                        <span className="text-2xl font-bold text-neon-red">Wrong!</span>
+                        <span className="text-2xl font-bold text-neon-red">
+                          Wrong!
+                        </span>
                       </>
                     )}
                   </motion.div>
@@ -547,41 +579,52 @@ export default function RubikChallengePage() {
 
             {/* Grid */}
             <NeonCard className="p-6">
-              <div 
+              <div
                 className="grid gap-2 mx-auto"
                 style={{
                   gridTemplateColumns: `repeat(${GRID_SIZE}, 1fr)`,
-                  maxWidth: '300px',
+                  maxWidth: "300px",
                 }}
               >
-                {(gameState.phase === 'memorize' || gameState.phase === 'result'
+                {(gameState.phase === "memorize" || gameState.phase === "result"
                   ? gameState.pattern
                   : gameState.userPattern
                 ).map((cell, index) => {
-                  const color = cell.colorIndex >= 0 ? COLORS[cell.colorIndex] : null;
-                  const isWrong = gameState.phase === 'result' && 
-                    !gameState.isCorrect && 
-                    gameState.userPattern[index].colorIndex !== gameState.pattern[index].colorIndex;
+                  const color =
+                    cell.colorIndex >= 0 ? COLORS[cell.colorIndex] : null;
+                  const isWrong =
+                    gameState.phase === "result" &&
+                    !gameState.isCorrect &&
+                    gameState.userPattern[index].colorIndex !==
+                      gameState.pattern[index].colorIndex;
 
                   return (
                     <motion.button
                       key={index}
                       onClick={() => handleCellClick(index)}
-                      disabled={gameState.phase !== 'input'}
+                      disabled={gameState.phase !== "input"}
                       className={`aspect-square rounded-lg border-2 transition-all ${
                         color
                           ? `${color.glow} border-transparent`
-                          : 'border-border bg-background-secondary/30'
+                          : "border-border bg-background-secondary/30"
                       } ${
-                        gameState.phase === 'input' ? 'cursor-pointer hover:scale-105' : 'cursor-default'
+                        gameState.phase === "input"
+                          ? "cursor-pointer hover:scale-105"
+                          : "cursor-default"
                       } ${
-                        isWrong ? 'ring-2 ring-neon-red ring-offset-2 ring-offset-background' : ''
+                        isWrong
+                          ? "ring-2 ring-neon-red ring-offset-2 ring-offset-background"
+                          : ""
                       }`}
                       style={{
-                        backgroundColor: color?.value || 'transparent',
+                        backgroundColor: color?.value || "transparent",
                       }}
-                      whileHover={gameState.phase === 'input' ? { scale: 1.05 } : {}}
-                      whileTap={gameState.phase === 'input' ? { scale: 0.95 } : {}}
+                      whileHover={
+                        gameState.phase === "input" ? { scale: 1.05 } : {}
+                      }
+                      whileTap={
+                        gameState.phase === "input" ? { scale: 0.95 } : {}
+                      }
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
                       transition={{ delay: index * 0.05 }}
@@ -592,22 +635,26 @@ export default function RubikChallengePage() {
             </NeonCard>
 
             {/* Color Palette (only during input phase) */}
-            {gameState.phase === 'input' && (
+            {gameState.phase === "input" && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
               >
                 <NeonCard className="p-4">
-                  <p className="text-sm text-foreground/50 mb-3 text-center">Select color to paint:</p>
+                  <p className="text-sm text-foreground/50 mb-3 text-center">
+                    Select color to paint:
+                  </p>
                   <div className="flex justify-center gap-2 flex-wrap">
                     {COLORS.map((color, index) => (
                       <motion.button
                         key={color.name}
                         onClick={() => setSelectedColor(index)}
-                        className={`w-10 h-10 rounded-lg transition-all ${color.glow} ${
+                        className={`w-10 h-10 rounded-lg transition-all ${
+                          color.glow
+                        } ${
                           selectedColor === index
-                            ? 'ring-2 ring-white ring-offset-2 ring-offset-background scale-110'
-                            : ''
+                            ? "ring-2 ring-white ring-offset-2 ring-offset-background scale-110"
+                            : ""
                         }`}
                         style={{ backgroundColor: color.value }}
                         whileHover={{ scale: 1.1 }}
@@ -620,7 +667,7 @@ export default function RubikChallengePage() {
             )}
 
             {/* Actions */}
-            {gameState.phase === 'input' && (
+            {gameState.phase === "input" && (
               <NeonButton
                 variant="primary"
                 size="lg"
@@ -632,7 +679,7 @@ export default function RubikChallengePage() {
               </NeonButton>
             )}
 
-            {gameState.phase === 'result' && (
+            {gameState.phase === "result" && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -640,12 +687,14 @@ export default function RubikChallengePage() {
                 {/* Show correct pattern if wrong */}
                 {!gameState.isCorrect && (
                   <NeonCard className="p-4 mb-4">
-                    <p className="text-sm text-foreground/50 mb-3 text-center">Correct pattern:</p>
-                    <div 
+                    <p className="text-sm text-foreground/50 mb-3 text-center">
+                      Correct pattern:
+                    </p>
+                    <div
                       className="grid gap-1 mx-auto"
                       style={{
                         gridTemplateColumns: `repeat(${GRID_SIZE}, 1fr)`,
-                        maxWidth: '150px',
+                        maxWidth: "150px",
                       }}
                     >
                       {gameState.pattern.map((cell, index) => {
@@ -684,7 +733,7 @@ export default function RubikChallengePage() {
             )}
 
             {/* Streak indicator */}
-            {gameState.streak > 0 && gameState.phase !== 'result' && (
+            {gameState.streak > 0 && gameState.phase !== "result" && (
               <motion.div
                 initial={{ opacity: 0, scale: 0 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -692,7 +741,9 @@ export default function RubikChallengePage() {
               >
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neon-orange/20 text-neon-orange">
                   <Zap className="w-4 h-4" />
-                  <span className="font-medium">Streak: {gameState.streak}x</span>
+                  <span className="font-medium">
+                    Streak: {gameState.streak}x
+                  </span>
                 </div>
               </motion.div>
             )}

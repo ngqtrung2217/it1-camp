@@ -1,27 +1,30 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
-import { Loader2, Lock } from 'lucide-react';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
+import { Loader2, Lock } from "lucide-react";
 
 interface LoadingSpinnerProps {
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   className?: string;
 }
 
 const sizeStyles = {
-  sm: 'w-4 h-4',
-  md: 'w-8 h-8',
-  lg: 'w-12 h-12',
+  sm: "w-4 h-4",
+  md: "w-8 h-8",
+  lg: "w-12 h-12",
 };
 
-export function LoadingSpinner({ size = 'md', className }: LoadingSpinnerProps) {
+export function LoadingSpinner({
+  size = "md",
+  className,
+}: LoadingSpinnerProps) {
   return (
-    <div className={cn('flex items-center justify-center', className)}>
+    <div className={cn("flex items-center justify-center", className)}>
       <div
         className={cn(
-          'border-2 border-neon-cyan/30 border-t-neon-cyan rounded-full spinner',
+          "border-2 border-neon-cyan/30 border-t-neon-cyan rounded-full spinner",
           sizeStyles[size]
         )}
       />
@@ -34,14 +37,17 @@ interface LoadingOverlayProps {
   className?: string;
 }
 
-export function LoadingOverlay({ message = 'Loading...', className }: LoadingOverlayProps) {
+export function LoadingOverlay({
+  message = "Loading...",
+  className,
+}: LoadingOverlayProps) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       className={cn(
-        'fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/90 backdrop-blur-sm',
+        "fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/90 backdrop-blur-sm",
         className
       )}
     >
@@ -63,7 +69,7 @@ interface SystemPausedOverlayProps {
 }
 
 export function SystemPausedOverlay({
-  message = 'System Paused - Please Wait',
+  message = "System Paused - Please Wait",
 }: SystemPausedOverlayProps) {
   return (
     <motion.div
@@ -105,8 +111,8 @@ interface AccessDeniedOverlayProps {
 }
 
 export function AccessDeniedOverlay({
-  message = 'Access Denied',
-  subMessage = 'Waiting for admin approval...',
+  message = "Access Denied",
+  subMessage = "Waiting for admin approval...",
 }: AccessDeniedOverlayProps) {
   return (
     <motion.div
@@ -127,11 +133,11 @@ export function AccessDeniedOverlay({
         >
           <Lock className="w-6 h-6 text-neon-red" />
         </motion.div>
-        
+
         <h1 className="text-4xl font-[family-name:var(--font-orbitron)] text-neon-red text-glow-red">
           {message}
         </h1>
-        
+
         <p className="text-foreground/60 font-[family-name:var(--font-jetbrains)]">
           {subMessage}
         </p>

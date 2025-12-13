@@ -2,15 +2,40 @@
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trophy, Zap, Code, Palette, Grid3x3 } from "lucide-react";
+import {
+  Trophy,
+  Zap,
+  Code,
+  Palette,
+  Grid3x3,
+  Keyboard,
+  Calculator,
+  Hash,
+} from "lucide-react";
 import { GlitchText } from "@/components/ui";
 import { PodiumCard, RankCard } from "@/components/leaderboard";
-import { TeamService, EventSettingsService } from "@/lib/supabase-service";
+import {
+  TeamService,
+  EventSettingsService,
+  SessionService,
+} from "@/lib/supabase-service";
 import type { Team, EventSettings } from "@/types/database";
 
-type LeaderboardType = "overall" | "code" | "draw" | "rubik";
+type LeaderboardType =
+  | "overall"
+  | "code"
+  | "draw"
+  | "rubik"
+  | "sudoku"
+  | "hanoi"
+  | "typing"
+  | "pattern";
 
-interface LeaderboardEntry extends Team {
+interface TeamWithGameScores extends Team {
+  gameScores: Record<string, number>;
+}
+
+interface LeaderboardEntry extends TeamWithGameScores {
   rank: number;
   previousRank?: number;
   rankChange?: number;
@@ -46,9 +71,12 @@ export default function LiveLeaderboardPage() {
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
   const [activeTab, setActiveTab] = useState<LeaderboardType>("overall");
-  const [confetti, setConfetti] = useState<Array<{ id: number; x: number; y: number; color: string }>>([]);
+  const [confetti, setConfetti] = useState<
+    Array<{ id: number; x: number; y: number; color: string }>
+  >([]);
   const confettiIdRef = useRef(0);
   const previousRanksRef = useRef<Map<string, number>>(new Map());
+  const gameScoresRef = useRef<Map<string, Record<string, number>>>(new Map());
 
   const triggerConfetti = (x: number, y: number) => {
     const colors = ["#00E5FF", "#39FF14", "#BF00FF", "#FFD700", "#FF073A"];
@@ -60,25 +88,67 @@ export default function LiveLeaderboardPage() {
     }));
     setConfetti((prev) => [...prev, ...newConfetti]);
     setTimeout(() => {
-      setConfetti((prev) => prev.filter((c) => !newConfetti.find((nc) => nc.id === c.id)));
+      setConfetti((prev) =>
+        prev.filter((c) => !newConfetti.find((nc) => nc.id === c.id))
+      );
     }, 2000);
   };
 
+  // Get score for a team based on active tab
+  const getDisplayScore = useCallback(
+    (team: LeaderboardEntry) => {
+      if (activeTab === "overall") {
+        return team.total_score || 0;
+      }
+      return team.gameScores[activeTab] || 0;
+    },
+    [activeTab]
+  );
+
   const loadData = useCallback(async () => {
     try {
-      const [teams, settingsData] = await Promise.all([
+      const [teams, settingsData, sessions] = await Promise.all([
         TeamService.getAll(),
         EventSettingsService.get(),
+        SessionService.getAllWithTasks(),
       ]);
 
-      const sorted = teams
+      // Calculate game scores per team
+      const teamGameScores = new Map<string, Record<string, number>>();
+      for (const team of teams) {
+        teamGameScores.set(team.id, {});
+      }
+
+      for (const session of sessions) {
+        if (session.final_score && session.task_type) {
+          const teamScores = teamGameScores.get(session.team_id) || {};
+          teamScores[session.task_type] =
+            (teamScores[session.task_type] || 0) + session.final_score;
+          teamGameScores.set(session.team_id, teamScores);
+        }
+      }
+
+      // Store for reference
+      gameScoresRef.current = teamGameScores;
+
+      const teamsWithScores: TeamWithGameScores[] = teams.map((team) => ({
+        ...team,
+        gameScores: teamGameScores.get(team.id) || {},
+      }));
+
+      const sorted = teamsWithScores
         .sort((a, b) => (b.total_score || 0) - (a.total_score || 0))
         .map((team, index) => {
           const currentRank = index + 1;
           const previousRank = previousRanksRef.current.get(team.id);
           const rankChange = previousRank ? previousRank - currentRank : 0;
 
-          if (rankChange > 0 && currentRank <= 3 && previousRank && previousRank > 3) {
+          if (
+            rankChange > 0 &&
+            currentRank <= 3 &&
+            previousRank &&
+            previousRank > 3
+          ) {
             setTimeout(() => triggerConfetti(window.innerWidth / 2, 100), 500);
           }
 
@@ -114,7 +184,12 @@ export default function LiveLeaderboardPage() {
           const previousRank = previousRanksRef.current.get(team.id);
           const rankChange = previousRank ? previousRank - currentRank : 0;
 
-          if (rankChange > 0 && currentRank <= 3 && previousRank && previousRank > 3) {
+          if (
+            rankChange > 0 &&
+            currentRank <= 3 &&
+            previousRank &&
+            previousRank > 3
+          ) {
             setTimeout(() => triggerConfetti(window.innerWidth / 2, 100), 300);
           }
 
@@ -125,6 +200,7 @@ export default function LiveLeaderboardPage() {
             rank: currentRank,
             previousRank,
             rankChange,
+            gameScores: gameScoresRef.current.get(team.id) || {},
           };
         });
       setLeaderboard(sorted);
@@ -137,6 +213,24 @@ export default function LiveLeaderboardPage() {
     };
   }, [loadData]);
 
+  // Sort leaderboard based on active tab
+  const sortedLeaderboard = [...leaderboard]
+    .sort((a, b) => {
+      const scoreA =
+        activeTab === "overall"
+          ? a.total_score || 0
+          : a.gameScores[activeTab] || 0;
+      const scoreB =
+        activeTab === "overall"
+          ? b.total_score || 0
+          : b.gameScores[activeTab] || 0;
+      return scoreB - scoreA;
+    })
+    .map((team, index) => ({
+      ...team,
+      rank: index + 1,
+    }));
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -148,14 +242,22 @@ export default function LiveLeaderboardPage() {
     );
   }
 
-  const topThree = leaderboard.slice(0, 3);
-  const rest = leaderboard.slice(3);
+  const topThree = sortedLeaderboard.slice(0, 3);
+  const rest = sortedLeaderboard.slice(3);
 
-  const tabs: Array<{ id: LeaderboardType; label: string; icon: React.ReactNode }> = [
-    { id: "overall", label: "Overall", icon: <Trophy className="w-5 h-5" /> },
+  const tabs: Array<{
+    id: LeaderboardType;
+    label: string;
+    icon: React.ReactNode;
+  }> = [
+    { id: "overall", label: "Tổng", icon: <Trophy className="w-5 h-5" /> },
     { id: "code", label: "Code", icon: <Code className="w-5 h-5" /> },
-    { id: "draw", label: "Draw", icon: <Palette className="w-5 h-5" /> },
+    { id: "draw", label: "Vẽ", icon: <Palette className="w-5 h-5" /> },
     { id: "rubik", label: "Rubik", icon: <Grid3x3 className="w-5 h-5" /> },
+    { id: "sudoku", label: "Sudoku", icon: <Calculator className="w-5 h-5" /> },
+    { id: "hanoi", label: "Hanoi", icon: <Hash className="w-5 h-5" /> },
+    { id: "typing", label: "Typing", icon: <Keyboard className="w-5 h-5" /> },
+    { id: "pattern", label: "Pattern", icon: <Grid3x3 className="w-5 h-5" /> },
   ];
 
   return (
@@ -255,7 +357,7 @@ export default function LiveLeaderboardPage() {
                 <PodiumCard
                   rank={2}
                   name={topThree[1].name}
-                  score={topThree[1].total_score || 0}
+                  score={getDisplayScore(topThree[1])}
                   rankChange={topThree[1].rankChange}
                   delay={0.4}
                 />
@@ -269,7 +371,7 @@ export default function LiveLeaderboardPage() {
                 <PodiumCard
                   rank={1}
                   name={topThree[0].name}
-                  score={topThree[0].total_score || 0}
+                  score={getDisplayScore(topThree[0])}
                   rankChange={topThree[0].rankChange}
                   delay={0.2}
                 />
@@ -281,7 +383,7 @@ export default function LiveLeaderboardPage() {
                 <PodiumCard
                   rank={3}
                   name={topThree[2].name}
-                  score={topThree[2].total_score || 0}
+                  score={getDisplayScore(topThree[2])}
                   rankChange={topThree[2].rankChange}
                   delay={0.6}
                 />
@@ -301,7 +403,7 @@ export default function LiveLeaderboardPage() {
                   key={team.id}
                   rank={team.rank}
                   name={team.name}
-                  score={team.total_score || 0}
+                  score={getDisplayScore(team)}
                   memberCount={team.members?.length || 0}
                   rankChange={team.rankChange}
                   index={index}
@@ -312,11 +414,13 @@ export default function LiveLeaderboardPage() {
         )}
 
         {/* Empty State */}
-        {leaderboard.length === 0 && (
+        {sortedLeaderboard.length === 0 && (
           <div className="text-center py-20">
             <Trophy className="w-24 h-24 mx-auto text-foreground/10 mb-6" />
-            <p className="text-2xl text-foreground/30">No teams yet</p>
-            <p className="text-foreground/20 mt-2">Waiting for participants...</p>
+            <p className="text-2xl text-foreground/30">Chưa có đội nào</p>
+            <p className="text-foreground/20 mt-2">
+              Đang chờ người tham gia...
+            </p>
           </div>
         )}
 
@@ -328,20 +432,29 @@ export default function LiveLeaderboardPage() {
           className="mt-12 flex flex-wrap justify-center gap-8 text-foreground/30"
         >
           <div className="text-center">
-            <p className="text-2xl sm:text-3xl font-bold text-neon-cyan">{leaderboard.length}</p>
-            <p className="text-xs sm:text-sm">Teams</p>
+            <p className="text-2xl sm:text-3xl font-bold text-neon-cyan">
+              {sortedLeaderboard.length}
+            </p>
+            <p className="text-xs sm:text-sm">Đội</p>
           </div>
           <div className="text-center">
             <p className="text-2xl sm:text-3xl font-bold text-neon-green">
-              {leaderboard.reduce((sum, t) => sum + (t.total_score || 0), 0)}
+              {sortedLeaderboard.reduce(
+                (sum, t) => sum + getDisplayScore(t),
+                0
+              )}
             </p>
-            <p className="text-xs sm:text-sm">Total Points</p>
+            <p className="text-xs sm:text-sm">
+              {activeTab === "overall"
+                ? "Tổng điểm"
+                : `Điểm ${tabs.find((t) => t.id === activeTab)?.label}`}
+            </p>
           </div>
           <div className="text-center">
             <p className="text-2xl sm:text-3xl font-bold text-neon-purple">
-              {Math.max(...leaderboard.map((t) => t.total_score || 0), 0)}
+              {Math.max(...sortedLeaderboard.map((t) => getDisplayScore(t)), 0)}
             </p>
-            <p className="text-xs sm:text-sm">Highest</p>
+            <p className="text-xs sm:text-sm">Cao nhất</p>
           </div>
         </motion.div>
       </div>

@@ -1,14 +1,30 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Palette, Loader2 } from 'lucide-react';
-import { NeonButton, GlitchText } from '@/components/ui';
-import { DrawEngine } from '@/components/games/DrawEngine';
-import { TaskService, SessionService } from '@/lib/supabase-service';
-import type { Task, Session } from '@/types/database';
-import toast from 'react-hot-toast';
+import React, { useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, Palette, Loader2 } from "lucide-react";
+import { NeonButton } from "@/components/ui";
+import { DrawEngine, GameResultScreen } from "@/components/games";
+import { AIScoringOverlay } from "@/components/games/AIScoringOverlay";
+import {
+  TaskService,
+  SessionService,
+  TeamService,
+  ActivityLogService,
+} from "@/lib/supabase-service";
+import { getCurrentTeam } from "@/lib/team-helper";
+import type { Task, Session } from "@/types/database";
+import toast from "react-hot-toast";
+
+interface AIGradeResult {
+  scores: Record<string, number>;
+  totalScore: number;
+  feedback: string;
+  strengths: string[];
+  improvements: string[];
+  referenceComparison?: string;
+}
 
 export default function DrawTaskPage() {
   const params = useParams();
@@ -18,12 +34,27 @@ export default function DrawTaskPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const taskId = (params?.taskId as string) || searchParams?.get('taskId');
+  // Result state
+  const [showResult, setShowResult] = useState(false);
+  const [showAIScoring, setShowAIScoring] = useState(false);
+  const [finalScore, setFinalScore] = useState(0);
+  const [timeSpent, setTimeSpent] = useState(0);
+  const [aiResult, setAiResult] = useState<AIGradeResult | null>(null);
+  const [playerImageUrl, setPlayerImageUrl] = useState<string | null>(null);
+  const [tempImageData, setTempImageData] = useState<string | null>(null);
+  const [startTime] = useState(Date.now());
+
+  const taskId = (params?.taskId as string) || searchParams?.get("taskId");
 
   useEffect(() => {
-    if (!taskId) {
-      toast.error('No task selected');
-      router.push('/station/select-type');
+    console.log("Draw page - taskId from params:", taskId);
+    console.log("Draw page - params:", params);
+    console.log("Draw page - searchParams:", searchParams?.toString());
+
+    if (!taskId || taskId === "") {
+      console.error("Invalid taskId:", taskId);
+      toast.error("No task selected");
+      router.push("/station/select-type");
       return;
     }
 
@@ -33,59 +64,239 @@ export default function DrawTaskPage() {
   const loadTask = async () => {
     try {
       setLoading(true);
-      const taskData = await TaskService.getById(taskId!);
-      
-      if (!taskData || taskData.type !== 'draw') {
-        toast.error('Invalid draw task');
-        router.push('/station/select-type');
+
+      // Validate taskId first
+      if (!taskId || taskId === "") {
+        console.error("TaskId is empty in loadTask:", taskId);
+        toast.error("Invalid task ID");
+        router.push("/station/select-type");
+        return;
+      }
+      console.log("Loading task with ID:", taskId);
+
+      // Check team data
+      const team = await getCurrentTeam();
+      console.log("Current team:", team);
+      if (!team) {
+        console.error("No team found in loadTask");
+        toast.error("Please select a team first");
+        router.push("/station");
+        return;
+      }
+      if (!team.id || team.id === "") {
+        console.error("Team ID is empty:", team);
+        toast.error("Invalid team data");
+        router.push("/station");
+        return;
+      }
+      console.log("Team found:", team.name, team.id);
+
+      const taskData = await TaskService.getById(taskId);
+
+      if (!taskData || taskData.type !== "draw") {
+        toast.error("Invalid draw task");
+        router.push("/station/select-type");
         return;
       }
 
       setTask(taskData);
 
-      const teamData = localStorage.getItem('selected_team_data');
-      if (teamData) {
-        const team = JSON.parse(teamData);
-        const newSession = await SessionService.create({
-          team_id: team.id,
-          device_id: '',
+      const newSession = await SessionService.create({
+        team_id: team.id,
+        device_id: null,
+        task_id: taskData.id,
+        start_time: new Date().toISOString(),
+        end_time: null,
+        status: "in_progress",
+        final_score: null,
+        penalty_count: 0,
+        ai_feedback: null,
+        admin_override: false,
+        submission_data: null,
+      });
+      setSession(newSession);
+
+      // Log activity
+      await ActivityLogService.log({
+        action: "game_started",
+        details: {
+          game_type: "draw",
           task_id: taskData.id,
-          start_time: new Date().toISOString(),
-          end_time: null,
-          status: 'in_progress',
-          final_score: null,
-          penalty_count: 0,
-          ai_feedback: null,
-          admin_override: false,
-          submission_data: null,
-        });
-        setSession(newSession);
-      }
+          task_title: taskData.title,
+        },
+        team_id: team.id,
+      });
     } catch (error) {
-      console.error('Failed to load task:', error);
-      toast.error('Failed to load task');
-      router.push('/station/select-type');
+      console.error("Failed to load task:", error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      toast.error(`Failed to load task: ${errorMessage}`);
+      router.push("/station/select-type");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSubmit = async (imageUrl: string) => {
-    if (!session || !task) return;
+  const handleSubmit = async (imageData: string) => {
+    console.log("=== DRAW SUBMIT START ===");
+    console.log("Session:", session?.id);
+    console.log("Task:", task?.id);
+
+    if (!session || !task) {
+      console.error("Missing session or task!");
+      return;
+    }
 
     try {
-      await SessionService.update(session.id, {
-        submission_data: imageUrl,
-        status: 'completed',
-        end_time: new Date().toISOString(),
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      setTimeSpent(elapsed);
+
+      console.log("Showing AI scoring overlay...");
+      // Show AI scoring overlay immediately with temp image
+      setTempImageData(imageData);
+      setShowAIScoring(true);
+      console.log("Overlay state set, tempImageData length:", imageData.length);
+
+      console.log("Uploading image to Cloudinary...");
+      // Upload image to Cloudinary first
+      const uploadRes = await fetch("/api/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          image: imageData,
+          folder: "it1camp/drawings",
+        }),
       });
 
-      toast.success('Drawing submitted successfully!');
-      router.push('/station');
+      if (!uploadRes.ok) {
+        throw new Error(
+          `Upload failed: ${uploadRes.status} ${uploadRes.statusText}`
+        );
+      }
+
+      const uploadData = await uploadRes.json();
+      console.log("Upload response:", uploadData);
+      const uploadedImageUrl = uploadData.url || imageData;
+      setPlayerImageUrl(uploadedImageUrl); // Save for overlay display
+      console.log("Image uploaded, URL:", uploadedImageUrl);
+
+      // Get reference image URL
+      const referenceImageUrl = task.assets?.reference_image_url;
+
+      console.log("Calling AI to grade drawing...");
+      // Call AI to grade the drawing
+      const aiRes = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "grade_drawing",
+          playerImageUrl: uploadedImageUrl,
+          referenceImageUrl,
+          prompt:
+            (task.assets as any)?.prompt || task.description || task.title,
+          criteria: ["creativity", "accuracy", "technique", "completion"],
+          gradingCriteria: task.assets?.grading_criteria,
+        }),
+      });
+
+      if (!aiRes.ok) {
+        throw new Error(
+          `AI grading failed: ${aiRes.status} ${aiRes.statusText}`
+        );
+      }
+
+      const aiData: AIGradeResult = await aiRes.json();
+      console.log("AI grading result:", aiData);
+      setAiResult(aiData);
+
+      // Calculate final score: AI score (70%) + time bonus (30%)
+      const timeLimit = task.time_limit || 1800;
+      const aiScore = aiData.totalScore || 50;
+      const baseScore = Math.round(aiScore * 7); // 70% from AI (max 700)
+
+      const timeRatio = Math.max(0, (timeLimit - elapsed) / timeLimit);
+      const timeBonus = Math.round(timeRatio * 300); // 30% time bonus (max 300)
+
+      const score = Math.min(1000, baseScore + timeBonus);
+
+      // Update session
+      await SessionService.update(session.id, {
+        submission_data: uploadedImageUrl,
+        status: "completed",
+        end_time: new Date().toISOString(),
+        final_score: score,
+        ai_feedback: {
+          score: aiData.totalScore,
+          comment: aiData.feedback,
+          details: {
+            scores: aiData.scores,
+            strengths: aiData.strengths,
+            improvements: aiData.improvements,
+            referenceComparison: aiData.referenceComparison,
+          },
+        },
+      });
+
+      // Update team score - handle errors separately
+      const currentTeam = await getCurrentTeam();
+      if (currentTeam) {
+        try {
+          await TeamService.addScore(currentTeam.id, score);
+          console.log(
+            "Team score updated successfully:",
+            currentTeam.id,
+            score
+          );
+
+          // Log activity
+          await ActivityLogService.log({
+            action: "game_completed",
+            details: {
+              game_type: "draw",
+              task_id: task.id,
+              task_title: task.title,
+              score,
+              ai_score: aiScore,
+              time_spent: elapsed,
+            },
+            team_id: currentTeam.id,
+          });
+        } catch (scoreError) {
+          console.error("Failed to update team score:", scoreError);
+          // Don't throw - continue showing result
+        }
+      } else {
+        console.warn("No team data found");
+      }
+
+      // Wait for AI scoring animation to complete
+      // Then redirect to scoring page with sessionId only (data fetched from DB)
+      setTimeout(() => {
+        setShowAIScoring(false);
+        router.push(`/scoring?sessionId=${session.id}`);
+      }, 3000); // 3 second delay for animation
     } catch (error) {
-      console.error('Failed to submit:', error);
-      toast.error('Failed to submit drawing');
+      console.error("=== DRAW SUBMIT ERROR ===", error);
+      console.error(
+        "Error details:",
+        error instanceof Error ? error.message : String(error)
+      );
+      setShowAIScoring(false);
+      alert(
+        `Submit failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+      toast.error("Failed to submit drawing");
     }
+    console.log("=== DRAW SUBMIT END ===");
+  };
+
+  const handleTimeUp = async () => {
+    toast.error("Time is up!");
+    setShowResult(true);
+    setFinalScore(300); // Partial score for timeout
+    setTimeSpent(task?.time_limit || 1800);
   };
 
   if (loading) {
@@ -103,52 +314,96 @@ export default function DrawTaskPage() {
     return null;
   }
 
+  // AI Scoring Overlay
+  if (showAIScoring) {
+    return (
+      <AIScoringOverlay
+        isVisible={showAIScoring}
+        playerImageUrl={playerImageUrl || undefined}
+        referenceImageUrl={task.assets?.reference_image_url}
+        prompt={(task.assets as any)?.prompt || task.description || task.title}
+      />
+    );
+  }
+
+  // Show result screen
+  if (showResult) {
+    return (
+      <main className="min-h-screen p-4 md:p-8 grid-background flex items-center justify-center">
+        <AnimatePresence>
+          <GameResultScreen
+            gameType="draw"
+            score={finalScore}
+            maxScore={1000}
+            stats={{
+              timeSpent,
+              timeLimit: task.time_limit || 1800,
+              aiScore: aiResult?.totalScore || Math.round(finalScore / 10),
+              creativity: aiResult?.scores?.creativity || 75,
+              accuracy_draw: aiResult?.scores?.accuracy || 70,
+              completion: aiResult?.scores?.completion || 100,
+              bonusPoints: Math.round(
+                (((task.time_limit || 1800) - timeSpent) /
+                  (task.time_limit || 1800)) *
+                  300
+              ),
+            }}
+            onPlayAgain={() => {
+              setShowResult(false);
+              setFinalScore(0);
+              setAiResult(null);
+              loadTask();
+            }}
+            onGoHome={() => router.push("/station")}
+            onViewLeaderboard={() => router.push("/leaderboard")}
+          />
+        </AnimatePresence>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen p-4 md:p-8 grid-background">
+      {/* AI Scoring Overlay */}
+      {showAIScoring && (tempImageData || playerImageUrl) && (
+        <AIScoringOverlay
+          isVisible={showAIScoring}
+          playerImageUrl={playerImageUrl || tempImageData || ""}
+          referenceImageUrl={task.assets?.reference_image_url || ""}
+          prompt={
+            (task.assets as any)?.prompt || task.description || task.title
+          }
+        />
+      )}
+
       <div className="max-w-7xl mx-auto">
         <div className="flex items-center justify-between mb-6">
-          <NeonButton variant="outline" onClick={() => router.push('/station')}>
+          <NeonButton variant="outline" onClick={() => router.push("/station")}>
             <ArrowLeft className="w-4 h-4" />
             Back to Lobby
           </NeonButton>
           <div className="flex items-center gap-2 px-4 py-2 rounded-full border border-neon-green/30 bg-neon-green/5">
             <Palette className="w-4 h-4 text-neon-green" />
-            <span className="text-sm text-neon-green font-mono">{task.title}</span>
+            <span className="text-sm text-neon-green font-mono">
+              {task.title}
+            </span>
           </div>
         </div>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center"
         >
-          <div className="mb-8">
-            <GlitchText text={task.title} as="h2" className="text-3xl mb-4" />
-            <p className="text-foreground/70">{task.description}</p>
-            
-            {task.assets?.reference_image_url && (
-              <div className="mt-6">
-                <img
-                  src={task.assets.reference_image_url}
-                  alt="Reference"
-                  className="max-w-md mx-auto rounded-lg border-2 border-neon-green/30"
-                />
-              </div>
-            )}
-          </div>
-          
-          <NeonButton
-            variant="green"
-            size="lg"
-            onClick={() => handleSubmit('image-url')}
-          >
-            <Palette className="w-5 h-5" />
-            Submit Drawing (Demo)
-          </NeonButton>
-
-          <p className="text-foreground/40 text-sm mt-4">
-            Full drawing canvas integration coming soon
-          </p>
+          <DrawEngine
+            taskId={task.id}
+            prompt={
+              (task.assets as any)?.prompt || task.description || task.title
+            }
+            referenceImageUrl={task.assets?.reference_image_url}
+            timeLimit={task.time_limit || 1800}
+            onSubmit={handleSubmit}
+            onTimeUp={handleTimeUp}
+          />
         </motion.div>
       </div>
     </main>

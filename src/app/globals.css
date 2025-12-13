@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -7,23 +7,23 @@
   --background-secondary: #050505;
   --background-card: #0a0a0a;
   --foreground: #ededed;
-  
+
   /* Neon Colors */
-  --neon-cyan: #00E5FF;
-  --neon-green: #39FF14;
-  --neon-red: #FF073A;
-  --neon-purple: #BF00FF;
-  --neon-yellow: #FFFF00;
-  --neon-orange: #FF6600;
-  
+  --neon-cyan: #00e5ff;
+  --neon-green: #39ff14;
+  --neon-red: #ff073a;
+  --neon-purple: #bf00ff;
+  --neon-yellow: #ffff00;
+  --neon-orange: #ff6600;
+
   /* Grid & Borders */
   --grid-color: #1a1a1a;
   --border-color: #222222;
   --border-glow: rgba(0, 229, 255, 0.3);
-  
+
   /* Fonts */
-  --font-heading: 'Orbitron', sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
+  --font-heading: "Orbitron", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
 }
 
 @theme inline {
@@ -31,17 +31,17 @@
   --color-background-secondary: var(--background-secondary);
   --color-background-card: var(--background-card);
   --color-foreground: var(--foreground);
-  
+
   --color-neon-cyan: var(--neon-cyan);
   --color-neon-green: var(--neon-green);
   --color-neon-red: var(--neon-red);
   --color-neon-purple: var(--neon-purple);
   --color-neon-yellow: var(--neon-yellow);
   --color-neon-orange: var(--neon-orange);
-  
+
   --color-grid: var(--grid-color);
   --color-border: var(--border-color);
-  
+
   --font-heading: var(--font-heading);
   --font-mono: var(--font-mono);
 }
@@ -64,8 +64,7 @@ body {
 
 /* Grid Background */
 .grid-background {
-  background-image: 
-    linear-gradient(rgba(34, 34, 34, 0.3) 1px, transparent 1px),
+  background-image: linear-gradient(rgba(34, 34, 34, 0.3) 1px, transparent 1px),
     linear-gradient(90deg, rgba(34, 34, 34, 0.3) 1px, transparent 1px);
   background-size: 50px 50px;
   background-position: center center;
@@ -73,7 +72,7 @@ body {
 
 /* Scanlines Effect */
 .scanlines::before {
-  content: '';
+  content: "";
   position: fixed;
   top: 0;
   left: 0;
@@ -147,53 +146,39 @@ body {
 
 /* Neon Glow Effects */
 .neon-glow-cyan {
-  box-shadow: 
-    0 0 5px var(--neon-cyan),
-    0 0 10px var(--neon-cyan),
-    0 0 20px rgba(0, 229, 255, 0.5),
-    0 0 40px rgba(0, 229, 255, 0.3);
+  box-shadow: 0 0 5px var(--neon-cyan), 0 0 10px var(--neon-cyan),
+    0 0 20px rgba(0, 229, 255, 0.5), 0 0 40px rgba(0, 229, 255, 0.3);
 }
 
 .neon-glow-green {
-  box-shadow: 
-    0 0 5px var(--neon-green),
-    0 0 10px var(--neon-green),
-    0 0 20px rgba(57, 255, 20, 0.5),
-    0 0 40px rgba(57, 255, 20, 0.3);
+  box-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green),
+    0 0 20px rgba(57, 255, 20, 0.5), 0 0 40px rgba(57, 255, 20, 0.3);
 }
 
 .neon-glow-red {
-  box-shadow: 
-    0 0 5px var(--neon-red),
-    0 0 10px var(--neon-red),
-    0 0 20px rgba(255, 7, 58, 0.5),
-    0 0 40px rgba(255, 7, 58, 0.3);
+  box-shadow: 0 0 5px var(--neon-red), 0 0 10px var(--neon-red),
+    0 0 20px rgba(255, 7, 58, 0.5), 0 0 40px rgba(255, 7, 58, 0.3);
 }
 
 .text-glow-cyan {
-  text-shadow: 
-    0 0 5px var(--neon-cyan),
-    0 0 10px var(--neon-cyan),
+  text-shadow: 0 0 5px var(--neon-cyan), 0 0 10px var(--neon-cyan),
     0 0 20px rgba(0, 229, 255, 0.5);
 }
 
 .text-glow-green {
-  text-shadow: 
-    0 0 5px var(--neon-green),
-    0 0 10px var(--neon-green),
+  text-shadow: 0 0 5px var(--neon-green), 0 0 10px var(--neon-green),
     0 0 20px rgba(57, 255, 20, 0.5);
 }
 
 .text-glow-red {
-  text-shadow: 
-    0 0 5px var(--neon-red),
-    0 0 10px var(--neon-red),
+  text-shadow: 0 0 5px var(--neon-red), 0 0 10px var(--neon-red),
     0 0 20px rgba(255, 7, 58, 0.5);
 }
 
 /* Pulse Animation */
 @keyframes pulse-neon {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
@@ -219,7 +204,12 @@ body {
 }
 
 .animate-border-flow {
-  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green), var(--neon-cyan));
+  background: linear-gradient(
+    90deg,
+    var(--neon-cyan),
+    var(--neon-green),
+    var(--neon-cyan)
+  );
   background-size: 200% 200%;
   animation: border-flow 3s ease infinite;
 }
@@ -305,12 +295,18 @@ body {
 
 /* Typing cursor animation */
 @keyframes blink {
-  0%, 50% { opacity: 1; }
-  51%, 100% { opacity: 0; }
+  0%,
+  50% {
+    opacity: 1;
+  }
+  51%,
+  100% {
+    opacity: 0;
+  }
 }
 
 .cursor-blink::after {
-  content: '|';
+  content: "|";
   animation: blink 1s step-end infinite;
   color: var(--neon-cyan);
 }

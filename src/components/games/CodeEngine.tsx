@@ -1,9 +1,10 @@
-'use client';
+"use client";
 
-import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useCallback, useEffect, useRef } from "react";
+import { motion } from "framer-motion";
 import {
   Play,
+  Pause,
   Send,
   RotateCcw,
   Copy,
@@ -15,9 +16,22 @@ import {
   CheckCircle,
   XCircle,
   Loader2,
-} from 'lucide-react';
-import { NeonButton, NeonCard, BigTimer } from '@/components/ui';
-import { cn } from '@/lib/utils';
+} from "lucide-react";
+import { NeonButton, NeonCard, BigTimer } from "@/components/ui";
+import { cn } from "@/lib/utils";
+
+// ================
+// Constants
+// ================
+const LANGUAGES = [
+  { value: "javascript", label: "JavaScript", ext: "js" },
+  { value: "python", label: "Python", ext: "py" },
+  { value: "java", label: "Java", ext: "java" },
+  { value: "cpp", label: "C++", ext: "cpp" },
+  { value: "c", label: "C", ext: "c" },
+  { value: "go", label: "Go", ext: "go" },
+  { value: "ruby", label: "Ruby", ext: "rb" },
+];
 
 // ================
 // Types
@@ -58,30 +72,33 @@ function SimpleCodeEditor({
   value,
   onChange,
   language,
+  disabled = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   language: string;
+  disabled?: boolean;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [lineCount, setLineCount] = useState(1);
 
   useEffect(() => {
-    const lines = value.split('\n').length;
+    const lines = value.split("\n").length;
     setLineCount(Math.max(lines, 10));
   }, [value]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') {
+    if (e.key === "Tab") {
       e.preventDefault();
       const start = e.currentTarget.selectionStart;
       const end = e.currentTarget.selectionEnd;
-      const newValue = value.substring(0, start) + '  ' + value.substring(end);
+      const newValue = value.substring(0, start) + "  " + value.substring(end);
       onChange(newValue);
       // Set cursor position after the inserted spaces
       setTimeout(() => {
         if (textareaRef.current) {
-          textareaRef.current.selectionStart = textareaRef.current.selectionEnd = start + 2;
+          textareaRef.current.selectionStart =
+            textareaRef.current.selectionEnd = start + 2;
         }
       }, 0);
     }
@@ -92,10 +109,12 @@ function SimpleCodeEditor({
       {/* Line numbers */}
       <div className="flex-shrink-0 p-4 pr-2 text-right text-foreground/30 select-none border-r border-border/30 bg-black/30">
         {Array.from({ length: lineCount }, (_, i) => (
-          <div key={i} className="leading-6">{i + 1}</div>
+          <div key={i} className="leading-6">
+            {i + 1}
+          </div>
         ))}
       </div>
-      
+
       {/* Code area */}
       <textarea
         ref={textareaRef}
@@ -103,7 +122,10 @@ function SimpleCodeEditor({
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
         spellCheck={false}
-        className="flex-1 p-4 bg-transparent text-foreground resize-none outline-none leading-6 min-h-[300px]"
+        disabled={disabled}
+        className={`flex-1 p-4 bg-transparent text-foreground resize-none outline-none leading-6 min-h-[600px] ${
+          disabled ? "cursor-not-allowed opacity-60" : ""
+        }`}
         style={{ tabSize: 2 }}
       />
 
@@ -124,23 +146,28 @@ export function CodeEngine({
   taskDescription,
   testCases,
   timeLimit,
-  language = 'javascript',
-  starterCode = '',
+  language = "javascript",
+  starterCode = "",
   onSubmit,
   onTimeUp,
 }: CodeEngineProps) {
   const [code, setCode] = useState(starterCode);
+  const [selectedLanguage, setSelectedLanguage] = useState(language);
+  const [isPaused, setIsPaused] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [output, setOutput] = useState<string>('');
+  const [isTimerActive, setIsTimerActive] = useState(true);
+  const [output, setOutput] = useState<string>("");
   const [testResults, setTestResults] = useState<TestResult[]>([]);
-  const [activeTab, setActiveTab] = useState<'output' | 'tests'>('output');
+  const [activeTab, setActiveTab] = useState<"output" | "tests">("output");
   const [copied, setCopied] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(timeLimit);
 
   // Handle time up
   useEffect(() => {
     if (timeRemaining <= 0 && onTimeUp) {
+      setIsSubmitting(true); // Lock the editor when time is up
+      setIsTimerActive(false);
       onTimeUp();
     }
   }, [timeRemaining, onTimeUp]);
@@ -148,24 +175,23 @@ export function CodeEngine({
   // Run code against a single test case (for "Run" button)
   const handleRun = useCallback(async () => {
     if (!code.trim()) {
-      setOutput('Error: Please write some code first.');
+      setOutput("Error: Please write some code first.");
       return;
     }
 
     setIsRunning(true);
-    setOutput('Running...\n');
-    setActiveTab('output');
+    setOutput("Running...\n");
+    setActiveTab("output");
 
     try {
-      const response = await fetch('/api/judge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/piston", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: 'submit',
+          action: "execute",
           sourceCode: code,
-          language,
-          stdin: testCases[0]?.input || '',
-          expectedOutput: testCases[0]?.expectedOutput || '',
+          language: selectedLanguage,
+          stdin: testCases[0]?.input || "",
         }),
       });
 
@@ -173,16 +199,16 @@ export function CodeEngine({
 
       if (result.error) {
         setOutput(`Error: ${result.error}`);
-      } else if (result.stderr) {
-        setOutput(`Error:\n${result.stderr}`);
-      } else if (result.compile_output) {
+      } else if (result.compile_error) {
         setOutput(`Compilation Error:\n${result.compile_output}`);
+      } else if (result.runtime_error) {
+        setOutput(`Runtime Error:\n${result.stderr || "Unknown error"}`);
       } else {
         setOutput(
-          `Output:\n${result.stdout || '(no output)'}\n\n` +
-          `Status: ${result.status?.description || 'Unknown'}\n` +
-          `Time: ${result.time}s\n` +
-          `Memory: ${result.memory}KB`
+          `Output:\n${result.output || "(no output)"}\n\n` +
+            `Status: ${result.success ? "Success" : "Failed"}\n` +
+            `Language: ${result.language} v${result.version}\n` +
+            `Time: ${result.execution_time}ms`
         );
       }
     } catch (error) {
@@ -190,28 +216,29 @@ export function CodeEngine({
     } finally {
       setIsRunning(false);
     }
-  }, [code, language, testCases]);
+  }, [code, selectedLanguage, testCases]);
 
   // Submit code against all test cases
   const handleSubmit = useCallback(async () => {
     if (!code.trim()) {
-      setOutput('Error: Please write some code first.');
+      setOutput("Error: Please write some code first.");
       return;
     }
 
     setIsSubmitting(true);
+    setIsTimerActive(false); // Stop timer on submit
     setTestResults([]);
-    setActiveTab('tests');
+    setActiveTab("tests");
 
     try {
-      const response = await fetch('/api/judge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/piston", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: 'batch',
+          action: "batch",
           sourceCode: code,
-          language,
-          testCases: testCases.map(tc => ({
+          language: selectedLanguage,
+          testCases: testCases.map((tc) => ({
             input: tc.input,
             expectedOutput: tc.expectedOutput,
           })),
@@ -222,18 +249,28 @@ export function CodeEngine({
 
       if (result.error) {
         setOutput(`Error: ${result.error}`);
-        setActiveTab('output');
+        setActiveTab("output");
       } else {
-        setTestResults(result.results);
-        onSubmit(code, result.results);
+        // Map Piston results to TestResult format
+        const mappedResults: TestResult[] = result.results.map((r: any) => ({
+          id: r.id,
+          passed: r.passed,
+          input: r.input,
+          expectedOutput: r.expected,
+          actualOutput: r.actual,
+          executionTime: `${r.time}ms`,
+          error: r.stderr || r.error,
+        }));
+        setTestResults(mappedResults);
+        onSubmit(code, mappedResults);
       }
     } catch (error) {
       setOutput(`Error: Failed to submit code. ${error}`);
-      setActiveTab('output');
+      setActiveTab("output");
     } finally {
       setIsSubmitting(false);
     }
-  }, [code, language, testCases, onSubmit]);
+  }, [code, selectedLanguage, testCases, onSubmit]);
 
   // Copy code to clipboard
   const handleCopy = useCallback(() => {
@@ -244,14 +281,14 @@ export function CodeEngine({
 
   // Reset code
   const handleReset = useCallback(() => {
-    if (confirm('Reset code to starter template?')) {
+    if (confirm("Reset code to starter template?")) {
       setCode(starterCode);
-      setOutput('');
+      setOutput("");
       setTestResults([]);
     }
   }, [starterCode]);
 
-  const passedTests = testResults.filter(t => t.passed).length;
+  const passedTests = testResults.filter((t) => t.passed).length;
 
   return (
     <div className="h-full flex flex-col gap-4">
@@ -263,24 +300,58 @@ export function CodeEngine({
           </h2>
           <p className="text-sm text-foreground/60 mt-1">{taskDescription}</p>
         </div>
-        
-        <BigTimer
-          initialTime={timeLimit}
-          onTimeChange={setTimeRemaining}
-          autoStart
-          className="scale-75"
-        />
+
+        <div className="flex items-center gap-3">
+          <BigTimer
+            initialTime={timeLimit}
+            onTimeChange={setTimeRemaining}
+            isRunning={isTimerActive && !isPaused}
+            autoStart={true}
+            className="scale-75"
+          />
+          <NeonButton
+            variant="outline"
+            size="sm"
+            onClick={() => setIsPaused(!isPaused)}
+            disabled={!isTimerActive}
+          >
+            {isPaused ? (
+              <Play className="w-4 h-4" />
+            ) : (
+              <Pause className="w-4 h-4" />
+            )}
+          </NeonButton>
+        </div>
       </div>
 
       {/* Main content */}
-      <div className="flex-1 grid lg:grid-cols-2 gap-4 min-h-0">
+      <div className="flex-1 grid lg:grid-cols-2 gap-6 min-h-0">
         {/* Left: Code Editor */}
         <div className="flex flex-col min-h-0">
           {/* Editor toolbar */}
           <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <Code2 className="w-4 h-4 text-neon-cyan" />
-              <span className="text-sm text-foreground/60">Solution</span>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <Code2 className="w-5 h-5 text-neon-cyan" />
+                <span className="text-base text-foreground/60">Solution</span>
+              </div>
+
+              {/* Language Selector */}
+              <select
+                value={selectedLanguage}
+                onChange={(e) => setSelectedLanguage(e.target.value)}
+                className="px-4 py-1.5 text-base rounded border border-neon-cyan/30 bg-black/50 text-neon-cyan focus:outline-none focus:border-neon-cyan"
+              >
+                {LANGUAGES.map((lang) => (
+                  <option
+                    key={lang.value}
+                    value={lang.value}
+                    className="bg-black"
+                  >
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="flex items-center gap-2">
               <button
@@ -309,7 +380,8 @@ export function CodeEngine({
             <SimpleCodeEditor
               value={code}
               onChange={setCode}
-              language={language}
+              language={selectedLanguage}
+              disabled={isSubmitting}
             />
           </div>
 
@@ -318,7 +390,7 @@ export function CodeEngine({
             <NeonButton
               variant="secondary"
               onClick={handleRun}
-              disabled={isRunning || isSubmitting}
+              disabled={isRunning || isSubmitting || isPaused}
               className="flex-1"
             >
               {isRunning ? (
@@ -331,7 +403,7 @@ export function CodeEngine({
             <NeonButton
               variant="primary"
               onClick={handleSubmit}
-              disabled={isRunning || isSubmitting}
+              disabled={isRunning || isSubmitting || isPaused}
               className="flex-1"
             >
               {isSubmitting ? (
@@ -349,17 +421,17 @@ export function CodeEngine({
           {/* Tabs */}
           <div className="flex border-b border-border/50 mb-2">
             <button
-              onClick={() => setActiveTab('output')}
+              onClick={() => setActiveTab("output")}
               className={cn(
-                'px-4 py-2 text-sm transition-colors relative',
-                activeTab === 'output'
-                  ? 'text-neon-cyan'
-                  : 'text-foreground/50 hover:text-foreground'
+                "px-4 py-2 text-sm transition-colors relative",
+                activeTab === "output"
+                  ? "text-neon-cyan"
+                  : "text-foreground/50 hover:text-foreground"
               )}
             >
               <Terminal className="w-4 h-4 inline mr-2" />
               Output
-              {activeTab === 'output' && (
+              {activeTab === "output" && (
                 <motion.div
                   layoutId="tab-indicator"
                   className="absolute bottom-0 left-0 right-0 h-0.5 bg-neon-cyan"
@@ -367,27 +439,29 @@ export function CodeEngine({
               )}
             </button>
             <button
-              onClick={() => setActiveTab('tests')}
+              onClick={() => setActiveTab("tests")}
               className={cn(
-                'px-4 py-2 text-sm transition-colors relative',
-                activeTab === 'tests'
-                  ? 'text-neon-cyan'
-                  : 'text-foreground/50 hover:text-foreground'
+                "px-4 py-2 text-sm transition-colors relative",
+                activeTab === "tests"
+                  ? "text-neon-cyan"
+                  : "text-foreground/50 hover:text-foreground"
               )}
             >
               <Check className="w-4 h-4 inline mr-2" />
               Test Cases
               {testResults.length > 0 && (
-                <span className={cn(
-                  'ml-2 px-1.5 py-0.5 rounded text-xs',
-                  passedTests === testResults.length
-                    ? 'bg-neon-green/20 text-neon-green'
-                    : 'bg-neon-red/20 text-neon-red'
-                )}>
+                <span
+                  className={cn(
+                    "ml-2 px-1.5 py-0.5 rounded text-xs",
+                    passedTests === testResults.length
+                      ? "bg-neon-green/20 text-neon-green"
+                      : "bg-neon-red/20 text-neon-red"
+                  )}
+                >
                   {passedTests}/{testResults.length}
                 </span>
               )}
-              {activeTab === 'tests' && (
+              {activeTab === "tests" && (
                 <motion.div
                   layoutId="tab-indicator"
                   className="absolute bottom-0 left-0 right-0 h-0.5 bg-neon-cyan"
@@ -398,21 +472,25 @@ export function CodeEngine({
 
           {/* Tab content */}
           <div className="flex-1 overflow-auto">
-            {activeTab === 'output' ? (
+            {activeTab === "output" ? (
               <NeonCard className="h-full p-4">
                 <pre className="text-sm text-foreground/80 whitespace-pre-wrap font-mono">
-                  {output || 'Run your code to see output here...'}
+                  {output || "Run your code to see output here..."}
                 </pre>
               </NeonCard>
             ) : (
               <div className="space-y-3">
                 {testCases.map((tc, index) => {
-                  const result = testResults.find(r => r.id === tc.id || r.id === index + 1);
-                  
+                  const result = testResults.find(
+                    (r) => r.id === tc.id || r.id === index + 1
+                  );
+
                   return (
                     <NeonCard
                       key={tc.id}
-                      variant={result?.passed ? 'green' : result ? 'red' : 'default'}
+                      variant={
+                        result?.passed ? "green" : result ? "red" : "default"
+                      }
                       className="p-4"
                     >
                       <div className="flex items-center justify-between mb-3">
@@ -428,7 +506,7 @@ export function CodeEngine({
                           )}
                           <span className="font-medium">
                             Test Case {index + 1}
-                            {tc.hidden && ' (Hidden)'}
+                            {tc.hidden && " (Hidden)"}
                           </span>
                         </div>
                         {result?.executionTime && (
@@ -444,23 +522,31 @@ export function CodeEngine({
                           <div>
                             <span className="text-foreground/50">Input:</span>
                             <pre className="mt-1 p-2 bg-black/30 rounded text-foreground/80 font-mono text-xs">
-                              {tc.input || '(empty)'}
+                              {tc.input || "(empty)"}
                             </pre>
                           </div>
                           <div>
-                            <span className="text-foreground/50">Expected:</span>
+                            <span className="text-foreground/50">
+                              Expected:
+                            </span>
                             <pre className="mt-1 p-2 bg-black/30 rounded text-foreground/80 font-mono text-xs">
                               {tc.expectedOutput}
                             </pre>
                           </div>
                           {result && (
                             <div>
-                              <span className="text-foreground/50">Your Output:</span>
-                              <pre className={cn(
-                                'mt-1 p-2 bg-black/30 rounded font-mono text-xs',
-                                result.passed ? 'text-neon-green' : 'text-neon-red'
-                              )}>
-                                {result.actualOutput || '(no output)'}
+                              <span className="text-foreground/50">
+                                Your Output:
+                              </span>
+                              <pre
+                                className={cn(
+                                  "mt-1 p-2 bg-black/30 rounded font-mono text-xs",
+                                  result.passed
+                                    ? "text-neon-green"
+                                    : "text-neon-red"
+                                )}
+                              >
+                                {result.actualOutput || "(no output)"}
                               </pre>
                             </div>
                           )}

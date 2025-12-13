@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Monitor,
   Maximize2,
@@ -14,14 +14,9 @@ import {
   EyeOff,
   Volume2,
   VolumeX,
-} from 'lucide-react';
-import {
-  NeonCard,
-  NeonButton,
-  GlitchText,
-  StatusBadge,
-} from '@/components/ui';
-import { Device, Session, Team, Task } from '@/types/database';
+} from "lucide-react";
+import { NeonCard, NeonButton, GlitchText, StatusBadge } from "@/components/ui";
+import { Device, Session, Team, Task } from "@/types/database";
 
 interface StreamData {
   deviceId: string;
@@ -58,10 +53,11 @@ function StreamTile({
       whileHover={{ scale: 1.02 }}
       onClick={onSelect}
       className={cn(
-        'relative rounded-lg border overflow-hidden cursor-pointer transition-all',
-        isSelected && 'ring-2 ring-neon-cyan shadow-[0_0_20px_rgba(0,229,255,0.3)]',
-        !isSelected && 'border-border hover:border-neon-cyan/50',
-        isStale && 'opacity-60',
+        "relative rounded-lg border overflow-hidden cursor-pointer transition-all",
+        isSelected &&
+          "ring-2 ring-neon-cyan shadow-[0_0_20px_rgba(0,229,255,0.3)]",
+        !isSelected && "border-border hover:border-neon-cyan/50",
+        isStale && "opacity-60",
         className
       )}
     >
@@ -101,18 +97,20 @@ function StreamTile({
           <div className="min-w-0">
             <p className="text-sm font-medium truncate">{stream.deviceName}</p>
             {stream.teamName && (
-              <p className="text-xs text-foreground/50 truncate">{stream.teamName}</p>
+              <p className="text-xs text-foreground/50 truncate">
+                {stream.teamName}
+              </p>
             )}
           </div>
           {stream.taskType && (
             <StatusBadge
               status={stream.taskType}
               variant={
-                stream.taskType === 'code'
-                  ? 'info'
-                  : stream.taskType === 'draw'
-                  ? 'success'
-                  : 'pending'
+                stream.taskType === "code"
+                  ? "info"
+                  : stream.taskType === "draw"
+                  ? "success"
+                  : "pending"
               }
               size="sm"
             />
@@ -136,7 +134,7 @@ function StreamViewerModal({
   onForceSubmit,
   onSendMessage,
 }: StreamViewerModalProps) {
-  const [message, setMessage] = React.useState('');
+  const [message, setMessage] = React.useState("");
 
   if (!stream) return null;
 
@@ -167,7 +165,12 @@ function StreamViewerModal({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <NeonButton variant="red" size="sm" icon={<StopCircle />} onClick={onForceSubmit}>
+            <NeonButton
+              variant="red"
+              size="sm"
+              icon={<StopCircle />}
+              onClick={onForceSubmit}
+            >
               Force Submit
             </NeonButton>
             <button
@@ -212,9 +215,9 @@ function StreamViewerModal({
                 placeholder="Send a message to this station..."
                 className="flex-1 px-4 py-2 rounded-md border border-border bg-background-secondary text-foreground text-sm placeholder:text-foreground/30 focus:border-neon-cyan focus:ring-1 focus:ring-neon-cyan/50"
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && message.trim()) {
+                  if (e.key === "Enter" && message.trim()) {
                     onSendMessage(message);
-                    setMessage('');
+                    setMessage("");
                   }
                 }}
               />
@@ -224,7 +227,7 @@ function StreamViewerModal({
                 onClick={() => {
                   if (message.trim()) {
                     onSendMessage(message);
-                    setMessage('');
+                    setMessage("");
                   }
                 }}
               >
@@ -251,12 +254,14 @@ export function LiveMonitor({
   onSendMessage,
   className,
 }: LiveMonitorProps) {
-  const [selectedStream, setSelectedStream] = React.useState<StreamData | null>(null);
+  const [selectedStream, setSelectedStream] = React.useState<StreamData | null>(
+    null
+  );
   const [gridCols, setGridCols] = React.useState(3);
 
   return (
     <>
-      <NeonCard variant="cyan" className={cn('p-6', className)}>
+      <NeonCard variant="cyan" className={cn("p-6", className)}>
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30">
@@ -281,10 +286,10 @@ export function LiveMonitor({
                 key={cols}
                 onClick={() => setGridCols(cols)}
                 className={cn(
-                  'px-3 py-1 rounded text-sm transition-colors',
+                  "px-3 py-1 rounded text-sm transition-colors",
                   gridCols === cols
-                    ? 'bg-neon-cyan/20 text-neon-cyan border border-neon-cyan'
-                    : 'bg-background-secondary text-foreground/50 border border-border hover:border-neon-cyan/50'
+                    ? "bg-neon-cyan/20 text-neon-cyan border border-neon-cyan"
+                    : "bg-background-secondary text-foreground/50 border border-border hover:border-neon-cyan/50"
                 )}
               >
                 {cols}x{cols}
@@ -317,7 +322,9 @@ export function LiveMonitor({
           <div className="text-center py-12 text-foreground/40">
             <EyeOff className="w-12 h-12 mx-auto mb-3 opacity-30" />
             <p>No active streams</p>
-            <p className="text-xs mt-1">Streams will appear when stations start playing</p>
+            <p className="text-xs mt-1">
+              Streams will appear when stations start playing
+            </p>
           </div>
         )}
       </NeonCard>
@@ -332,7 +339,9 @@ export function LiveMonitor({
               onForceSubmit?.(selectedStream.deviceId);
               setSelectedStream(null);
             }}
-            onSendMessage={(msg) => onSendMessage?.(selectedStream.deviceId, msg)}
+            onSendMessage={(msg) =>
+              onSendMessage?.(selectedStream.deviceId, msg)
+            }
           />
         )}
       </AnimatePresence>

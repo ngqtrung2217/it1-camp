@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { motion, AnimatePresence } from 'framer-motion';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Monitor,
   Check,
@@ -15,7 +15,7 @@ import {
   Wifi,
   WifiOff,
   Users,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   NeonCard,
   NeonButton,
@@ -23,8 +23,8 @@ import {
   StatusBadge,
   getStatusVariant,
   Input,
-} from '@/components/ui';
-import { Device, DeviceStatus } from '@/types/database';
+} from "@/components/ui";
+import { Device, DeviceStatus } from "@/types/database";
 
 interface DeviceCardProps {
   device: Device;
@@ -46,19 +46,22 @@ export function DeviceCard({
   streamData,
 }: DeviceCardProps) {
   const [isEditing, setIsEditing] = React.useState(false);
-  const [editName, setEditName] = React.useState(device.name || '');
+  const [editName, setEditName] = React.useState(device.name || "");
   const [showMenu, setShowMenu] = React.useState(false);
 
-  const statusConfig: Record<DeviceStatus, { label: string; variant: 'success' | 'pending' | 'error' }> = {
-    approved: { label: 'Active', variant: 'success' },
-    pending: { label: 'Pending', variant: 'pending' },
-    blocked: { label: 'Blocked', variant: 'error' },
+  const statusConfig: Record<
+    DeviceStatus,
+    { label: string; variant: "success" | "pending" | "error" }
+  > = {
+    approved: { label: "Active", variant: "success" },
+    pending: { label: "Pending", variant: "pending" },
+    blocked: { label: "Blocked", variant: "error" },
   };
 
   const { label, variant } = statusConfig[device.status];
 
   const handleSaveName = () => {
-    if (device.status === 'pending') {
+    if (device.status === "pending") {
       onApprove(device, editName);
     } else {
       onRename(device, editName);
@@ -73,10 +76,10 @@ export function DeviceCard({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
       className={cn(
-        'relative p-4 rounded-lg border bg-background-card/50 backdrop-blur',
-        device.status === 'approved' && 'border-neon-green/30',
-        device.status === 'pending' && 'border-neon-orange/30 animate-pulse',
-        device.status === 'blocked' && 'border-neon-red/30 opacity-60'
+        "relative p-4 rounded-lg border bg-background-card/50 backdrop-blur",
+        device.status === "approved" && "border-neon-green/30",
+        device.status === "pending" && "border-neon-orange/30 animate-pulse",
+        device.status === "blocked" && "border-neon-red/30 opacity-60"
       )}
     >
       {/* Header */}
@@ -84,18 +87,18 @@ export function DeviceCard({
         <div className="flex items-center gap-3">
           <div
             className={cn(
-              'p-2 rounded-lg',
-              device.status === 'approved' && 'bg-neon-green/10',
-              device.status === 'pending' && 'bg-neon-orange/10',
-              device.status === 'blocked' && 'bg-neon-red/10'
+              "p-2 rounded-lg",
+              device.status === "approved" && "bg-neon-green/10",
+              device.status === "pending" && "bg-neon-orange/10",
+              device.status === "blocked" && "bg-neon-red/10"
             )}
           >
             <Monitor
               className={cn(
-                'w-5 h-5',
-                device.status === 'approved' && 'text-neon-green',
-                device.status === 'pending' && 'text-neon-orange',
-                device.status === 'blocked' && 'text-neon-red'
+                "w-5 h-5",
+                device.status === "approved" && "text-neon-green",
+                device.status === "pending" && "text-neon-orange",
+                device.status === "blocked" && "text-neon-red"
               )}
             />
           </div>
@@ -123,7 +126,7 @@ export function DeviceCard({
             ) : (
               <>
                 <h3 className="font-medium text-sm">
-                  {device.name || 'Unnamed Station'}
+                  {device.name || "Unnamed Station"}
                 </h3>
                 <p className="text-xs text-foreground/40 font-mono truncate max-w-[150px]">
                   {device.fingerprint.slice(0, 8)}...
@@ -159,7 +162,7 @@ export function DeviceCard({
                   <Edit2 className="w-3 h-3" />
                   Rename
                 </button>
-                {onViewStream && device.status === 'approved' && (
+                {onViewStream && device.status === "approved" && (
                   <button
                     onClick={() => {
                       onViewStream(device);
@@ -179,7 +182,7 @@ export function DeviceCard({
                   className="w-full px-3 py-1.5 text-left text-sm flex items-center gap-2 hover:bg-border/30 text-neon-red"
                 >
                   <Ban className="w-3 h-3" />
-                  {device.status === 'blocked' ? 'Unblock' : 'Block'}
+                  {device.status === "blocked" ? "Unblock" : "Block"}
                 </button>
               </motion.div>
             )}
@@ -189,7 +192,12 @@ export function DeviceCard({
 
       {/* Status & Info */}
       <div className="flex items-center justify-between mb-3">
-        <StatusBadge status={label} variant={variant} pulse={device.status === 'pending'} size="sm" />
+        <StatusBadge
+          status={label}
+          variant={variant}
+          pulse={device.status === "pending"}
+          size="sm"
+        />
         {device.current_team_id && (
           <div className="flex items-center gap-1 text-xs text-foreground/50">
             <Users className="w-3 h-3" />
@@ -210,7 +218,7 @@ export function DeviceCard({
       )}
 
       {/* Actions for Pending */}
-      {device.status === 'pending' && !isEditing && (
+      {device.status === "pending" && !isEditing && (
         <div className="flex gap-2 mt-3">
           <NeonButton
             variant="green"
@@ -252,12 +260,12 @@ export function DeviceManager({
   onRefresh,
   className,
 }: DeviceManagerProps) {
-  const pendingDevices = devices.filter((d) => d.status === 'pending');
-  const approvedDevices = devices.filter((d) => d.status === 'approved');
-  const blockedDevices = devices.filter((d) => d.status === 'blocked');
+  const pendingDevices = devices.filter((d) => d.status === "pending");
+  const approvedDevices = devices.filter((d) => d.status === "approved");
+  const blockedDevices = devices.filter((d) => d.status === "blocked");
 
   return (
-    <NeonCard variant="cyan" className={cn('p-6', className)}>
+    <NeonCard variant="cyan" className={cn("p-6", className)}>
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30">

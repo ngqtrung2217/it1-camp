@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Activity,
   Clock,
@@ -18,11 +18,11 @@ import {
   Gamepad2,
   Settings,
   Trophy,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
-import { GlitchText, NeonButton, NeonCard, StatusBadge } from '@/components/ui';
-import { ActivityService } from '@/lib/supabase-service';
-import type { ActivityLog } from '@/types/database';
+} from "lucide-react";
+import toast from "react-hot-toast";
+import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
+import { ActivityService } from "@/lib/supabase-service";
+import type { ActivityLog } from "@/types/database";
 
 const activityIcons: Record<string, React.ReactNode> = {
   team_created: <Users className="w-4 h-4 text-neon-cyan" />,
@@ -35,6 +35,8 @@ const activityIcons: Record<string, React.ReactNode> = {
   device_deleted: <Monitor className="w-4 h-4 text-neon-red" />,
   session_started: <Gamepad2 className="w-4 h-4 text-neon-green" />,
   session_ended: <Gamepad2 className="w-4 h-4 text-neon-cyan" />,
+  game_started: <Gamepad2 className="w-4 h-4 text-neon-green" />,
+  game_completed: <Trophy className="w-4 h-4 text-neon-cyan" />,
   score_updated: <Trophy className="w-4 h-4 text-neon-cyan" />,
   score_adjusted: <Trophy className="w-4 h-4 text-neon-orange" />,
   task_created: <Settings className="w-4 h-4 text-neon-green" />,
@@ -51,83 +53,96 @@ const activityIcons: Record<string, React.ReactNode> = {
 };
 
 const activityTypes = [
-  { value: 'all', label: 'All Activities' },
-  { value: 'team', label: 'Teams' },
-  { value: 'device', label: 'Devices' },
-  { value: 'session', label: 'Sessions' },
-  { value: 'score', label: 'Scores' },
-  { value: 'task', label: 'Tasks' },
-  { value: 'settings', label: 'Settings' },
-  { value: 'timer', label: 'Timer' },
-  { value: 'admin', label: 'Admin' },
+  { value: "all", label: "All Activities" },
+  { value: "team", label: "Teams" },
+  { value: "device", label: "Devices" },
+  { value: "session", label: "Sessions" },
+  { value: "game", label: "Games" },
+  { value: "score", label: "Scores" },
+  { value: "task", label: "Tasks" },
+  { value: "settings", label: "Settings" },
+  { value: "timer", label: "Timer" },
+  { value: "admin", label: "Admin" },
 ];
 
 export default function ActivityLogPage() {
   const [activities, setActivities] = useState<ActivityLog[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterType, setFilterType] = useState('all');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterType, setFilterType] = useState("all");
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const pageSize = 50;
 
-  const loadActivities = useCallback(async (reset = false) => {
-    try {
-      const currentPage = reset ? 1 : page;
-      const data = await ActivityService.getAll(pageSize, (currentPage - 1) * pageSize);
-      
-      if (reset) {
-        setActivities(data);
-        setPage(1);
-      } else {
-        setActivities(prev => [...prev, ...data]);
+  const loadActivities = useCallback(
+    async (reset = false) => {
+      try {
+        const currentPage = reset ? 1 : page;
+        const data = await ActivityService.getAll(
+          pageSize,
+          (currentPage - 1) * pageSize
+        );
+
+        if (reset) {
+          setActivities(data);
+          setPage(1);
+        } else {
+          setActivities((prev) => [...prev, ...data]);
+        }
+
+        setHasMore(data.length === pageSize);
+      } catch (error) {
+        console.error("Failed to load activities:", error);
+        toast.error("Failed to load activity log");
+      } finally {
+        setLoading(false);
       }
-      
-      setHasMore(data.length === pageSize);
-    } catch (error) {
-      console.error('Failed to load activities:', error);
-      toast.error('Failed to load activity log');
-    } finally {
-      setLoading(false);
-    }
-  }, [page]);
+    },
+    [page]
+  );
 
   useEffect(() => {
     loadActivities(true);
   }, []);
 
   const handleLoadMore = () => {
-    setPage(p => p + 1);
+    setPage((p) => p + 1);
     loadActivities();
   };
 
   const handleRefresh = () => {
     setLoading(true);
     loadActivities(true);
-    toast.success('Activity log refreshed');
+    toast.success("Activity log refreshed");
   };
 
   const handleClearAll = async () => {
-    if (!confirm('Are you sure you want to clear all activity logs? This cannot be undone.')) {
+    if (
+      !confirm(
+        "Are you sure you want to clear all activity logs? This cannot be undone."
+      )
+    ) {
       return;
     }
 
     try {
       await ActivityService.clearAll();
       setActivities([]);
-      toast.success('Activity log cleared');
+      toast.success("Activity log cleared");
     } catch (error) {
-      console.error('Clear error:', error);
-      toast.error('Failed to clear activity log');
+      console.error("Clear error:", error);
+      toast.error("Failed to clear activity log");
     }
   };
 
-  const filteredActivities = activities.filter(activity => {
-    const matchesSearch = activity.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  const filteredActivities = activities.filter((activity) => {
+    const matchesSearch =
+      activity.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       activity.action.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    const matchesType = filterType === 'all' || activity.action.startsWith(filterType);
-    
+
+    const matchesType =
+      filterType === "all" || activity.action.startsWith(filterType);
+
     return matchesSearch && matchesType;
   });
 
@@ -137,7 +152,7 @@ export default function ActivityLogPage() {
     }
     // Check prefix
     for (const [key, icon] of Object.entries(activityIcons)) {
-      if (action.startsWith(key.split('_')[0])) {
+      if (action.startsWith(key.split("_")[0])) {
         return icon;
       }
     }
@@ -148,12 +163,12 @@ export default function ActivityLogPage() {
     const now = new Date();
     const then = new Date(date);
     const diff = now.getTime() - then.getTime();
-    
+
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(minutes / 60);
     const days = Math.floor(hours / 24);
-    
-    if (minutes < 1) return 'Just now';
+
+    if (minutes < 1) return "Just now";
     if (minutes < 60) return `${minutes}m ago`;
     if (hours < 24) return `${hours}h ago`;
     if (days < 7) return `${days}d ago`;
@@ -176,7 +191,11 @@ export default function ActivityLogPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <GlitchText text="ACTIVITY LOG" as="h1" className="text-2xl md:text-3xl text-neon-cyan" />
+          <GlitchText
+            text="ACTIVITY LOG"
+            as="h1"
+            className="text-2xl md:text-3xl text-neon-cyan"
+          />
           <p className="text-foreground/50 text-sm mt-1">
             {activities.length} activities recorded
           </p>
@@ -212,7 +231,7 @@ export default function ActivityLogPage() {
             onChange={(e) => setFilterType(e.target.value)}
             className="px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
           >
-            {activityTypes.map(type => (
+            {activityTypes.map((type) => (
               <option key={type.value} value={type.value}>
                 {type.label}
               </option>
@@ -225,7 +244,7 @@ export default function ActivityLogPage() {
       <div className="relative">
         {/* Timeline Line */}
         <div className="absolute left-6 top-0 bottom-0 w-px bg-border" />
-        
+
         <div className="space-y-4">
           <AnimatePresence>
             {filteredActivities.map((activity, index) => (
@@ -247,26 +266,33 @@ export default function ActivityLogPage() {
                     <div>
                       <div className="flex items-center gap-2 mb-1">
                         <StatusBadge
-                          status={activity.action.replace(/_/g, ' ')}
+                          status={activity.action.replace(/_/g, " ")}
                           variant={
-                            activity.action.includes('delete') || activity.action.includes('block')
-                              ? 'error'
-                              : activity.action.includes('create') || activity.action.includes('approve')
-                              ? 'success'
-                              : 'default'
+                            activity.action.includes("delete") ||
+                            activity.action.includes("block")
+                              ? "error"
+                              : activity.action.includes("create") ||
+                                activity.action.includes("approve")
+                              ? "success"
+                              : "default"
                           }
                         />
                       </div>
-                      <p className="text-foreground/70">{activity.description}</p>
-                      {activity.metadata && Object.keys(activity.metadata).length > 0 && (
-                        <div className="mt-2 text-xs text-foreground/40 font-mono">
-                          {JSON.stringify(activity.metadata)}
-                        </div>
-                      )}
+                      <p className="text-foreground/70">
+                        {activity.description}
+                      </p>
+                      {activity.metadata &&
+                        Object.keys(activity.metadata).length > 0 && (
+                          <div className="mt-2 text-xs text-foreground/40 font-mono">
+                            {JSON.stringify(activity.metadata)}
+                          </div>
+                        )}
                     </div>
                     <div className="flex items-center gap-2 text-sm text-foreground/40">
                       <Clock className="w-3 h-3" />
-                      <span title={new Date(activity.created_at).toLocaleString()}>
+                      <span
+                        title={new Date(activity.created_at).toLocaleString()}
+                      >
                         {formatTimeAgo(activity.created_at)}
                       </span>
                     </div>
@@ -280,9 +306,9 @@ export default function ActivityLogPage() {
             <div className="text-center py-12 pl-14">
               <Activity className="w-12 h-12 mx-auto text-foreground/20 mb-4" />
               <p className="text-foreground/50">
-                {searchQuery || filterType !== 'all'
-                  ? 'No activities match your filters'
-                  : 'No activities recorded yet'}
+                {searchQuery || filterType !== "all"
+                  ? "No activities match your filters"
+                  : "No activities recorded yet"}
               </p>
             </div>
           )}

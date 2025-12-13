@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
+import React, { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
 import {
   Monitor,
   Shield,
@@ -12,20 +12,22 @@ import {
   Terminal,
   Cpu,
   Trophy,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   NeonCard,
   NeonButton,
   GlitchText,
   TypewriterText,
-} from '@/components/ui';
-import { PodiumCard, RankCard } from '@/components/leaderboard';
-import { TeamService } from '@/lib/supabase-service';
-import type { Team } from '@/types/database';
+} from "@/components/ui";
+import { PodiumCard, RankCard } from "@/components/leaderboard";
+import { TeamService } from "@/lib/supabase-service";
+import type { Team } from "@/types/database";
 
 export default function HomePage() {
   const [showContent, setShowContent] = React.useState(false);
-  const [leaderboard, setLeaderboard] = useState<Array<Team & { rank: number }>>([]);
+  const [leaderboard, setLeaderboard] = useState<
+    Array<Team & { rank: number }>
+  >([]);
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(true);
 
   React.useEffect(() => {
@@ -63,7 +65,7 @@ export default function HomePage() {
       <div className="fixed inset-0 pointer-events-none">
         {/* Grid lines */}
         <div className="absolute inset-0 grid-background opacity-50" />
-        
+
         {/* Radial gradient */}
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(0,229,255,0.1)_0%,_transparent_70%)]" />
       </div>
@@ -127,14 +129,9 @@ export default function HomePage() {
                   <h2 className="text-2xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)] mb-2">
                     ADMIN
                   </h2>
-                  <p className="text-foreground/50 text-sm">
-                    Command Center
-                  </p>
+                  <p className="text-foreground/50 text-sm">Command Center</p>
                 </div>
-                <motion.div
-                  className="text-neon-cyan"
-                  whileHover={{ x: 4 }}
-                >
+                <motion.div className="text-neon-cyan" whileHover={{ x: 4 }}>
                   <ChevronRight className="w-6 h-6" />
                 </motion.div>
               </div>
@@ -171,14 +168,9 @@ export default function HomePage() {
                   <h2 className="text-2xl font-bold text-neon-green font-[family-name:var(--font-orbitron)] mb-2">
                     STATION
                   </h2>
-                  <p className="text-foreground/50 text-sm">
-                    Player Terminal
-                  </p>
+                  <p className="text-foreground/50 text-sm">Player Terminal</p>
                 </div>
-                <motion.div
-                  className="text-neon-green"
-                  whileHover={{ x: 4 }}
-                >
+                <motion.div className="text-neon-green" whileHover={{ x: 4 }}>
                   <ChevronRight className="w-6 h-6" />
                 </motion.div>
               </div>
@@ -237,7 +229,10 @@ export default function HomePage() {
                   LIVE RANKINGS
                 </h2>
               </div>
-              <Link href="/leaderboard" className="flex items-center gap-1 text-neon-cyan/60 hover:text-neon-cyan transition-colors">
+              <Link
+                href="/leaderboard"
+                className="flex items-center gap-1 text-neon-cyan/60 hover:text-neon-cyan transition-colors"
+              >
                 <span className="text-sm">View Full</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>

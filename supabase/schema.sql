@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS devices (
 -- Tasks table
 CREATE TABLE IF NOT EXISTS tasks (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  type VARCHAR(20) NOT NULL CHECK (type IN ('code', 'draw', 'rubik')),
+  type VARCHAR(20) NOT NULL CHECK (type IN ('code', 'draw', 'rubik', 'pattern', 'typing', 'sudoku', 'hanoi')),
   title VARCHAR(255) NOT NULL,
   description TEXT,
   content TEXT,

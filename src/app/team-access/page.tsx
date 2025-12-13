@@ -46,7 +46,7 @@ export default function TeamAccessPage() {
       localStorage.setItem("selected_team_id", team.id);
       localStorage.setItem("selected_team_name", team.name);
       localStorage.setItem("selected_team_data", JSON.stringify(team));
-      
+
       // Save access code for quick access next time
       localStorage.setItem("last_access_code", accessCode);
 
@@ -66,7 +66,7 @@ export default function TeamAccessPage() {
   const handleQuickAccess = async () => {
     if (!savedCode) return;
     setAccessCode(savedCode);
-    
+
     // Auto-submit with saved code
     setLoading(true);
     try {
@@ -78,7 +78,7 @@ export default function TeamAccessPage() {
         setLoading(false);
         return;
       }
-      
+
       localStorage.setItem("selected_team_id", team.id);
       localStorage.setItem("selected_team_name", team.name);
       localStorage.setItem("selected_team_data", JSON.stringify(team));
@@ -146,8 +146,12 @@ export default function TeamAccessPage() {
                       <Zap className="w-5 h-5 text-neon-green" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-neon-green">Quick Access</p>
-                      <p className="text-xs text-foreground/50">Last used: {savedCode}</p>
+                      <p className="text-sm font-medium text-neon-green">
+                        Quick Access
+                      </p>
+                      <p className="text-xs text-foreground/50">
+                        Last used: {savedCode}
+                      </p>
                     </div>
                   </div>
                   <NeonButton
@@ -163,35 +167,40 @@ export default function TeamAccessPage() {
             </motion.div>
           )}
 
-          <NeonCard className="p-6 sm:p-8">{savedCode && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3 }}
-            >
-              <NeonCard className="p-4 bg-neon-green/5 border-neon-green/30">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-neon-green/10">
-                      <Zap className="w-5 h-5 text-neon-green" />
+          <NeonCard className="p-6 sm:p-8">
+            {savedCode && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.3 }}
+              >
+                <NeonCard className="p-4 bg-neon-green/5 border-neon-green/30">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-neon-green/10">
+                        <Zap className="w-5 h-5 text-neon-green" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-neon-green">
+                          Quick Access
+                        </p>
+                        <p className="text-xs text-foreground/50">
+                          Last used: {savedCode}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium text-neon-green">Quick Access</p>
-                      <p className="text-xs text-foreground/50">Last used: {savedCode}</p>
-                    </div>
+                    <NeonButton
+                      variant="green"
+                      size="sm"
+                      onClick={handleQuickAccess}
+                      disabled={loading}
+                    >
+                      Use Saved
+                    </NeonButton>
                   </div>
-                  <NeonButton
-                    variant="green"
-                    size="sm"
-                    onClick={handleQuickAccess}
-                    disabled={loading}
-                  >
-                    Use Saved
-                  </NeonButton>
-                </div>
-              </NeonCard>
-            </motion.div>
-          )}
+                </NeonCard>
+              </motion.div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Access Code Input */}
               <div>
@@ -284,7 +293,8 @@ export default function TeamAccessPage() {
             transition={{ delay: 0.6 }}
             className="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-xl text-xs text-yellow-500/70 text-center"
           >
-            <strong>Dev Mode:</strong> Check console or database for team access codes
+            <strong>Dev Mode:</strong> Check console or database for team access
+            codes
           </motion.div>
         )}
       </div>

@@ -65,7 +65,11 @@ export function AccessCodeModal({
                 Team Created!
               </h2>
               <p className="text-center text-foreground/70 mb-6">
-                Team <span className="text-neon-green font-semibold">{teamName}</span> registered successfully
+                Team{" "}
+                <span className="text-neon-green font-semibold">
+                  {teamName}
+                </span>{" "}
+                registered successfully
               </p>
 
               {/* Access Code */}
@@ -96,8 +100,9 @@ export function AccessCodeModal({
               {/* Warning */}
               <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-6">
                 <p className="text-sm text-yellow-500/90 text-center leading-relaxed">
-                  <strong>⚠️ Important:</strong> Save this code! You'll need it to access your team from other stations.
-                  Only you and the admin know this code.
+                  <strong>⚠️ Important:</strong> Save this code! You'll need it
+                  to access your team from other stations. Only you and the
+                  admin know this code.
                 </p>
               </div>
 

@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ArrowLeft,
   Palette,
@@ -20,9 +20,9 @@ import {
   RefreshCw,
   CheckCircle,
   Star,
-} from 'lucide-react';
-import { NeonCard, NeonButton, GlitchText, StatusBadge } from '@/components/ui';
-import { BigTimer } from '@/components/ui/Timer';
+} from "lucide-react";
+import { NeonCard, NeonButton, GlitchText, StatusBadge } from "@/components/ui";
+import { BigTimer } from "@/components/ui/Timer";
 import {
   getTasksByType,
   createSession,
@@ -30,13 +30,13 @@ import {
   logActivity,
   type Task,
   type Session,
-} from '@/lib/supabase-service';
-import toast from 'react-hot-toast';
+} from "@/lib/supabase-service";
+import toast from "react-hot-toast";
 
-type Tool = 'pencil' | 'eraser' | 'line' | 'rectangle' | 'circle';
+type Tool = "pencil" | "eraser" | "line" | "rectangle" | "circle";
 
 interface DrawAction {
-  type: 'path' | 'line' | 'rectangle' | 'circle';
+  type: "path" | "line" | "rectangle" | "circle";
   points?: { x: number; y: number }[];
   start?: { x: number; y: number };
   end?: { x: number; y: number };
@@ -46,16 +46,16 @@ interface DrawAction {
 }
 
 const COLORS = [
-  '#FFFFFF', // White
-  '#00E5FF', // Cyan
-  '#39FF14', // Green
-  '#FF073A', // Red
-  '#BF00FF', // Purple
-  '#FFD700', // Gold
-  '#FF6B35', // Orange
-  '#00FF88', // Mint
-  '#FF69B4', // Pink
-  '#4169E1', // Royal Blue
+  "#FFFFFF", // White
+  "#00E5FF", // Cyan
+  "#39FF14", // Green
+  "#FF073A", // Red
+  "#BF00FF", // Purple
+  "#FFD700", // Gold
+  "#FF6B35", // Orange
+  "#00FF88", // Mint
+  "#FF69B4", // Pink
+  "#4169E1", // Royal Blue
 ];
 
 const BRUSH_SIZES = [2, 4, 8, 12, 20];
@@ -73,18 +73,22 @@ export default function DrawChallengePage() {
   const [gameStarted, setGameStarted] = useState(false);
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(180);
-  const [prompt, setPrompt] = useState('');
+  const [prompt, setPrompt] = useState("");
   const [teamId] = useState<string | null>(null);
 
   // Drawing state
-  const [tool, setTool] = useState<Tool>('pencil');
-  const [color, setColor] = useState('#FFFFFF');
+  const [tool, setTool] = useState<Tool>("pencil");
+  const [color, setColor] = useState("#FFFFFF");
   const [brushSize, setBrushSize] = useState(4);
   const [isDrawing, setIsDrawing] = useState(false);
   const [actions, setActions] = useState<DrawAction[]>([]);
   const [redoStack, setRedoStack] = useState<DrawAction[]>([]);
-  const [currentPath, setCurrentPath] = useState<{ x: number; y: number }[]>([]);
-  const [startPoint, setStartPoint] = useState<{ x: number; y: number } | null>(null);
+  const [currentPath, setCurrentPath] = useState<{ x: number; y: number }[]>(
+    []
+  );
+  const [startPoint, setStartPoint] = useState<{ x: number; y: number } | null>(
+    null
+  );
 
   // Grading state
   const [isGrading, setIsGrading] = useState(false);
@@ -93,7 +97,7 @@ export default function DrawChallengePage() {
   // Load tasks
   useEffect(() => {
     async function loadTasks() {
-      const drawTasks = await getTasksByType('draw');
+      const drawTasks = await getTasksByType("draw");
       setTasks(drawTasks);
       if (drawTasks.length > 0) {
         selectTask(drawTasks[0]);
@@ -108,7 +112,7 @@ export default function DrawChallengePage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     // Set canvas size
@@ -116,7 +120,7 @@ export default function DrawChallengePage() {
     canvas.height = 600;
 
     // Fill with dark background
-    ctx.fillStyle = '#0a0a0a';
+    ctx.fillStyle = "#0a0a0a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }, []);
 
@@ -129,21 +133,21 @@ export default function DrawChallengePage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     // Clear canvas
-    ctx.fillStyle = '#0a0a0a';
+    ctx.fillStyle = "#0a0a0a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Redraw all actions
     actions.forEach((action) => {
-      ctx.strokeStyle = action.isEraser ? '#0a0a0a' : action.color;
+      ctx.strokeStyle = action.isEraser ? "#0a0a0a" : action.color;
       ctx.lineWidth = action.size;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
 
-      if (action.type === 'path' && action.points) {
+      if (action.type === "path" && action.points) {
         ctx.beginPath();
         action.points.forEach((point, index) => {
           if (index === 0) {
@@ -153,22 +157,22 @@ export default function DrawChallengePage() {
           }
         });
         ctx.stroke();
-      } else if (action.type === 'line' && action.start && action.end) {
+      } else if (action.type === "line" && action.start && action.end) {
         ctx.beginPath();
         ctx.moveTo(action.start.x, action.start.y);
         ctx.lineTo(action.end.x, action.end.y);
         ctx.stroke();
-      } else if (action.type === 'rectangle' && action.start && action.end) {
+      } else if (action.type === "rectangle" && action.start && action.end) {
         ctx.strokeRect(
           action.start.x,
           action.start.y,
           action.end.x - action.start.x,
           action.end.y - action.start.y
         );
-      } else if (action.type === 'circle' && action.start && action.end) {
+      } else if (action.type === "circle" && action.start && action.end) {
         const radius = Math.sqrt(
           Math.pow(action.end.x - action.start.x, 2) +
-          Math.pow(action.end.y - action.start.y, 2)
+            Math.pow(action.end.y - action.start.y, 2)
         );
         ctx.beginPath();
         ctx.arc(action.start.x, action.start.y, radius, 0, Math.PI * 2);
@@ -180,21 +184,21 @@ export default function DrawChallengePage() {
   const selectTask = (task: Task) => {
     setSelectedTask(task);
     setTimeLeft(task.time_limit || 180);
-    
+
     // Get prompt from task assets/description or use default
     const taskAssets = task.assets as { prompt?: string } | null;
     const defaultPrompts = [
-      'A futuristic city with flying cars',
-      'A friendly robot helping humans',
-      'An alien landscape with strange plants',
-      'A magical forest with glowing creatures',
-      'An underwater kingdom',
-      'A space station orbiting Earth',
+      "A futuristic city with flying cars",
+      "A friendly robot helping humans",
+      "An alien landscape with strange plants",
+      "A magical forest with glowing creatures",
+      "An underwater kingdom",
+      "A space station orbiting Earth",
     ];
     setPrompt(
-      taskAssets?.prompt || 
-      task.description || 
-      defaultPrompts[Math.floor(Math.random() * defaultPrompts.length)]
+      taskAssets?.prompt ||
+        task.description ||
+        defaultPrompts[Math.floor(Math.random() * defaultPrompts.length)]
     );
   };
 
@@ -219,7 +223,7 @@ export default function DrawChallengePage() {
     setIsDrawing(true);
     setStartPoint(pos);
 
-    if (tool === 'pencil' || tool === 'eraser') {
+    if (tool === "pencil" || tool === "eraser") {
       setCurrentPath([pos]);
     }
   };
@@ -230,17 +234,17 @@ export default function DrawChallengePage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const pos = getMousePos(e);
 
-    if (tool === 'pencil' || tool === 'eraser') {
+    if (tool === "pencil" || tool === "eraser") {
       // Draw immediately for smooth lines
-      ctx.strokeStyle = tool === 'eraser' ? '#0a0a0a' : color;
+      ctx.strokeStyle = tool === "eraser" ? "#0a0a0a" : color;
       ctx.lineWidth = brushSize;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
 
       ctx.beginPath();
       const lastPoint = currentPath[currentPath.length - 1];
@@ -254,25 +258,25 @@ export default function DrawChallengePage() {
     } else if (startPoint) {
       // Preview shape
       redrawCanvas();
-      
+
       ctx.strokeStyle = color;
       ctx.lineWidth = brushSize;
-      ctx.lineCap = 'round';
+      ctx.lineCap = "round";
       ctx.setLineDash([5, 5]);
 
-      if (tool === 'line') {
+      if (tool === "line") {
         ctx.beginPath();
         ctx.moveTo(startPoint.x, startPoint.y);
         ctx.lineTo(pos.x, pos.y);
         ctx.stroke();
-      } else if (tool === 'rectangle') {
+      } else if (tool === "rectangle") {
         ctx.strokeRect(
           startPoint.x,
           startPoint.y,
           pos.x - startPoint.x,
           pos.y - startPoint.y
         );
-      } else if (tool === 'circle') {
+      } else if (tool === "circle") {
         const radius = Math.sqrt(
           Math.pow(pos.x - startPoint.x, 2) + Math.pow(pos.y - startPoint.y, 2)
         );
@@ -293,36 +297,36 @@ export default function DrawChallengePage() {
 
     let newAction: DrawAction | null = null;
 
-    if (tool === 'pencil' || tool === 'eraser') {
+    if (tool === "pencil" || tool === "eraser") {
       if (currentPath.length > 1) {
         newAction = {
-          type: 'path',
+          type: "path",
           points: [...currentPath],
           color,
           size: brushSize,
-          isEraser: tool === 'eraser',
+          isEraser: tool === "eraser",
         };
       }
     } else if (startPoint) {
-      if (tool === 'line') {
+      if (tool === "line") {
         newAction = {
-          type: 'line',
+          type: "line",
           start: startPoint,
           end: pos,
           color,
           size: brushSize,
         };
-      } else if (tool === 'rectangle') {
+      } else if (tool === "rectangle") {
         newAction = {
-          type: 'rectangle',
+          type: "rectangle",
           start: startPoint,
           end: pos,
           color,
           size: brushSize,
         };
-      } else if (tool === 'circle') {
+      } else if (tool === "circle") {
         newAction = {
-          type: 'circle',
+          type: "circle",
           start: startPoint,
           end: pos,
           color,
@@ -364,9 +368,9 @@ export default function DrawChallengePage() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.download = `drawing-${Date.now()}.png`;
-    link.href = canvas.toDataURL('image/png');
+    link.href = canvas.toDataURL("image/png");
     link.click();
   };
 
@@ -385,17 +389,17 @@ export default function DrawChallengePage() {
         end_time: null,
         score: 0,
         submission_data: null,
-        status: 'in_progress',
+        status: "in_progress",
       });
       setSession(newSession);
     }
 
-    await logActivity('session_started', {
+    await logActivity("session_started", {
       task_id: selectedTask.id,
       prompt,
     });
 
-    toast.success('Start drawing! Be creative!');
+    toast.success("Start drawing! Be creative!");
   };
 
   const submitDrawing = async () => {
@@ -408,7 +412,7 @@ export default function DrawChallengePage() {
 
     try {
       // Get image data
-      const imageData = canvas.toDataURL('image/png');
+      const imageData = canvas.toDataURL("image/png");
 
       // Get task assets for reference image and grading criteria
       const taskAssets = selectedTask.assets as {
@@ -420,12 +424,12 @@ export default function DrawChallengePage() {
       // Upload player's drawing to Cloudinary for permanent storage
       let playerImageUrl = imageData;
       try {
-        const uploadResponse = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+        const uploadResponse = await fetch("/api/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             image: imageData,
-            folder: 'it1camp/drawings',
+            folder: "it1camp/drawings",
           }),
         });
         const uploadData = await uploadResponse.json();
@@ -433,15 +437,18 @@ export default function DrawChallengePage() {
           playerImageUrl = uploadData.url;
         }
       } catch (uploadError) {
-        console.warn('Failed to upload to Cloudinary, using base64:', uploadError);
+        console.warn(
+          "Failed to upload to Cloudinary, using base64:",
+          uploadError
+        );
       }
 
       // Send to AI for grading with reference image comparison
-      const response = await fetch('/api/ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const response = await fetch("/api/ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: 'grade_drawing',
+          action: "grade_drawing",
           prompt,
           imageBase64: imageData,
           playerImageUrl,
@@ -456,7 +463,7 @@ export default function DrawChallengePage() {
       // Calculate final score
       const finalScore = data.totalScore ?? data.score ?? 0;
       setScore(finalScore);
-      setFeedback(data.feedback || 'Great work!');
+      setFeedback(data.feedback || "Great work!");
 
       if (session) {
         await submitSession(session.id, finalScore, {
@@ -469,7 +476,7 @@ export default function DrawChallengePage() {
         });
       }
 
-      await logActivity('session_completed', {
+      await logActivity("session_completed", {
         task_id: selectedTask.id,
         score: finalScore,
         prompt,
@@ -477,8 +484,8 @@ export default function DrawChallengePage() {
 
       toast.success(`Drawing submitted! Score: ${finalScore}`);
     } catch (error) {
-      console.error('Error submitting drawing:', error);
-      toast.error('Failed to submit drawing');
+      console.error("Error submitting drawing:", error);
+      toast.error("Failed to submit drawing");
     } finally {
       setIsGrading(false);
       setGameStarted(false);
@@ -486,7 +493,7 @@ export default function DrawChallengePage() {
   };
 
   const handleTimeUp = async () => {
-    toast.error('Time is up!');
+    toast.error("Time is up!");
     await submitDrawing();
   };
 
@@ -511,14 +518,17 @@ export default function DrawChallengePage() {
               <NeonButton
                 variant="outline"
                 size="sm"
-                onClick={() => router.push('/station')}
+                onClick={() => router.push("/station")}
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
                 Back
               </NeonButton>
               <div className="flex items-center gap-2">
                 <Palette className="w-6 h-6 text-neon-purple" />
-                <GlitchText text="DRAW CHALLENGE" className="text-xl text-neon-purple" />
+                <GlitchText
+                  text="DRAW CHALLENGE"
+                  className="text-xl text-neon-purple"
+                />
               </div>
             </div>
 
@@ -556,8 +566,8 @@ export default function DrawChallengePage() {
                     onClick={() => selectTask(task)}
                     className={`w-full p-4 rounded-lg border transition-all text-left ${
                       selectedTask?.id === task.id
-                        ? 'bg-neon-purple/20 border-neon-purple'
-                        : 'bg-background-secondary/30 border-border hover:border-neon-purple/50'
+                        ? "bg-neon-purple/20 border-neon-purple"
+                        : "bg-background-secondary/30 border-border hover:border-neon-purple/50"
                     }`}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
@@ -570,10 +580,16 @@ export default function DrawChallengePage() {
                         </p>
                       </div>
                       <div className="text-right">
-                        <StatusBadge status={task.difficulty} variant={
-                          task.difficulty === 'easy' ? 'success' :
-                          task.difficulty === 'medium' ? 'warning' : 'error'
-                        } />
+                        <StatusBadge
+                          status={task.difficulty}
+                          variant={
+                            task.difficulty === "easy"
+                              ? "success"
+                              : task.difficulty === "medium"
+                              ? "warning"
+                              : "error"
+                          }
+                        />
                         <div className="text-xs text-foreground/50 mt-1">
                           {task.time_limit}s • {task.max_score}pts
                         </div>
@@ -590,8 +606,12 @@ export default function DrawChallengePage() {
                 animate={{ opacity: 1, y: 0 }}
               >
                 <NeonCard className="p-6 text-center">
-                  <h3 className="text-sm text-foreground/50 mb-2">Your Prompt</h3>
-                  <p className="text-xl font-medium text-neon-purple">&ldquo;{prompt}&rdquo;</p>
+                  <h3 className="text-sm text-foreground/50 mb-2">
+                    Your Prompt
+                  </h3>
+                  <p className="text-xl font-medium text-neon-purple">
+                    &ldquo;{prompt}&rdquo;
+                  </p>
                 </NeonCard>
 
                 <NeonButton
@@ -614,13 +634,20 @@ export default function DrawChallengePage() {
                 <div className="w-20 h-20 mx-auto rounded-full bg-neon-purple/20 flex items-center justify-center mb-4">
                   <Star className="w-10 h-10 text-neon-purple" />
                 </div>
-                <GlitchText text="DRAWING COMPLETE!" className="text-2xl text-neon-purple mb-2" />
-                <p className="text-foreground/50">Prompt: &ldquo;{prompt}&rdquo;</p>
+                <GlitchText
+                  text="DRAWING COMPLETE!"
+                  className="text-2xl text-neon-purple mb-2"
+                />
+                <p className="text-foreground/50">
+                  Prompt: &ldquo;{prompt}&rdquo;
+                </p>
               </div>
 
               <div className="text-5xl font-bold text-neon-orange font-[family-name:var(--font-orbitron)] mb-4">
                 {score}
-                <span className="text-lg text-foreground/50 ml-2">/ {selectedTask?.max_score}</span>
+                <span className="text-lg text-foreground/50 ml-2">
+                  / {selectedTask?.max_score}
+                </span>
               </div>
 
               <div className="bg-background-secondary/30 rounded-lg p-4 mb-6 text-left">
@@ -642,7 +669,7 @@ export default function DrawChallengePage() {
                 </NeonButton>
                 <NeonButton
                   variant="primary"
-                  onClick={() => router.push('/station')}
+                  onClick={() => router.push("/station")}
                   className="flex-1"
                 >
                   Back to Menu
@@ -660,7 +687,9 @@ export default function DrawChallengePage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <span className="text-sm text-foreground/50">Draw:</span>
-                    <span className="ml-2 font-medium text-neon-purple">&ldquo;{prompt}&rdquo;</span>
+                    <span className="ml-2 font-medium text-neon-purple">
+                      &ldquo;{prompt}&rdquo;
+                    </span>
                   </div>
                   <StatusBadge status="Drawing" variant="info" pulse />
                 </div>
@@ -708,19 +737,19 @@ export default function DrawChallengePage() {
               <NeonCard className="p-2">
                 <div className="flex lg:flex-col gap-1">
                   {[
-                    { id: 'pencil' as Tool, icon: Pencil },
-                    { id: 'eraser' as Tool, icon: Eraser },
-                    { id: 'line' as Tool, icon: Minus },
-                    { id: 'rectangle' as Tool, icon: Square },
-                    { id: 'circle' as Tool, icon: Circle },
+                    { id: "pencil" as Tool, icon: Pencil },
+                    { id: "eraser" as Tool, icon: Eraser },
+                    { id: "line" as Tool, icon: Minus },
+                    { id: "rectangle" as Tool, icon: Square },
+                    { id: "circle" as Tool, icon: Circle },
                   ].map((t) => (
                     <motion.button
                       key={t.id}
                       onClick={() => setTool(t.id)}
                       className={`p-2 rounded-lg transition-colors ${
                         tool === t.id
-                          ? 'bg-neon-purple text-white'
-                          : 'bg-background-secondary/50 hover:bg-background-secondary'
+                          ? "bg-neon-purple text-white"
+                          : "bg-background-secondary/50 hover:bg-background-secondary"
                       }`}
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
@@ -739,7 +768,9 @@ export default function DrawChallengePage() {
                       key={c}
                       onClick={() => setColor(c)}
                       className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                        color === c ? 'border-white scale-125' : 'border-transparent'
+                        color === c
+                          ? "border-white scale-125"
+                          : "border-transparent"
                       }`}
                       style={{ backgroundColor: c }}
                       whileHover={{ scale: 1.2 }}
@@ -758,8 +789,8 @@ export default function DrawChallengePage() {
                       onClick={() => setBrushSize(size)}
                       className={`p-2 rounded-lg flex items-center justify-center ${
                         brushSize === size
-                          ? 'bg-neon-purple'
-                          : 'bg-background-secondary/50 hover:bg-background-secondary'
+                          ? "bg-neon-purple"
+                          : "bg-background-secondary/50 hover:bg-background-secondary"
                       }`}
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}

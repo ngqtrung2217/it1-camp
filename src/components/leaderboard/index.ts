@@ -1,2 +1,2 @@
-export { PodiumCard } from './PodiumCard';
-export { RankCard } from './RankCard';
+export { PodiumCard } from "./PodiumCard";
+export { RankCard } from "./RankCard";

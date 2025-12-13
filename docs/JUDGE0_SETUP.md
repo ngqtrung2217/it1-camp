@@ -5,12 +5,14 @@ Hướng dẫn cài đặt Judge0 trên DigitalOcean Droplet để tự host API
 ## 1. Yêu cầu Server
 
 ### Minimum Requirements
+
 - **CPU**: 2 vCPUs
 - **RAM**: 4 GB
 - **Storage**: 80 GB SSD
 - **OS**: Ubuntu 22.04 LTS
 
 ### Recommended (Cho ~50 concurrent users)
+
 - **CPU**: 4 vCPUs
 - **RAM**: 8 GB
 - **Storage**: 160 GB SSD
@@ -213,6 +215,7 @@ EOF
 ```
 
 ⚠️ **QUAN TRỌNG**: Thay đổi các password:
+
 - `your_secure_postgres_password_here`
 - `your_secure_redis_password_here`
 - `your_secret_auth_token_here`
@@ -290,7 +293,7 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_cache_bypass $http_upgrade;
-        
+
         # Timeout settings for long-running requests
         proxy_connect_timeout 60s;
         proxy_send_timeout 60s;
@@ -325,19 +328,20 @@ JUDGE0_API_KEY=your_secret_auth_token_here
 Cập nhật code API route `src/app/api/judge/route.ts`:
 
 ```typescript
-const JUDGE0_URL = process.env.JUDGE0_API_URL || 'http://localhost:2358';
+const JUDGE0_URL = process.env.JUDGE0_API_URL || "http://localhost:2358";
 const JUDGE0_AUTH_TOKEN = process.env.JUDGE0_API_KEY;
 
 // Headers cho self-hosted Judge0
 const headers = {
-  'Content-Type': 'application/json',
-  'X-Auth-Token': JUDGE0_AUTH_TOKEN || '',
+  "Content-Type": "application/json",
+  "X-Auth-Token": JUDGE0_AUTH_TOKEN || "",
 };
 ```
 
 ## 13. Monitoring & Maintenance
 
 ### Check Service Status
+
 ```bash
 cd /opt/judge0
 docker-compose ps
@@ -346,22 +350,26 @@ docker-compose logs -f workers
 ```
 
 ### Restart Services
+
 ```bash
 docker-compose restart
 ```
 
 ### Update Judge0
+
 ```bash
 docker-compose pull
 docker-compose up -d
 ```
 
 ### Backup PostgreSQL
+
 ```bash
 docker-compose exec db pg_dump -U judge0 judge0 > backup_$(date +%Y%m%d).sql
 ```
 
 ### Check Resource Usage
+
 ```bash
 docker stats
 htop
@@ -370,13 +378,16 @@ htop
 ## 14. Scaling (Optional)
 
 ### Thêm Workers
+
 ```bash
 # Sửa docker-compose.yml, thay đổi worker count
 docker-compose up -d --scale workers=4
 ```
 
 ### Horizontal Scaling
+
 Nếu cần scale lớn hơn, cân nhắc:
+
 - Kubernetes với Judge0 Helm chart
 - Multiple Droplets với Load Balancer
 
@@ -384,30 +395,31 @@ Nếu cần scale lớn hơn, cân nhắc:
 
 Các language ID phổ biến trong Judge0:
 
-| ID | Language |
-|----|----------|
-| 45 | Assembly |
-| 46 | Bash |
-| 47 | Basic |
-| 50 | C (GCC 9.2.0) |
-| 54 | C++ (GCC 9.2.0) |
-| 51 | C# |
-| 60 | Go |
-| 62 | Java |
-| 63 | JavaScript (Node.js) |
-| 70 | Python (2.7) |
-| 71 | Python (3.8) |
-| 72 | Ruby |
-| 73 | Rust |
-| 74 | TypeScript |
-| 82 | SQL |
-| 83 | Swift |
+| ID  | Language             |
+| --- | -------------------- |
+| 45  | Assembly             |
+| 46  | Bash                 |
+| 47  | Basic                |
+| 50  | C (GCC 9.2.0)        |
+| 54  | C++ (GCC 9.2.0)      |
+| 51  | C#                   |
+| 60  | Go                   |
+| 62  | Java                 |
+| 63  | JavaScript (Node.js) |
+| 70  | Python (2.7)         |
+| 71  | Python (3.8)         |
+| 72  | Ruby                 |
+| 73  | Rust                 |
+| 74  | TypeScript           |
+| 82  | SQL                  |
+| 83  | Swift                |
 
 Full list: `curl http://your_server:2358/languages`
 
 ## Troubleshooting
 
 ### Problem: Server không start
+
 ```bash
 docker-compose logs server
 # Check PostgreSQL connection
@@ -415,15 +427,18 @@ docker-compose logs db
 ```
 
 ### Problem: Submissions timeout
+
 - Tăng `CPU_TIME_LIMIT` và `WALL_TIME_LIMIT` trong `judge0.conf`
 - Check worker logs: `docker-compose logs workers`
 
 ### Problem: Out of memory
+
 - Tăng RAM cho Droplet
 - Giảm `MEMORY_LIMIT` trong config
 - Giảm số workers
 
 ### Problem: Permission denied
+
 ```bash
 # Đảm bảo privileged mode enabled
 docker-compose down
@@ -432,13 +447,14 @@ docker-compose up -d
 
 ## Cost Estimate (DigitalOcean)
 
-| Config | Monthly Cost |
-|--------|--------------|
-| 2vCPU/4GB RAM | $24/mo |
-| 4vCPU/8GB RAM | $48/mo |
-| 8vCPU/16GB RAM | $96/mo |
+| Config         | Monthly Cost |
+| -------------- | ------------ |
+| 2vCPU/4GB RAM  | $24/mo       |
+| 4vCPU/8GB RAM  | $48/mo       |
+| 8vCPU/16GB RAM | $96/mo       |
 
 Thêm chi phí nếu dùng:
+
 - Managed Database: +$15/mo
 - Load Balancer: +$12/mo
 - Backup Snapshots: +$2/mo

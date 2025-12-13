@@ -1,44 +1,59 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import toast from 'react-hot-toast';
-import { v4 as uuidv4 } from 'uuid';
-import { Code, Palette, Box, Trophy, Users, Play, ArrowRight, Lock, UserPlus, Pin } from 'lucide-react';
-import FingerprintJS from '@fingerprintjs/fingerprintjs';
+import React from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import toast from "react-hot-toast";
+import { v4 as uuidv4 } from "uuid";
 import {
-  ConnectionStatus,
-  RegistrationForm,
-} from '@/components/station';
-import { AccessCodeModal } from '@/components/station/AccessCodeModal';
+  Code,
+  Palette,
+  Box,
+  Trophy,
+  Users,
+  Play,
+  ArrowRight,
+  Lock,
+  UserPlus,
+  Pin,
+} from "lucide-react";
+import FingerprintJS from "@fingerprintjs/fingerprintjs";
+import { clearTeamData } from "@/lib/team-helper";
+import { ConnectionStatus, RegistrationForm } from "@/components/station";
+import { AccessCodeModal } from "@/components/station/AccessCodeModal";
 import {
   SystemPausedOverlay,
   GlitchText,
   NeonCard,
   NeonButton,
-} from '@/components/ui';
-import { Team, TeamMember, EventSettings } from '@/types/database';
-import { TeamService, DeviceService, EventSettingsService, logActivity } from '@/lib/supabase-service';
+} from "@/components/ui";
+import { Team, TeamMember, EventSettings } from "@/types/database";
+import {
+  TeamService,
+  DeviceService,
+  EventSettingsService,
+  logActivity,
+} from "@/lib/supabase-service";
 
-type StationState = 
-  | 'connecting'
-  | 'pending'
-  | 'approved'
-  | 'lobby'
-  | 'registration'
-  | 'blocked'
-  | 'paused';
+type StationState =
+  | "connecting"
+  | "pending"
+  | "approved"
+  | "lobby"
+  | "registration"
+  | "blocked"
+  | "paused";
 
 export default function StationPage() {
   const router = useRouter();
-  const [state, setState] = React.useState<StationState>('connecting');
+  const [state, setState] = React.useState<StationState>("connecting");
   const [deviceId, setDeviceId] = React.useState<string | null>(null);
-  const [deviceName, setDeviceName] = React.useState<string>('');
+  const [deviceName, setDeviceName] = React.useState<string>("");
   const [team, setTeam] = React.useState<Team | null>(null);
-  const [eventSettings, setEventSettings] = React.useState<EventSettings | null>(null);
+  const [eventSettings, setEventSettings] =
+    React.useState<EventSettings | null>(null);
   const [showAccessCodeModal, setShowAccessCodeModal] = React.useState(false);
-  const [newAccessCode, setNewAccessCode] = React.useState('');
+  const [newAccessCode, setNewAccessCode] = React.useState("");
 
   // Get device fingerprint and check status
   React.useEffect(() => {
@@ -49,16 +64,16 @@ export default function StationPage() {
         if (selectedTeamData) {
           const teamData = JSON.parse(selectedTeamData);
           setTeam(teamData);
-          localStorage.removeItem("selected_team_data");
-          localStorage.removeItem("selected_team_id");
-          localStorage.removeItem("selected_team_name");
+          // Keep team data in localStorage for game pages to use
         }
 
         // Check if there's a saved access code for quick access
         const savedAccessCode = localStorage.getItem("last_access_code");
         if (savedAccessCode && !selectedTeamData) {
           try {
-            const savedTeam = await TeamService.getByAccessCode(savedAccessCode);
+            const savedTeam = await TeamService.getByAccessCode(
+              savedAccessCode
+            );
             if (savedTeam) {
               setTeam(savedTeam);
             }
@@ -75,43 +90,48 @@ export default function StationPage() {
 
         // Check if device exists
         let device = await DeviceService.getByFingerprint(fingerprint);
-        
+
         if (!device) {
           // Register new device
           device = await DeviceService.create({
             fingerprint,
             name: null,
-            status: 'pending',
+            status: "pending",
             current_team_id: null,
             last_seen: new Date().toISOString(),
             is_online: true,
           });
-          await logActivity('device_connected', `New device connected: ${fingerprint.slice(0, 8)}...`);
-          setState('pending');
+          await logActivity(
+            "device_connected",
+            `New device connected: ${fingerprint.slice(0, 8)}...`
+          );
+          setState("pending");
         } else {
           // Update last seen
-          await DeviceService.update(device.id, { 
+          await DeviceService.update(device.id, {
             last_seen: new Date().toISOString(),
             is_online: true,
           });
-          
-          if (device.status === 'blocked') {
-            setState('blocked');
-          } else if (device.status === 'approved') {
-            setDeviceName(device.name || `Station ${device.fingerprint.slice(0, 6)}`);
-            setState('approved');
-            
+
+          if (device.status === "blocked") {
+            setState("blocked");
+          } else if (device.status === "approved") {
+            setDeviceName(
+              device.name || `Station ${device.fingerprint.slice(0, 6)}`
+            );
+            setState("approved");
+
             // Go to lobby (don't auto-load team, let user choose)
-            setTimeout(() => setState('lobby'), 1500);
+            setTimeout(() => setState("lobby"), 1500);
           } else {
-            setState('pending');
+            setState("pending");
           }
         }
-        
+
         setDeviceId(device.id);
       } catch (error) {
-        console.error('Device init error:', error);
-        toast.error('Failed to connect. Please refresh.');
+        console.error("Device init error:", error);
+        toast.error("Failed to connect. Please refresh.");
       }
     };
 
@@ -132,10 +152,10 @@ export default function StationPage() {
           setEventSettings(settings);
         }
       } catch (error) {
-        console.error('Failed to load event settings:', error);
+        console.error("Failed to load event settings:", error);
       }
     };
-    
+
     loadEventSettings();
   }, []);
 
@@ -144,20 +164,22 @@ export default function StationPage() {
     if (!deviceId) return;
 
     const checkStatus = async () => {
-      const device = await DeviceService.getAll().then(
-        devices => devices.find(d => d.id === deviceId)
+      const device = await DeviceService.getAll().then((devices) =>
+        devices.find((d) => d.id === deviceId)
       );
-      
+
       if (!device) return;
-      
-      if (device.status === 'blocked' && state !== 'blocked') {
-        setState('blocked');
-        toast.error('This device has been blocked by admin');
-      } else if (device.status === 'approved' && state === 'pending') {
-        setDeviceName(device.name || `Station ${device.fingerprint.slice(0, 6)}`);
-        setState('approved');
-        toast.success('Device approved!');
-        setTimeout(() => setState('lobby'), 1500);
+
+      if (device.status === "blocked" && state !== "blocked") {
+        setState("blocked");
+        toast.error("This device has been blocked by admin");
+      } else if (device.status === "approved" && state === "pending") {
+        setDeviceName(
+          device.name || `Station ${device.fingerprint.slice(0, 6)}`
+        );
+        setState("approved");
+        toast.success("Device approved!");
+        setTimeout(() => setState("lobby"), 1500);
       }
     };
 
@@ -165,7 +187,11 @@ export default function StationPage() {
     return () => clearInterval(interval);
   }, [deviceId, state]);
 
-  const handleRegister = async (data: { name: string; members: TeamMember[]; notes: string }) => {
+  const handleRegister = async (data: {
+    name: string;
+    members: TeamMember[];
+    notes: string;
+  }) => {
     try {
       // Create team in database with access code
       const { team: newTeam, accessCode } = await TeamService.create({
@@ -173,36 +199,44 @@ export default function StationPage() {
         members: data.members,
         notes: data.notes,
       });
-      
-      await logActivity('team_created', `Team "${data.name}" registered with code ${accessCode}`);
-      
+
+      await logActivity(
+        "team_created",
+        `Team "${data.name}" registered with code ${accessCode}`
+      );
+
       // Save access code to localStorage for quick access
       localStorage.setItem("last_access_code", accessCode);
-      
+
       setTeam(newTeam);
       setNewAccessCode(accessCode);
       setShowAccessCodeModal(true);
-      
+
       toast.success(`Team "${data.name}" registered successfully!`);
     } catch (error) {
-      console.error('Registration error:', error);
-      toast.error('Failed to register team');
+      console.error("Registration error:", error);
+      toast.error("Failed to register team");
     }
   };
 
-
-
   // Render based on state
-  if (state === 'paused') {
-    return <SystemPausedOverlay message="The admin has paused all stations. Please wait..." />;
+  if (state === "paused") {
+    return (
+      <SystemPausedOverlay message="The admin has paused all stations. Please wait..." />
+    );
   }
 
-  if (state === 'connecting' || state === 'pending' || state === 'approved' || state === 'blocked') {
+  if (
+    state === "connecting" ||
+    state === "pending" ||
+    state === "approved" ||
+    state === "blocked"
+  ) {
     return (
       <ConnectionStatus
         status={state}
         deviceName={deviceName}
-        onRetry={() => setState('connecting')}
+        onRetry={() => setState("connecting")}
       />
     );
   }
@@ -214,10 +248,12 @@ export default function StationPage() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-neon-cyan/30 bg-neon-cyan/5 mb-4">
             <span className="w-2 h-2 rounded-full bg-neon-green animate-pulse" />
-            <span className="text-xs text-neon-cyan font-mono">{deviceName}</span>
+            <span className="text-xs text-neon-cyan font-mono">
+              {deviceName}
+            </span>
           </div>
 
-          {team && state !== 'lobby' && (
+          {team && state !== "lobby" && (
             <div className="text-sm text-foreground/50">
               Team: <span className="text-neon-green">{team.name}</span>
             </div>
@@ -226,7 +262,7 @@ export default function StationPage() {
 
         {/* Content */}
         <AnimatePresence mode="wait">
-          {state === 'lobby' && (
+          {state === "lobby" && (
             <motion.div
               key="lobby"
               initial={{ opacity: 0, y: 20 }}
@@ -242,8 +278,8 @@ export default function StationPage() {
                 />
                 <p className="text-foreground/60">
                   {team
-                    ? 'Ready to start your next challenge?'
-                    : 'Register your team to begin'}
+                    ? "Ready to start your next challenge?"
+                    : "Register your team to begin"}
                 </p>
               </div>
 
@@ -258,8 +294,13 @@ export default function StationPage() {
                     Multi-Team Station
                   </p>
                   <ul className="space-y-1 text-xs">
-                    <li>• This station can register <strong>multiple teams</strong></li>
-                    <li>• Each team gets a <strong>6-digit PIN code</strong></li>
+                    <li>
+                      • This station can register{" "}
+                      <strong>multiple teams</strong>
+                    </li>
+                    <li>
+                      • Each team gets a <strong>6-digit PIN code</strong>
+                    </li>
                     <li>• Use PIN to access your team from any station</li>
                   </ul>
                 </motion.div>
@@ -272,7 +313,7 @@ export default function StationPage() {
                       {team.name}
                     </h2>
                     <p className="text-foreground/50 text-sm">
-                      {team.members.map((m) => m.name).join(', ')}
+                      {team.members.map((m) => m.name).join(", ")}
                     </p>
                     <div className="mt-4 text-3xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]">
                       {team.total_score} pts
@@ -284,7 +325,7 @@ export default function StationPage() {
                       variant="cyan"
                       size="lg"
                       className="w-full"
-                      onClick={() => router.push('/station/select-type')}
+                      onClick={() => router.push("/station/select-type")}
                     >
                       <Play className="w-5 h-5" />
                       <span>Choose Game Type</span>
@@ -295,7 +336,7 @@ export default function StationPage() {
                         variant="green"
                         size="lg"
                         className="w-full"
-                        onClick={() => router.push('/station/random')}
+                        onClick={() => router.push("/station/random")}
                       >
                         <Palette className="w-5 h-5" />
                         <span>Random Challenge</span>
@@ -308,8 +349,8 @@ export default function StationPage() {
                       className="w-full"
                       onClick={() => {
                         setTeam(null);
-                        localStorage.removeItem('last_access_code');
-                        setState('lobby');
+                        clearTeamData();
+                        setState("lobby");
                       }}
                     >
                       <Users className="w-5 h-5" />
@@ -323,7 +364,7 @@ export default function StationPage() {
                     variant="cyan"
                     size="lg"
                     className="w-full"
-                    onClick={() => setState('registration')}
+                    onClick={() => setState("registration")}
                   >
                     <UserPlus className="w-5 h-5" />
                     <span>Register New Team</span>
@@ -333,7 +374,7 @@ export default function StationPage() {
                     variant="outline"
                     size="lg"
                     className="w-full"
-                    onClick={() => router.push('/team-access')}
+                    onClick={() => router.push("/team-access")}
                   >
                     <Lock className="w-5 h-5" />
                     <span>Access with PIN</span>
@@ -343,7 +384,7 @@ export default function StationPage() {
             </motion.div>
           )}
 
-          {state === 'registration' && (
+          {state === "registration" && (
             <motion.div
               key="registration"
               initial={{ opacity: 0, y: 20 }}
@@ -362,7 +403,7 @@ export default function StationPage() {
       <AccessCodeModal
         isOpen={showAccessCodeModal}
         accessCode={newAccessCode}
-        teamName={team?.name || ''}
+        teamName={team?.name || ""}
         onClose={() => {
           setShowAccessCodeModal(false);
         }}

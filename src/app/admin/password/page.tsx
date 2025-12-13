@@ -21,8 +21,16 @@ export default function ChangePasswordPage() {
   const [success, setSuccess] = useState(false);
 
   const passwordRequirements = [
-    { id: "length", label: "At least 8 characters", check: newPassword.length >= 8 },
-    { id: "match", label: "Passwords match", check: newPassword === confirmPassword && newPassword.length > 0 },
+    {
+      id: "length",
+      label: "At least 8 characters",
+      check: newPassword.length >= 8,
+    },
+    {
+      id: "match",
+      label: "Passwords match",
+      check: newPassword === confirmPassword && newPassword.length > 0,
+    },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -54,7 +62,7 @@ export default function ChangePasswordPage() {
       // Update password
       await AuthService.updatePassword(newPassword);
       setSuccess(true);
-      
+
       // Clear form
       setCurrentPassword("");
       setNewPassword("");
@@ -65,7 +73,9 @@ export default function ChangePasswordPage() {
         router.push("/admin");
       }, 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to change password");
+      setError(
+        err instanceof Error ? err.message : "Failed to change password"
+      );
     } finally {
       setLoading(false);
     }
@@ -144,7 +154,11 @@ export default function ChangePasswordPage() {
                   onClick={() => setShowCurrent(!showCurrent)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground/30 hover:text-foreground/60 transition-colors"
                 >
-                  {showCurrent ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showCurrent ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
             </div>
@@ -168,7 +182,11 @@ export default function ChangePasswordPage() {
                   onClick={() => setShowNew(!showNew)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground/30 hover:text-foreground/60 transition-colors"
                 >
-                  {showNew ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showNew ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
             </div>
@@ -192,7 +210,11 @@ export default function ChangePasswordPage() {
                   onClick={() => setShowConfirm(!showConfirm)}
                   className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground/30 hover:text-foreground/60 transition-colors"
                 >
-                  {showConfirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showConfirm ? (
+                    <EyeOff className="w-5 h-5" />
+                  ) : (
+                    <Eye className="w-5 h-5" />
+                  )}
                 </button>
               </div>
             </div>
@@ -211,7 +233,11 @@ export default function ChangePasswordPage() {
                     ) : (
                       <X className="w-4 h-4 text-foreground/30" />
                     )}
-                    <span className={req.check ? "text-neon-green" : "text-foreground/50"}>
+                    <span
+                      className={
+                        req.check ? "text-neon-green" : "text-foreground/50"
+                      }
+                    >
                       {req.label}
                     </span>
                   </div>
