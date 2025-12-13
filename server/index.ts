@@ -331,18 +331,21 @@ app.prepare().then(() => {
         const settings = await EventSettingsService.get();
         const requireApproval = settings?.require_device_approval ?? true;
 
-        // Guest can only register if approval is NOT required
-        if (device.status === "guest") {
-          if (requireApproval) {
+        // If approval is not required, allow guest, pending, and approved devices to proceed
+        if (!requireApproval) {
+          // Only blocked devices cannot proceed
+          if (device.status === "blocked") {
+            socket.emit("registration_failed", { reason: "Device blocked by admin" });
+            return;
+          }
+        } else {
+          // If approval is required, only approved devices can proceed
+          if (device.status !== "approved") {
             socket.emit("registration_failed", { 
-              reason: "Guest access blocked. Please wait for admin approval." 
+              reason: "Device must be approved before playing" 
             });
             return;
           }
-          // Guest can proceed if approval not required
-        } else if (device.status !== "approved") {
-          socket.emit("registration_failed", { reason: "Device not approved" });
-          return;
         }
 
         if (!state.globalSettings.allow_registration) {

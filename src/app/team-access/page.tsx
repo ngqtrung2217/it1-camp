@@ -132,41 +132,6 @@ export default function TeamAccessPage() {
           transition={{ delay: 0.2 }}
           className="space-y-4"
         >
-          {/* Quick Access with Saved Code */}
-          {savedCode && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.3 }}
-            >
-              <NeonCard className="p-4 bg-neon-green/5 border-neon-green/30">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-lg bg-neon-green/10">
-                      <Zap className="w-5 h-5 text-neon-green" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-neon-green">
-                        Quick Access
-                      </p>
-                      <p className="text-xs text-foreground/50">
-                        Last used: {savedCode}
-                      </p>
-                    </div>
-                  </div>
-                  <NeonButton
-                    variant="green"
-                    size="sm"
-                    onClick={handleQuickAccess}
-                    disabled={loading}
-                  >
-                    Use Saved
-                  </NeonButton>
-                </div>
-              </NeonCard>
-            </motion.div>
-          )}
-
           <NeonCard className="p-6 sm:p-8">
             {savedCode && (
               <motion.div

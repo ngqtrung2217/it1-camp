@@ -700,11 +700,11 @@ function getTimeAgo(dateString: string): string {
 }
 
 function formatActivityMessage(activity: ActivityLog): string {
-  const details = activity.details as Record<string, unknown> | null;
+  const metadata = activity.metadata;
 
   switch (activity.action) {
     case "timer_started":
-      return `Timer started (${details?.seconds}s)`;
+      return `Timer started (${metadata?.seconds}s)`;
     case "timer_completed":
       return "Timer completed";
     case "timer_reset":
@@ -714,18 +714,18 @@ function formatActivityMessage(activity: ActivityLog): string {
     case "game_resumed":
       return "Game resumed";
     case "task_selected":
-      return `Task selected: ${details?.task_title}`;
+      return `Task selected: ${metadata?.task_title}`;
     case "team_registered":
-      return `Team "${details?.team_name}" registered`;
+      return `Team "${metadata?.team_name}" registered`;
     case "device_connected":
-      return `Device connected: ${details?.device_name}`;
+      return `Device connected: ${metadata?.device_name}`;
     case "device_status_changed":
-      return `Device status changed to ${details?.status}`;
+      return `Device status changed to ${metadata?.status}`;
     case "session_started":
       return `Game session started`;
     case "session_completed":
-      return `Session completed with score ${details?.score}`;
+      return `Session completed with score ${metadata?.score}`;
     default:
-      return activity.action.replace(/_/g, " ");
+      return activity.description || activity.action.replace(/_/g, " ");
   }
 }

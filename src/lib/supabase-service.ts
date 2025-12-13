@@ -99,9 +99,8 @@ export interface Session {
 export interface ActivityLog {
   id: string;
   action: string;
-  details: Record<string, unknown> | null;
-  team_id: string | null;
-  device_id: string | null;
+  description: string;
+  metadata: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -797,14 +796,8 @@ export async function getLeaderboard(limit = 10): Promise<LeaderboardEntry[]> {
 
 export async function getRecentActivity(limit = 50): Promise<ActivityLog[]> {
   const { data, error } = await supabase
-    .from("activity_log")
-    .select(
-      `
-      *,
-      team:teams(name),
-      device:devices(name)
-    `
-    )
+    .from("activity_logs")
+    .select("*")
     .order("created_at", { ascending: false })
     .limit(limit);
 
@@ -822,18 +815,24 @@ export async function logActivity(
   deviceId?: string
 ): Promise<ActivityLog | null> {
   // Support both object details and string description
-  const details =
+  const description =
     typeof detailsOrDescription === "string"
-      ? { description: detailsOrDescription }
-      : detailsOrDescription;
+      ? detailsOrDescription
+      : JSON.stringify(detailsOrDescription);
+
+  const metadata: Record<string, unknown> = {};
+  if (typeof detailsOrDescription !== "string") {
+    Object.assign(metadata, detailsOrDescription);
+  }
+  if (teamId) metadata.team_id = teamId;
+  if (deviceId) metadata.device_id = deviceId;
 
   const { data, error } = await supabase
-    .from("activity_log")
+    .from("activity_logs")
     .insert({
       action,
-      details,
-      team_id: teamId,
-      device_id: deviceId,
+      description,
+      metadata: Object.keys(metadata).length > 0 ? metadata : null,
     })
     .select()
     .single();

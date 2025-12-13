@@ -91,12 +91,16 @@ export default function StationPage() {
         // Check if device exists
         let device = await DeviceService.getByFingerprint(fingerprint);
 
+        // Load settings to check approval requirement
+        const settings = await EventSettingsService.get();
+        const requireApproval = settings?.require_device_approval ?? true;
+
         if (!device) {
-          // Register new device
+          // Register new device - start as guest
           device = await DeviceService.create({
             fingerprint,
             name: null,
-            status: "pending",
+            status: "guest",
             current_team_id: null,
             last_seen: new Date().toISOString(),
             is_online: true,
@@ -105,7 +109,17 @@ export default function StationPage() {
             "device_connected",
             `New device connected: ${fingerprint.slice(0, 8)}...`
           );
-          setState("pending");
+          
+          // If approval not required, go to lobby immediately
+          if (!requireApproval) {
+            setDeviceName(
+              device.name || `Guest ${device.fingerprint.slice(0, 6)}`
+            );
+            setState("approved");
+            setTimeout(() => setState("lobby"), 1500);
+          } else {
+            setState("pending");
+          }
         } else {
           // Update last seen
           await DeviceService.update(device.id, {
@@ -120,9 +134,18 @@ export default function StationPage() {
               device.name || `Station ${device.fingerprint.slice(0, 6)}`
             );
             setState("approved");
-
-            // Go to lobby (don't auto-load team, let user choose)
             setTimeout(() => setState("lobby"), 1500);
+          } else if (device.status === "guest" || device.status === "pending") {
+            // Guest and pending can proceed if approval not required
+            if (!requireApproval) {
+              setDeviceName(
+                device.name || `Device ${device.fingerprint.slice(0, 6)}`
+              );
+              setState("approved");
+              setTimeout(() => setState("lobby"), 1500);
+            } else {
+              setState("pending");
+            }
           } else {
             setState("pending");
           }
