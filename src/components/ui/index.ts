@@ -7,6 +7,7 @@ export { Timer, BigTimer } from "./Timer";
 export { StatusBadge, getStatusVariant } from "./StatusBadge";
 export { ToggleSwitch } from "./ToggleSwitch";
 export { Input, TextArea, Select } from "./FormElements";
+export { BlindOverlay, useBlindMode } from "./BlindOverlay";
 export {
   LoadingSpinner,
   LoadingOverlay,

@@ -21,7 +21,7 @@ import {
   CheckCircle,
   Star,
 } from "lucide-react";
-import { NeonCard, NeonButton, GlitchText, StatusBadge } from "@/components/ui";
+import { NeonCard, NeonButton, GlitchText, StatusBadge, BlindOverlay, useBlindMode } from "@/components/ui";
 import { BigTimer } from "@/components/ui/Timer";
 import {
   getTasksByType,
@@ -64,6 +64,7 @@ export default function DrawChallengePage() {
   const router = useRouter();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const blindMode = useBlindMode();
 
   // State
   const [loading, setLoading] = useState(true);
@@ -697,16 +698,21 @@ export default function DrawChallengePage() {
 
               {/* Canvas */}
               <NeonCard className="p-0 overflow-hidden">
-                <div ref={containerRef} className="relative bg-[#0a0a0a]">
-                  <canvas
-                    ref={canvasRef}
-                    className="w-full max-h-[600px] object-contain cursor-crosshair"
-                    onMouseDown={handleMouseDown}
-                    onMouseMove={handleMouseMove}
-                    onMouseUp={handleMouseUp}
-                    onMouseLeave={handleMouseUp}
-                  />
-                </div>
+                <BlindOverlay
+                  isEnabled={blindMode.isEnabled}
+                  countdownSeconds={blindMode.countdownSeconds}
+                >
+                  <div ref={containerRef} className="relative bg-[#0a0a0a]">
+                    <canvas
+                      ref={canvasRef}
+                      className="w-full max-h-[600px] object-contain cursor-crosshair"
+                      onMouseDown={handleMouseDown}
+                      onMouseMove={handleMouseMove}
+                      onMouseUp={handleMouseUp}
+                      onMouseLeave={handleMouseUp}
+                    />
+                  </div>
+                </BlindOverlay>
               </NeonCard>
 
               {/* Submit Button */}

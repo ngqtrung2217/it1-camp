@@ -201,6 +201,8 @@ export interface EventSettings {
   openai_model: string;
   require_device_approval: boolean;
   allow_multiple_sessions: boolean;
+  single_player_blind: boolean;
+  blind_countdown_seconds: number;
   created_at: string;
   updated_at: string;
 }

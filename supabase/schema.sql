@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS event_settings (
   openai_model VARCHAR(100) DEFAULT 'gpt-4-vision-preview',
   require_device_approval BOOLEAN DEFAULT true,
   allow_multiple_sessions BOOLEAN DEFAULT false,
+  single_player_blind BOOLEAN DEFAULT false,
+  blind_countdown_seconds INTEGER DEFAULT 10,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

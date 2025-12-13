@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { TypingEngine } from "@/components/games";
-import { NeonButton } from "@/components/ui";
+import { NeonButton, BlindOverlay, useBlindMode } from "@/components/ui";
 import {
   TaskService,
   SessionService,
@@ -23,6 +23,7 @@ interface TypingTaskPageProps {
 
 export default function TypingTaskPage({ params }: TypingTaskPageProps) {
   const router = useRouter();
+  const blindMode = useBlindMode();
   const [task, setTask] = useState<Task | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -286,14 +287,19 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
         animate={{ opacity: 1, y: 0 }}
         className="flex-1 min-h-0"
       >
-        <TypingEngine
-          taskId={task.id}
-          textContent={textContent}
-          language={language}
-          timeLimit={task.time_limit || 300}
-          onSubmit={handleSubmit}
-          onTimeUp={handleTimeUp}
-        />
+        <BlindOverlay
+          isEnabled={blindMode.isEnabled}
+          countdownSeconds={blindMode.countdownSeconds}
+        >
+          <TypingEngine
+            taskId={task.id}
+            textContent={textContent}
+            language={language}
+            timeLimit={task.time_limit || 300}
+            onSubmit={handleSubmit}
+            onTimeUp={handleTimeUp}
+          />
+        </BlindOverlay>
       </motion.div>
     </div>
   );

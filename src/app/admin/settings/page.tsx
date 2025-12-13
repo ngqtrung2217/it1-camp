@@ -78,6 +78,9 @@ export default function SettingsPage() {
     // Security
     require_device_approval: true,
     allow_multiple_sessions: false,
+    // Blind Mode
+    single_player_blind: false,
+    blind_countdown_seconds: 10,
   });
 
   const loadSettings = useCallback(async () => {
@@ -112,6 +115,8 @@ export default function SettingsPage() {
           openai_model: eventData.openai_model || "gpt-4o-mini",
           require_device_approval: eventData.require_device_approval ?? true,
           allow_multiple_sessions: eventData.allow_multiple_sessions ?? false,
+          single_player_blind: eventData.single_player_blind ?? false,
+          blind_countdown_seconds: eventData.blind_countdown_seconds ?? 10,
         });
       }
     } catch (error) {
@@ -201,6 +206,8 @@ export default function SettingsPage() {
       openai_model: settings.openai_model || "gpt-4o-mini",
       require_device_approval: settings.require_device_approval ?? true,
       allow_multiple_sessions: settings.allow_multiple_sessions ?? false,
+      single_player_blind: settings.single_player_blind ?? false,
+      blind_countdown_seconds: settings.blind_countdown_seconds ?? 10,
     });
     toast.success("Settings reset to saved values");
   };
@@ -787,6 +794,50 @@ export default function SettingsPage() {
               }
             />
           </div>
+
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div>
+              <p className="font-medium flex items-center gap-2">
+                <EyeOff className="w-4 h-4 text-neon-orange" />
+                Single Player Blind Mode
+              </p>
+              <p className="text-sm text-foreground/50">
+                Hide the play area after countdown when only 1 player
+              </p>
+            </div>
+            <Toggle
+              checked={formData.single_player_blind}
+              onChange={(v) =>
+                setFormData({ ...formData, single_player_blind: v })
+              }
+            />
+          </div>
+
+          {formData.single_player_blind && (
+            <div className="p-4 rounded-lg bg-background-secondary">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-medium">Blind Countdown (seconds)</p>
+                  <p className="text-sm text-foreground/50">
+                    Time before screen is hidden
+                  </p>
+                </div>
+                <input
+                  type="number"
+                  min="3"
+                  max="60"
+                  value={formData.blind_countdown_seconds}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      blind_countdown_seconds: Math.max(3, Math.min(60, parseInt(e.target.value) || 10)),
+                    })
+                  }
+                  className="w-20 px-3 py-2 bg-background border border-border rounded-lg text-center focus:border-neon-cyan focus:outline-none"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div>

@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Grid3x3, Loader2 } from "lucide-react";
-import { NeonButton } from "@/components/ui";
+import { NeonButton, BlindOverlay, useBlindMode } from "@/components/ui";
 import { PatternEngine } from "@/components/games";
 import {
   TaskService,
@@ -21,6 +21,7 @@ export default function PatternTaskPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const blindMode = useBlindMode();
   const [task, setTask] = useState<Task | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -238,27 +239,32 @@ export default function PatternTaskPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <PatternEngine
-            taskId={task.id}
-            timeLimit={task.time_limit || 1800}
-            onSubmit={handleSubmit}
-            onTimeUp={async () => {
-              if (!session) return;
-              
-              toast.error("Time is up!");
-              
-              // Save session with 0 score
-              await SessionService.update(session.id, {
-                submission_data: JSON.stringify({ correctCount: 0, totalPatterns: 10, time: task.time_limit || 1800, completed: false }),
-                status: "completed",
-                end_time: new Date().toISOString(),
-                final_score: 0,
-              });
-              
-              setFinalScore(0);
-              router.push(`/scoring?sessionId=${session.id}`);
-            }}
-          />
+          <BlindOverlay
+            isEnabled={blindMode.isEnabled}
+            countdownSeconds={blindMode.countdownSeconds}
+          >
+            <PatternEngine
+              taskId={task.id}
+              timeLimit={task.time_limit || 1800}
+              onSubmit={handleSubmit}
+              onTimeUp={async () => {
+                if (!session) return;
+                
+                toast.error("Time is up!");
+                
+                // Save session with 0 score
+                await SessionService.update(session.id, {
+                  submission_data: JSON.stringify({ correctCount: 0, totalPatterns: 10, time: task.time_limit || 1800, completed: false }),
+                  status: "completed",
+                  end_time: new Date().toISOString(),
+                  final_score: 0,
+                });
+                
+                setFinalScore(0);
+                router.push(`/scoring?sessionId=${session.id}`);
+              }}
+            />
+          </BlindOverlay>
         </motion.div>
       </div>
     </main>

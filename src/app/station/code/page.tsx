@@ -15,7 +15,7 @@ import {
   RotateCcw,
   PartyPopper,
 } from "lucide-react";
-import { NeonCard, NeonButton, GlitchText, StatusBadge } from "@/components/ui";
+import { NeonCard, NeonButton, GlitchText, StatusBadge, BlindOverlay, useBlindMode } from "@/components/ui";
 import { BigTimer } from "@/components/ui/Timer";
 import {
   getTasksByType,
@@ -119,6 +119,7 @@ interface TestResult {
 
 export default function CodeChallengePage() {
   const router = useRouter();
+  const blindMode = useBlindMode();
 
   // State
   const [loading, setLoading] = useState(true);
@@ -566,7 +567,11 @@ export default function CodeChallengePage() {
                 </div>
 
                 {/* Editor */}
-                <div className="h-[400px] bg-background">
+                <BlindOverlay
+                  isEnabled={blindMode.isEnabled}
+                  countdownSeconds={blindMode.countdownSeconds}
+                  className="h-[400px] bg-background"
+                >
                   <SimpleCodeEditor
                     value={code}
                     onChange={setCode}
@@ -574,7 +579,7 @@ export default function CodeChallengePage() {
                       LANGUAGES.find((l) => l.id === language)?.extension
                     }
                   />
-                </div>
+                </BlindOverlay>
               </NeonCard>
 
               {/* Actions */}

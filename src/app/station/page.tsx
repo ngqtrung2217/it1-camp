@@ -16,6 +16,8 @@ import {
   Lock,
   UserPlus,
   Pin,
+  EyeOff,
+  Eye,
 } from "lucide-react";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { clearTeamData } from "@/lib/team-helper";
@@ -54,6 +56,23 @@ export default function StationPage() {
     React.useState<EventSettings | null>(null);
   const [showAccessCodeModal, setShowAccessCodeModal] = React.useState(false);
   const [newAccessCode, setNewAccessCode] = React.useState("");
+  const [blindModeEnabled, setBlindModeEnabled] = React.useState(false);
+
+  // Load blind mode preference from localStorage
+  React.useEffect(() => {
+    const savedBlindMode = localStorage.getItem("blind_mode_enabled");
+    if (savedBlindMode !== null) {
+      setBlindModeEnabled(savedBlindMode === "true");
+    }
+  }, []);
+
+  // Save blind mode preference to localStorage
+  const toggleBlindMode = () => {
+    const newValue = !blindModeEnabled;
+    setBlindModeEnabled(newValue);
+    localStorage.setItem("blind_mode_enabled", String(newValue));
+    toast.success(newValue ? "Blind Mode ON - Challenge yourself!" : "Blind Mode OFF");
+  };
 
   // Get device fingerprint and check status
   React.useEffect(() => {
@@ -340,6 +359,47 @@ export default function StationPage() {
                       {team.total_score} pts
                     </div>
                   </NeonCard>
+
+                  {/* Blind Mode Toggle */}
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                      blindModeEnabled 
+                        ? "bg-neon-red/10 border-neon-red/50" 
+                        : "bg-foreground/5 border-foreground/20 hover:border-foreground/40"
+                    }`}
+                    onClick={toggleBlindMode}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        {blindModeEnabled ? (
+                          <EyeOff className="w-5 h-5 text-neon-red" />
+                        ) : (
+                          <Eye className="w-5 h-5 text-foreground/50" />
+                        )}
+                        <div>
+                          <div className={`font-medium ${blindModeEnabled ? "text-neon-red" : "text-foreground/70"}`}>
+                            Blind Mode
+                          </div>
+                          <div className="text-xs text-foreground/50">
+                            {blindModeEnabled 
+                              ? "Screen will be hidden after 10s" 
+                              : "Challenge yourself - play without seeing!"}
+                          </div>
+                        </div>
+                      </div>
+                      <div className={`w-12 h-6 rounded-full p-1 transition-all ${
+                        blindModeEnabled ? "bg-neon-red" : "bg-foreground/20"
+                      }`}>
+                        <motion.div 
+                          className="w-4 h-4 rounded-full bg-white"
+                          animate={{ x: blindModeEnabled ? 24 : 0 }}
+                          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                        />
+                      </div>
+                    </div>
+                  </motion.div>
 
                   <div className="grid grid-cols-1 gap-3">
                     <NeonButton
