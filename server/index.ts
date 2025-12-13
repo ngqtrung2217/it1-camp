@@ -248,19 +248,16 @@ app.prepare().then(() => {
             teamId: device.teamId,
           });
         } else {
-          // Create new device
+          // Create new device - always start as guest
           const deviceId = `dev_${Date.now()}_${Math.random()
             .toString(36)
             .substr(2, 9)}`;
-          
-          // Auto-approve if not required
-          const initialStatus: DeviceStatus = requireApproval ? "pending" : "approved";
           
           device = {
             id: deviceId,
             fingerprint,
             name: `Device ${state.devices.size + 1}`,
-            status: initialStatus,
+            status: "guest",
             socketId: socket.id,
             lastHeartbeat: Date.now(),
             ip,
@@ -271,15 +268,15 @@ app.prepare().then(() => {
 
           socket.emit("device_registered", {
             deviceId,
-            status: initialStatus,
+            status: "guest",
           });
 
           // Notify admins
           adminNamespace.emit("device_connected", device);
 
-          // Log approval status
+          console.log(`[STATION] New device connected as guest: ${deviceId}`);
           if (!requireApproval) {
-            console.log(`[STATION] Device auto-approved (approval not required): ${deviceId}`);
+            console.log(`[STATION] Guest can register (approval not required)`);
           }
         }
 
@@ -295,11 +292,29 @@ app.prepare().then(() => {
     // Handle team registration
     socket.on(
       "register_team",
-      (data: { teamName: string; members: string[]; notes?: string }) => {
+      async (data: { teamName: string; members: string[]; notes?: string }) => {
         const deviceId = (socket as any).deviceId;
         const device = state.devices.get(deviceId);
 
-        if (!device || device.status !== "approved") {
+        if (!device) {
+          socket.emit("registration_failed", { reason: "Device not found" });
+          return;
+        }
+
+        // Check event settings for device approval requirement
+        const settings = await EventSettingsService.get();
+        const requireApproval = settings?.require_device_approval ?? true;
+
+        // Guest can only register if approval is NOT required
+        if (device.status === "guest") {
+          if (requireApproval) {
+            socket.emit("registration_failed", { 
+              reason: "Guest access blocked. Please wait for admin approval." 
+            });
+            return;
+          }
+          // Guest can proceed if approval not required
+        } else if (device.status !== "approved") {
           socket.emit("registration_failed", { reason: "Device not approved" });
           return;
         }

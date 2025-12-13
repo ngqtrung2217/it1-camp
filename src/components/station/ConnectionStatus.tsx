@@ -11,6 +11,7 @@ import {
   Clock,
   AlertTriangle,
   RefreshCw,
+  User,
 } from "lucide-react";
 import {
   NeonCard,
@@ -23,6 +24,7 @@ import {
 type ConnectionStatus =
   | "connecting"
   | "connected"
+  | "guest"
   | "pending"
   | "approved"
   | "blocked"
@@ -56,6 +58,12 @@ const statusConfig: Record<
     title: "CONNECTED",
     description: "Connection established. Waiting for handshake...",
     color: "text-neon-cyan",
+  },
+  guest: {
+    icon: <User className="w-16 h-16" />,
+    title: "GUEST ACCESS",
+    description: "Connected as guest. Limited access mode.",
+    color: "text-neon-purple",
   },
   pending: {
     icon: <Clock className="w-16 h-16 animate-pulse" />,
@@ -178,7 +186,12 @@ export function ConnectionStatus({
             {status !== "connecting" && (
               <div className="text-neon-cyan mb-1">{">"} Socket connected</div>
             )}
-            {(status === "pending" || status === "approved") && (
+            {status === "guest" && (
+              <div className="text-purple-400 mb-1">
+                {">"} Guest mode activated
+              </div>
+            )}
+            {status === "pending" && (
               <div className="text-neon-orange mb-1">
                 {">"} Device registered, awaiting approval
               </div>

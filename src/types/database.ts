@@ -1,6 +1,6 @@
 // Database Types for Supabase
 
-export type DeviceStatus = "pending" | "approved" | "blocked";
+export type DeviceStatus = "guest" | "pending" | "approved" | "blocked";
 export type SessionStatus =
   | "playing"
   | "submitted"

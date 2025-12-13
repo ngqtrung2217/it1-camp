@@ -53,6 +53,7 @@ export function DeviceCard({
     DeviceStatus,
     { label: string; variant: "success" | "pending" | "error" }
   > = {
+    guest: { label: "Guest", variant: "pending" },
     approved: { label: "Active", variant: "success" },
     pending: { label: "Pending", variant: "pending" },
     blocked: { label: "Blocked", variant: "error" },
@@ -78,6 +79,7 @@ export function DeviceCard({
       className={cn(
         "relative p-4 rounded-lg border bg-background-card/50 backdrop-blur",
         device.status === "approved" && "border-neon-green/30",
+        device.status === "guest" && "border-purple-400/30",
         device.status === "pending" && "border-neon-orange/30 animate-pulse",
         device.status === "blocked" && "border-neon-red/30 opacity-60"
       )}
@@ -89,6 +91,7 @@ export function DeviceCard({
             className={cn(
               "p-2 rounded-lg",
               device.status === "approved" && "bg-neon-green/10",
+              device.status === "guest" && "bg-purple-400/10",
               device.status === "pending" && "bg-neon-orange/10",
               device.status === "blocked" && "bg-neon-red/10"
             )}
@@ -97,6 +100,7 @@ export function DeviceCard({
               className={cn(
                 "w-5 h-5",
                 device.status === "approved" && "text-neon-green",
+                device.status === "guest" && "text-purple-400",
                 device.status === "pending" && "text-neon-orange",
                 device.status === "blocked" && "text-neon-red"
               )}
@@ -217,6 +221,30 @@ export function DeviceCard({
         </div>
       )}
 
+      {/* Actions for Guest */}
+      {device.status === "guest" && !isEditing && (
+        <div className="flex gap-2 mt-3">
+          <NeonButton
+            variant="green"
+            size="sm"
+            className="flex-1"
+            icon={<Check className="w-3 h-3" />}
+            onClick={() => setIsEditing(true)}
+          >
+            Approve as Member
+          </NeonButton>
+          <NeonButton
+            variant="red"
+            size="sm"
+            className="flex-1"
+            icon={<X className="w-3 h-3" />}
+            onClick={() => onBlock(device)}
+          >
+            Block
+          </NeonButton>
+        </div>
+      )}
+
       {/* Actions for Pending */}
       {device.status === "pending" && !isEditing && (
         <div className="flex gap-2 mt-3">
@@ -260,6 +288,7 @@ export function DeviceManager({
   onRefresh,
   className,
 }: DeviceManagerProps) {
+  const guestDevices = devices.filter((d) => d.status === "guest");
   const pendingDevices = devices.filter((d) => d.status === "pending");
   const approvedDevices = devices.filter((d) => d.status === "approved");
   const blockedDevices = devices.filter((d) => d.status === "blocked");
@@ -313,7 +342,36 @@ export function DeviceManager({
           </div>
           <div className="text-xs text-foreground/50">Blocked</div>
         </div>
+        <div className="p-3 rounded-lg bg-purple-400/5 border border-purple-400/20 text-center">
+          <div className="text-2xl font-bold text-purple-400 font-[family-name:var(--font-orbitron)]">
+            {guestDevices.length}
+          </div>
+          <div className="text-xs text-foreground/50">Guests</div>
+        </div>
       </div>
+
+      {/* Guest Devices */}
+      {guestDevices.length > 0 && (
+        <div className="mb-6">
+          <h3 className="text-sm font-medium text-purple-400 mb-3 flex items-center gap-2">
+            <Wifi className="w-4 h-4" />
+            Guest Devices ({guestDevices.length})
+          </h3>
+          <div className="grid gap-3">
+            <AnimatePresence>
+              {guestDevices.map((device) => (
+                <DeviceCard
+                  key={device.id}
+                  device={device}
+                  onApprove={onApprove}
+                  onBlock={onBlock}
+                  onRename={onRename}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+        </div>
+      )}
 
       {/* Pending Requests */}
       {pendingDevices.length > 0 && (

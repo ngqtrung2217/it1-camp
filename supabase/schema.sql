@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS devices (
   fingerprint VARCHAR(255) UNIQUE NOT NULL,
   name VARCHAR(255),
   device_type VARCHAR(50),
-  status VARCHAR(20) DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'blocked')),
+  status VARCHAR(20) DEFAULT 'guest' CHECK (status IN ('guest', 'pending', 'approved', 'blocked')),
   current_team_id UUID REFERENCES teams(id) ON DELETE SET NULL,
   station VARCHAR(100),
   last_seen TIMESTAMP WITH TIME ZONE,
