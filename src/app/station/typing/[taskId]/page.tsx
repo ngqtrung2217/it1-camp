@@ -33,6 +33,11 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
   } | null>(null);
   const [, setFinalScore] = useState(0);
 
+  // Debug blindMode
+  useEffect(() => {
+    console.log("[TypingTaskPage] blindMode changed:", blindMode);
+  }, [blindMode]);
+
   // Unwrap params
   useEffect(() => {
     params.then(setUnwrappedParams);

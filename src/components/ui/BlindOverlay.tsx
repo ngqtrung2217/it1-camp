@@ -26,18 +26,29 @@ export function BlindOverlay({
 
   // Start countdown when enabled
   useEffect(() => {
-    if (!isEnabled || hasStarted) return;
+    if (!isEnabled || hasStarted) {
+      console.log("[BlindOverlay] NOT starting - isEnabled:", isEnabled, "hasStarted:", hasStarted);
+      return;
+    }
+    console.log("[BlindOverlay] ✓ Starting countdown - isEnabled:", isEnabled, "countdownSeconds:", countdownSeconds);
     setHasStarted(true);
     setCountdown(countdownSeconds);
   }, [isEnabled, countdownSeconds, hasStarted]);
 
-  // Countdown timer
+  // Countdown timer - FIX: Remove countdown from dependencies!
   useEffect(() => {
-    if (!hasStarted || isBlinded || countdown <= 0) return;
+    if (!hasStarted || isBlinded) {
+      console.log("[BlindOverlay] Timer NOT running - hasStarted:", hasStarted, "isBlinded:", isBlinded);
+      return;
+    }
+
+    console.log("[BlindOverlay] ✓ Timer starting from:", countdown);
 
     const timer = setInterval(() => {
       setCountdown((prev) => {
+        console.log("[BlindOverlay] Tick:", prev);
         if (prev <= 1) {
+          console.log("[BlindOverlay] 🔴 BLINDING NOW!");
           setIsBlinded(true);
           onBlindStart?.();
           return 0;
@@ -46,12 +57,21 @@ export function BlindOverlay({
       });
     }, 1000);
 
-    return () => clearInterval(timer);
-  }, [hasStarted, isBlinded, countdown, onBlindStart]);
+    return () => {
+      console.log("[BlindOverlay] Clearing timer");
+      clearInterval(timer);
+    };
+  }, [hasStarted, isBlinded, onBlindStart]);
+
+  // Log current state
+  useEffect(() => {
+    console.log("[BlindOverlay] State:", { isEnabled, hasStarted, isBlinded, countdown });
+  }, [isEnabled, hasStarted, isBlinded, countdown]);
 
   // Reset when disabled
   useEffect(() => {
     if (!isEnabled) {
+      console.log("[BlindOverlay] Resetting - isEnabled is false");
       setIsBlinded(false);
       setHasStarted(false);
       setCountdown(countdownSeconds);
@@ -60,6 +80,14 @@ export function BlindOverlay({
 
   return (
     <div className={`relative ${className}`}>
+      {/* Debug Badge */}
+      <div className="fixed top-2 right-2 z-[9999] bg-black/80 text-white px-3 py-1 rounded text-xs font-mono border border-white/20">
+        <div>Blind: {isEnabled ? "ON" : "OFF"}</div>
+        <div>Started: {hasStarted ? "YES" : "NO"}</div>
+        <div>Blinded: {isBlinded ? "YES" : "NO"}</div>
+        <div>Countdown: {countdown}s</div>
+      </div>
+
       {children}
 
       {/* Countdown Warning */}
@@ -173,47 +201,58 @@ export function useBlindMode() {
 
   useEffect(() => {
     async function loadSettings() {
+      console.log("[BlindMode] Loading settings...");
       try {
         // First check localStorage for team's choice (only on client)
         let localBlindMode: string | null = null;
         if (typeof window !== "undefined") {
           localBlindMode = localStorage.getItem("blind_mode_enabled");
+          console.log("[BlindMode] localStorage value:", localBlindMode);
         }
         
         // Load admin settings for countdown seconds
         const { EventSettingsService } = await import("@/lib/supabase-service");
         const eventSettings = await EventSettingsService.get();
+        console.log("[BlindMode] Admin settings:", {
+          single_player_blind: (eventSettings as any)?.single_player_blind,
+          blind_countdown_seconds: (eventSettings as any)?.blind_countdown_seconds,
+        });
         
         const countdownSeconds = (eventSettings as any)?.blind_countdown_seconds ?? 10;
         
         // If localStorage has a value, use it (team choice takes priority)
         if (localBlindMode !== null) {
-          console.log("[BlindMode] Using localStorage value:", localBlindMode);
+          const isEnabled = localBlindMode === "true";
+          console.log("[BlindMode] Using localStorage - isEnabled:", isEnabled);
           setSettings({
-            isEnabled: localBlindMode === "true",
+            isEnabled,
             countdownSeconds,
             isLoading: false,
           });
         } else {
           // Fallback to admin setting
-          console.log("[BlindMode] Using admin setting:", (eventSettings as any)?.single_player_blind);
+          const isEnabled = (eventSettings as any)?.single_player_blind ?? false;
+          console.log("[BlindMode] Using admin setting - isEnabled:", isEnabled);
           setSettings({
-            isEnabled: (eventSettings as any)?.single_player_blind ?? false,
+            isEnabled,
             countdownSeconds,
             isLoading: false,
           });
         }
       } catch (error) {
-        console.error("Failed to load blind mode settings:", error);
+        console.error("[BlindMode] Failed to load settings:", error);
         // Fallback to localStorage only
         if (typeof window !== "undefined") {
           const localBlindMode = localStorage.getItem("blind_mode_enabled");
+          const isEnabled = localBlindMode === "true";
+          console.log("[BlindMode] Error fallback - using localStorage:", isEnabled);
           setSettings({
-            isEnabled: localBlindMode === "true",
+            isEnabled,
             countdownSeconds: 10,
             isLoading: false,
           });
         } else {
+          console.log("[BlindMode] Error fallback - disabled");
           setSettings(prev => ({ ...prev, isLoading: false }));
         }
       }

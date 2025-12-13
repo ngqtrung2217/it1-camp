@@ -15,6 +15,11 @@ ADD COLUMN IF NOT EXISTS typing_max_score INTEGER DEFAULT 100,
 ADD COLUMN IF NOT EXISTS sudoku_max_score INTEGER DEFAULT 100,
 ADD COLUMN IF NOT EXISTS hanoi_max_score INTEGER DEFAULT 100;
 
+-- Add blind mode columns
+ALTER TABLE event_settings
+ADD COLUMN IF NOT EXISTS single_player_blind BOOLEAN DEFAULT false,
+ADD COLUMN IF NOT EXISTS blind_countdown_seconds INTEGER DEFAULT 10;
+
 -- Update existing records to have default values
 UPDATE event_settings
 SET 
@@ -25,7 +30,9 @@ SET
   pattern_max_score = 100,
   typing_max_score = 100,
   sudoku_max_score = 100,
-  hanoi_max_score = 100
+  hanoi_max_score = 100,
+  single_player_blind = false,
+  blind_countdown_seconds = 10
 WHERE pattern_enabled IS NULL;
 
 -- Verify the changes
