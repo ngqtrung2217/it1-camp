@@ -60,17 +60,17 @@ export default function StationPage() {
 
   // Load blind mode preference from localStorage
   React.useEffect(() => {
-    const savedBlindMode = localStorage.getItem("blind_mode_enabled");
-    if (savedBlindMode !== null) {
-      setBlindModeEnabled(savedBlindMode === "true");
-    }
+    const disableBlindMode = localStorage.getItem("blind_mode_disabled");
+    // Default is ENABLED unless explicitly disabled
+    setBlindModeEnabled(disableBlindMode !== "true");
   }, []);
 
   // Save blind mode preference to localStorage
   const toggleBlindMode = () => {
     const newValue = !blindModeEnabled;
     setBlindModeEnabled(newValue);
-    localStorage.setItem("blind_mode_enabled", String(newValue));
+    // Store whether it's DISABLED (inverse logic)
+    localStorage.setItem("blind_mode_disabled", String(!newValue));
     toast.success(newValue ? "Blind Mode ON - Challenge yourself!" : "Blind Mode OFF");
   };
 

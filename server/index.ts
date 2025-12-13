@@ -1,3 +1,6 @@
+// Load preload to initialize environment variables BEFORE any other imports
+import "./preload";
+
 import { createServer } from "http";
 import { parse } from "url";
 import next from "next";

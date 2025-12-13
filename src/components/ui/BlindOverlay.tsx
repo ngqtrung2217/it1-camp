@@ -90,14 +90,14 @@ export function BlindOverlay({
 
       {children}
 
-      {/* Countdown Warning */}
+      {/* Countdown Warning - FIXED positioning to appear above everything */}
       <AnimatePresence>
         {isEnabled && hasStarted && !isBlinded && countdown > 0 && (
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="absolute top-4 left-1/2 -translate-x-1/2 z-50"
+            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[500]"
           >
             <div className="flex items-center gap-3 px-6 py-3 bg-neon-orange/20 border border-neon-orange rounded-lg backdrop-blur-sm">
               <AlertTriangle className="w-5 h-5 text-neon-orange animate-pulse" />
@@ -115,7 +115,7 @@ export function BlindOverlay({
         )}
       </AnimatePresence>
 
-      {/* Blind Overlay */}
+      {/* Blind Overlay - FIXED positioning to cover entire screen */}
       <AnimatePresence>
         {isEnabled && isBlinded && (
           <motion.div
@@ -123,7 +123,7 @@ export function BlindOverlay({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
-            className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-background/95 backdrop-blur-md border-2 border-neon-red/50 rounded-lg"
+            className="fixed inset-0 z-[400] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md"
           >
             <motion.div
               animate={{
@@ -194,7 +194,7 @@ export function useBlindMode() {
     countdownSeconds: number;
     isLoading: boolean;
   }>({
-    isEnabled: false,
+    isEnabled: true,
     countdownSeconds: 10,
     isLoading: true,
   });
@@ -203,11 +203,11 @@ export function useBlindMode() {
     async function loadSettings() {
       console.log("[BlindMode] Loading settings...");
       try {
-        // First check localStorage for team's choice (only on client)
-        let localBlindMode: string | null = null;
+        // First check localStorage for team's choice to DISABLE (only on client)
+        let disableBlindMode: string | null = null;
         if (typeof window !== "undefined") {
-          localBlindMode = localStorage.getItem("blind_mode_enabled");
-          console.log("[BlindMode] localStorage value:", localBlindMode);
+          disableBlindMode = localStorage.getItem("blind_mode_disabled");
+          console.log("[BlindMode] localStorage blind_mode_disabled:", disableBlindMode);
         }
         
         // Load admin settings for countdown seconds
@@ -220,39 +220,45 @@ export function useBlindMode() {
         
         const countdownSeconds = (eventSettings as any)?.blind_countdown_seconds ?? 10;
         
-        // If localStorage has a value, use it (team choice takes priority)
-        if (localBlindMode !== null) {
-          const isEnabled = localBlindMode === "true";
-          console.log("[BlindMode] Using localStorage - isEnabled:", isEnabled);
+        // Priority: localStorage to disable > admin setting to disable > DEFAULT ENABLED
+        if (disableBlindMode === "true") {
+          console.log("[BlindMode] Using localStorage - DISABLED");
           setSettings({
-            isEnabled,
+            isEnabled: false,
+            countdownSeconds,
+            isLoading: false,
+          });
+        } else if ((eventSettings as any)?.single_player_blind === false) {
+          // Admin explicitly disabled it
+          console.log("[BlindMode] Using admin setting - DISABLED");
+          setSettings({
+            isEnabled: false,
             countdownSeconds,
             isLoading: false,
           });
         } else {
-          // Fallback to admin setting
-          const isEnabled = (eventSettings as any)?.single_player_blind ?? false;
-          console.log("[BlindMode] Using admin setting - isEnabled:", isEnabled);
+          // Default: ENABLED
+          console.log("[BlindMode] Using default - ENABLED");
           setSettings({
-            isEnabled,
+            isEnabled: true,
             countdownSeconds,
             isLoading: false,
           });
         }
       } catch (error) {
         console.error("[BlindMode] Failed to load settings:", error);
-        // Fallback to localStorage only
+        // Fallback: check localStorage to disable, otherwise ENABLED
         if (typeof window !== "undefined") {
-          const localBlindMode = localStorage.getItem("blind_mode_enabled");
-          const isEnabled = localBlindMode === "true";
-          console.log("[BlindMode] Error fallback - using localStorage:", isEnabled);
+          const disableBlindMode = localStorage.getItem("blind_mode_disabled");
+          const isEnabled = disableBlindMode !== "true";
+          console.log("[BlindMode] Error fallback - isEnabled:", isEnabled);
           setSettings({
             isEnabled,
             countdownSeconds: 10,
             isLoading: false,
           });
         } else {
-          console.log("[BlindMode] Error fallback - disabled");
+          console.log("[BlindMode] Error fallback - enabled (default)");
           setSettings(prev => ({ ...prev, isLoading: false }));
         }
       }
