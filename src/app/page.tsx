@@ -19,7 +19,6 @@ import {
   GlitchText,
   TypewriterText,
 } from "@/components/ui";
-import { PodiumCard, RankCard } from "@/components/leaderboard";
 import { TeamService } from "@/lib/supabase-service";
 import type { Team } from "@/types/database";
 
@@ -222,73 +221,86 @@ export default function HomePage() {
             transition={{ duration: 0.8, delay: 1 }}
             className="pt-8 border-t border-neon-cyan/20"
           >
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <Trophy className="w-6 h-6 text-neon-cyan" />
-                <h2 className="text-2xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]">
+                <Trophy className="w-5 h-5 text-neon-cyan" />
+                <h2 className="text-xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]">
                   LIVE RANKINGS
                 </h2>
               </div>
               <Link
                 href="/leaderboard"
-                className="flex items-center gap-1 text-neon-cyan/60 hover:text-neon-cyan transition-colors"
+                className="flex items-center gap-1 text-neon-cyan/60 hover:text-neon-cyan transition-colors text-sm"
               >
-                <span className="text-sm">View Full</span>
+                <span>View All</span>
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
 
-            {/* Top 3 Podium (Compact) */}
-            {leaderboard.slice(0, 3).length === 3 && (
-              <div className="flex justify-center items-end gap-3 mb-6">
-                <div className="flex-1 max-w-[120px]">
-                  {leaderboard[1] && (
-                    <PodiumCard
-                      rank={2}
-                      name={leaderboard[1].name}
-                      score={leaderboard[1].total_score || 0}
-                      delay={0.4}
-                    />
-                  )}
-                </div>
-                <div className="flex-1 max-w-[120px]">
-                  {leaderboard[0] && (
-                    <PodiumCard
-                      rank={1}
-                      name={leaderboard[0].name}
-                      score={leaderboard[0].total_score || 0}
-                      delay={0.2}
-                    />
-                  )}
-                </div>
-                <div className="flex-1 max-w-[120px]">
-                  {leaderboard[2] && (
-                    <PodiumCard
-                      rank={3}
-                      name={leaderboard[2].name}
-                      score={leaderboard[2].total_score || 0}
-                      delay={0.6}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
+            {/* Compact Leaderboard List */}
+            <div className="space-y-2">
+              {leaderboard.map((team, index) => (
+                <motion.div
+                  key={team.id}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 1.2 + index * 0.1 }}
+                  className={`flex items-center gap-4 p-3 rounded-lg border transition-colors ${
+                    team.rank === 1
+                      ? "bg-yellow-500/10 border-yellow-500/30"
+                      : team.rank === 2
+                      ? "bg-gray-400/10 border-gray-400/30"
+                      : team.rank === 3
+                      ? "bg-amber-600/10 border-amber-600/30"
+                      : "bg-background-secondary/50 border-border/50"
+                  }`}
+                >
+                  {/* Rank */}
+                  <div className="w-8 h-8 flex items-center justify-center">
+                    {team.rank === 1 ? (
+                      <span className="text-xl">🥇</span>
+                    ) : team.rank === 2 ? (
+                      <span className="text-xl">🥈</span>
+                    ) : team.rank === 3 ? (
+                      <span className="text-xl">🥉</span>
+                    ) : (
+                      <span className="text-lg font-bold text-foreground/50">#{team.rank}</span>
+                    )}
+                  </div>
 
-            {/* Rank 4-5 */}
-            {leaderboard.slice(3).length > 0 && (
-              <div className="space-y-2">
-                {leaderboard.slice(3).map((team, index) => (
-                  <RankCard
-                    key={team.id}
-                    rank={team.rank}
-                    name={team.name}
-                    score={team.total_score || 0}
-                    memberCount={team.members?.length || 0}
-                    index={index}
-                  />
-                ))}
-              </div>
-            )}
+                  {/* Team Name */}
+                  <div className="flex-1 min-w-0">
+                    <p className={`font-medium truncate ${
+                      team.rank === 1
+                        ? "text-yellow-400"
+                        : team.rank === 2
+                        ? "text-gray-300"
+                        : team.rank === 3
+                        ? "text-amber-500"
+                        : "text-foreground/80"
+                    }`}>
+                      {team.name}
+                    </p>
+                  </div>
+
+                  {/* Score */}
+                  <div className="text-right">
+                    <p className={`text-lg font-bold ${
+                      team.rank === 1
+                        ? "text-yellow-400"
+                        : team.rank === 2
+                        ? "text-gray-300"
+                        : team.rank === 3
+                        ? "text-amber-500"
+                        : "text-neon-cyan"
+                    }`}>
+                      {team.total_score || 0}
+                    </p>
+                    <p className="text-xs text-foreground/40">pts</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
           </motion.div>
         )}
       </div>

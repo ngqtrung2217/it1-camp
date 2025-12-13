@@ -5,9 +5,7 @@ import { motion } from "framer-motion";
 import {
   Settings,
   Save,
-  Clock,
   Gamepad2,
-  Image,
   Code,
   Box,
   Shield,
@@ -15,14 +13,37 @@ import {
   Loader2,
   CheckCircle,
   AlertTriangle,
+  Grid3x3,
+  Keyboard,
+  Database,
+  Globe,
+  Eye,
+  EyeOff,
+  Lock,
+  Unlock,
+  Palette,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { GlitchText, NeonButton, NeonCard } from "@/components/ui";
-import { EventSettingsService, logActivity } from "@/lib/supabase-service";
+import {
+  EventSettingsService,
+  logActivity,
+} from "@/lib/supabase-service";
 import type { EventSettings } from "@/types/database";
 
 export default function SettingsPage() {
   const [settings, setSettings] = useState<EventSettings | null>(null);
+  const [globalSettings, setGlobalSettings] = useState({
+    allow_registration: true,
+    random_game_mode: false,
+    hidden_timer: false,
+    strict_penalties: false,
+    lock_all_stations: false,
+    stream_monitoring: true,
+    anti_tab: true,
+    auto_print: false,
+    public_leaderboard: true,
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
@@ -30,7 +51,7 @@ export default function SettingsPage() {
     event_name: "IT1-CAMP 2025",
     event_description: "",
     admin_password: "it1camp2025",
-    // Timer
+    // Timer (Legacy - kept for backward compatibility)
     game_duration_minutes: 30,
     warning_time_minutes: 5,
     auto_submit_on_timeout: true,
@@ -39,13 +60,21 @@ export default function SettingsPage() {
     code_enabled: true,
     draw_enabled: true,
     rubik_enabled: true,
+    pattern_enabled: true,
+    typing_enabled: true,
+    sudoku_enabled: true,
+    hanoi_enabled: true,
     // Scoring
     code_max_score: 100,
     draw_max_score: 100,
     rubik_max_score: 100,
+    pattern_max_score: 100,
+    typing_max_score: 100,
+    sudoku_max_score: 100,
+    hanoi_max_score: 100,
     // AI Settings
     ai_grading_enabled: true,
-    openai_model: "gpt-4-vision-preview",
+    openai_model: "gpt-4o-mini",
     // Security
     require_device_approval: true,
     allow_multiple_sessions: false,
@@ -53,27 +82,36 @@ export default function SettingsPage() {
 
   const loadSettings = useCallback(async () => {
     try {
-      const data = await EventSettingsService.get();
-      if (data) {
-        setSettings(data);
+      const eventData = await EventSettingsService.get();
+
+      if (eventData) {
+        setSettings(eventData);
         setFormData({
-          event_name: data.event_name || "IT1-CAMP 2025",
-          event_description: data.event_description || "",
-          admin_password: data.admin_password || "it1camp2025",
-          game_duration_minutes: data.game_duration_minutes || 30,
-          warning_time_minutes: data.warning_time_minutes || 5,
-          auto_submit_on_timeout: data.auto_submit_on_timeout ?? true,
-          random_task_mode: data.random_task_mode ?? false,
-          code_enabled: data.code_enabled ?? true,
-          draw_enabled: data.draw_enabled ?? true,
-          rubik_enabled: data.rubik_enabled ?? true,
-          code_max_score: data.code_max_score || 100,
-          draw_max_score: data.draw_max_score || 100,
-          rubik_max_score: data.rubik_max_score || 100,
-          ai_grading_enabled: data.ai_grading_enabled ?? true,
-          openai_model: data.openai_model || "gpt-4-vision-preview",
-          require_device_approval: data.require_device_approval ?? true,
-          allow_multiple_sessions: data.allow_multiple_sessions ?? false,
+          event_name: eventData.event_name || "IT1-CAMP 2025",
+          event_description: eventData.event_description || "",
+          admin_password: eventData.admin_password || "it1camp2025",
+          game_duration_minutes: eventData.game_duration_minutes || 30,
+          warning_time_minutes: eventData.warning_time_minutes || 5,
+          auto_submit_on_timeout: eventData.auto_submit_on_timeout ?? true,
+          random_task_mode: eventData.random_task_mode ?? false,
+          code_enabled: eventData.code_enabled ?? true,
+          draw_enabled: eventData.draw_enabled ?? true,
+          rubik_enabled: eventData.rubik_enabled ?? true,
+          pattern_enabled: (eventData as any).pattern_enabled ?? true,
+          typing_enabled: (eventData as any).typing_enabled ?? true,
+          sudoku_enabled: (eventData as any).sudoku_enabled ?? true,
+          hanoi_enabled: (eventData as any).hanoi_enabled ?? true,
+          code_max_score: eventData.code_max_score || 100,
+          draw_max_score: eventData.draw_max_score || 100,
+          rubik_max_score: eventData.rubik_max_score || 100,
+          pattern_max_score: (eventData as any).pattern_max_score || 100,
+          typing_max_score: (eventData as any).typing_max_score || 100,
+          sudoku_max_score: (eventData as any).sudoku_max_score || 100,
+          hanoi_max_score: (eventData as any).hanoi_max_score || 100,
+          ai_grading_enabled: eventData.ai_grading_enabled ?? true,
+          openai_model: eventData.openai_model || "gpt-4o-mini",
+          require_device_approval: eventData.require_device_approval ?? true,
+          allow_multiple_sessions: eventData.allow_multiple_sessions ?? false,
         });
       }
     } catch (error) {
@@ -103,6 +141,38 @@ export default function SettingsPage() {
     }
   };
 
+  const handleGlobalSettingToggle = async (key: string, value: boolean) => {
+    // Local state only - stored in localStorage for UI purposes
+    setGlobalSettings((prev) => ({ ...prev, [key]: value }));
+    localStorage.setItem(`setting_${key}`, String(value));
+    toast.success(`${key.replace(/_/g, " ")} ${value ? "enabled" : "disabled"}`);
+  };
+
+  // Load global settings from localStorage on mount
+  useEffect(() => {
+    const keys = [
+      "allow_registration",
+      "random_game_mode",
+      "hidden_timer",
+      "strict_penalties",
+      "lock_all_stations",
+      "stream_monitoring",
+      "anti_tab",
+      "auto_print",
+      "public_leaderboard",
+    ];
+    const savedSettings: Record<string, boolean> = {};
+    keys.forEach((key) => {
+      const saved = localStorage.getItem(`setting_${key}`);
+      if (saved !== null) {
+        savedSettings[key] = saved === "true";
+      }
+    });
+    if (Object.keys(savedSettings).length > 0) {
+      setGlobalSettings((prev) => ({ ...prev, ...savedSettings }));
+    }
+  }, []);
+
   const handleReset = () => {
     if (!settings) return;
     setFormData({
@@ -116,11 +186,19 @@ export default function SettingsPage() {
       code_enabled: settings.code_enabled ?? true,
       draw_enabled: settings.draw_enabled ?? true,
       rubik_enabled: settings.rubik_enabled ?? true,
+      pattern_enabled: (settings as any).pattern_enabled ?? true,
+      typing_enabled: (settings as any).typing_enabled ?? true,
+      sudoku_enabled: (settings as any).sudoku_enabled ?? true,
+      hanoi_enabled: (settings as any).hanoi_enabled ?? true,
       code_max_score: settings.code_max_score || 100,
       draw_max_score: settings.draw_max_score || 100,
       rubik_max_score: settings.rubik_max_score || 100,
+      pattern_max_score: (settings as any).pattern_max_score || 100,
+      typing_max_score: (settings as any).typing_max_score || 100,
+      sudoku_max_score: (settings as any).sudoku_max_score || 100,
+      hanoi_max_score: (settings as any).hanoi_max_score || 100,
       ai_grading_enabled: settings.ai_grading_enabled ?? true,
-      openai_model: settings.openai_model || "gpt-4-vision-preview",
+      openai_model: settings.openai_model || "gpt-4o-mini",
       require_device_approval: settings.require_device_approval ?? true,
       allow_multiple_sessions: settings.allow_multiple_sessions ?? false,
     });
@@ -193,6 +271,142 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      {/* Global Quick Settings */}
+      <NeonCard className="p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="p-2 rounded-lg bg-neon-purple/10 border border-neon-purple/30">
+            <Globe className="w-5 h-5 text-neon-purple" />
+          </div>
+          <h2 className="text-lg font-medium">Quick Controls</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Registration */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Unlock
+                className={`w-5 h-5 ${
+                  globalSettings.allow_registration
+                    ? "text-neon-green"
+                    : "text-neon-red"
+                }`}
+              />
+              <div>
+                <p className="font-medium">Allow Registration</p>
+                <p className="text-xs text-foreground/50">
+                  Teams can register new accounts
+                </p>
+              </div>
+            </div>
+            <Toggle
+              checked={globalSettings.allow_registration}
+              onChange={(v) =>
+                handleGlobalSettingToggle("allow_registration", v)
+              }
+            />
+          </div>
+
+          {/* Lock Stations */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Lock
+                className={`w-5 h-5 ${
+                  globalSettings.lock_all_stations
+                    ? "text-neon-red"
+                    : "text-neon-green"
+                }`}
+              />
+              <div>
+                <p className="font-medium">Lock All Stations</p>
+                <p className="text-xs text-foreground/50">
+                  Prevent all gameplay
+                </p>
+              </div>
+            </div>
+            <Toggle
+              checked={globalSettings.lock_all_stations}
+              onChange={(v) =>
+                handleGlobalSettingToggle("lock_all_stations", v)
+              }
+            />
+          </div>
+
+          {/* Public Leaderboard */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              {globalSettings.public_leaderboard ? (
+                <Eye className="w-5 h-5 text-neon-cyan" />
+              ) : (
+                <EyeOff className="w-5 h-5 text-foreground/50" />
+              )}
+              <div>
+                <p className="font-medium">Public Leaderboard</p>
+                <p className="text-xs text-foreground/50">
+                  Show rankings publicly
+                </p>
+              </div>
+            </div>
+            <Toggle
+              checked={globalSettings.public_leaderboard}
+              onChange={(v) =>
+                handleGlobalSettingToggle("public_leaderboard", v)
+              }
+            />
+          </div>
+
+          {/* Random Game Mode */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Gamepad2 className="w-5 h-5 text-neon-orange" />
+              <div>
+                <p className="font-medium">Random Game Mode</p>
+                <p className="text-xs text-foreground/50">
+                  Random task assignment
+                </p>
+              </div>
+            </div>
+            <Toggle
+              checked={globalSettings.random_game_mode}
+              onChange={(v) => handleGlobalSettingToggle("random_game_mode", v)}
+            />
+          </div>
+
+          {/* Anti-Tab */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Shield className="w-5 h-5 text-neon-yellow" />
+              <div>
+                <p className="font-medium">Anti-Tab Detection</p>
+                <p className="text-xs text-foreground/50">
+                  Detect tab switching
+                </p>
+              </div>
+            </div>
+            <Toggle
+              checked={globalSettings.anti_tab}
+              onChange={(v) => handleGlobalSettingToggle("anti_tab", v)}
+            />
+          </div>
+
+          {/* Hidden Timer */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <EyeOff className="w-5 h-5 text-foreground/50" />
+              <div>
+                <p className="font-medium">Hidden Timer</p>
+                <p className="text-xs text-foreground/50">
+                  Hide countdown from players
+                </p>
+              </div>
+            </div>
+            <Toggle
+              checked={globalSettings.hidden_timer}
+              onChange={(v) => handleGlobalSettingToggle("hidden_timer", v)}
+            />
+          </div>
+        </div>
+      </NeonCard>
+
       {/* Event Settings */}
       <NeonCard className="p-6">
         <div className="flex items-center gap-3 mb-6">
@@ -211,7 +425,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setFormData({ ...formData, event_name: e.target.value })
               }
-              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
+              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan focus:outline-none"
             />
           </div>
           <div>
@@ -223,7 +437,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setFormData({ ...formData, event_description: e.target.value })
               }
-              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan min-h-[80px]"
+              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan focus:outline-none min-h-[80px]"
               placeholder="Brief description of the event..."
             />
           </div>
@@ -237,7 +451,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setFormData({ ...formData, admin_password: e.target.value })
               }
-              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan font-mono"
+              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan focus:outline-none font-mono"
               placeholder="Enter admin password"
               autoComplete="new-password"
             />
@@ -249,95 +463,30 @@ export default function SettingsPage() {
         </div>
       </NeonCard>
 
-      {/* Timer Settings */}
-      <NeonCard className="p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <div className="p-2 rounded-lg bg-neon-orange/10 border border-neon-orange/30">
-            <Clock className="w-5 h-5 text-neon-orange" />
-          </div>
-          <h2 className="text-lg font-medium">Timer Settings</h2>
-        </div>
-
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Game Duration (minutes)
-              </label>
-              <input
-                type="number"
-                value={formData.game_duration_minutes}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    game_duration_minutes: parseInt(e.target.value) || 30,
-                  })
-                }
-                className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
-                min={1}
-                max={120}
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Warning Time (minutes)
-              </label>
-              <input
-                type="number"
-                value={formData.warning_time_minutes}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    warning_time_minutes: parseInt(e.target.value) || 5,
-                  })
-                }
-                className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
-                min={1}
-                max={30}
-              />
-            </div>
-          </div>
-          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
-            <div>
-              <p className="font-medium">Auto-submit on Timeout</p>
-              <p className="text-sm text-foreground/50">
-                Automatically submit work when time runs out
-              </p>
-            </div>
-            <Toggle
-              checked={formData.auto_submit_on_timeout}
-              onChange={(v) =>
-                setFormData({ ...formData, auto_submit_on_timeout: v })
-              }
-            />
-          </div>
-        </div>
-      </NeonCard>
-
       {/* Game Types */}
       <NeonCard className="p-6">
         <div className="flex items-center gap-3 mb-6">
           <div className="p-2 rounded-lg bg-neon-purple/10 border border-neon-purple/30">
             <Gamepad2 className="w-5 h-5 text-neon-purple" />
           </div>
-          <h2 className="text-lg font-medium">Game Types</h2>
+          <h2 className="text-lg font-medium">Game Types & Scoring</h2>
         </div>
 
-        <div className="space-y-4">
-          {/* Code */}
+        <div className="space-y-3">
+          {/* Code Challenge */}
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div className="flex items-center gap-3">
               <Code className="w-5 h-5 text-neon-cyan" />
               <div>
                 <p className="font-medium">Code Challenge</p>
-                <p className="text-sm text-foreground/50">
-                  Programming tasks with Judge0
+                <p className="text-xs text-foreground/50">
+                  Programming with Piston API
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <label className="text-sm text-foreground/50">Max:</label>
+                <label className="text-xs text-foreground/50">Max:</label>
                 <input
                   type="number"
                   value={formData.code_max_score}
@@ -347,7 +496,7 @@ export default function SettingsPage() {
                       code_max_score: parseInt(e.target.value) || 100,
                     })
                   }
-                  className="w-20 px-2 py-1 bg-background border border-border rounded text-center"
+                  className="w-16 px-2 py-1 bg-background border border-border rounded text-center text-sm"
                   min={1}
                 />
               </div>
@@ -358,20 +507,18 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Draw */}
+          {/* Draw Challenge */}
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div className="flex items-center gap-3">
-              <Image className="w-5 h-5 text-neon-green" />
+              <Palette className="w-5 h-5 text-neon-green" />
               <div>
                 <p className="font-medium">Draw Challenge</p>
-                <p className="text-sm text-foreground/50">
-                  AI-graded drawing tasks
-                </p>
+                <p className="text-xs text-foreground/50">AI-graded drawing</p>
               </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <label className="text-sm text-foreground/50">Max:</label>
+                <label className="text-xs text-foreground/50">Max:</label>
                 <input
                   type="number"
                   value={formData.draw_max_score}
@@ -381,7 +528,7 @@ export default function SettingsPage() {
                       draw_max_score: parseInt(e.target.value) || 100,
                     })
                   }
-                  className="w-20 px-2 py-1 bg-background border border-border rounded text-center"
+                  className="w-16 px-2 py-1 bg-background border border-border rounded text-center text-sm"
                   min={1}
                 />
               </div>
@@ -392,20 +539,18 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Rubik */}
+          {/* Rubik Challenge */}
           <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
             <div className="flex items-center gap-3">
-              <Box className="w-5 h-5 text-neon-orange" />
+              <Box className="w-5 h-5 text-neon-purple" />
               <div>
                 <p className="font-medium">Rubik Challenge</p>
-                <p className="text-sm text-foreground/50">
-                  Pattern matching game
-                </p>
+                <p className="text-xs text-foreground/50">Speedcubing timer</p>
               </div>
             </div>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <label className="text-sm text-foreground/50">Max:</label>
+                <label className="text-xs text-foreground/50">Max:</label>
                 <input
                   type="number"
                   value={formData.rubik_max_score}
@@ -415,7 +560,7 @@ export default function SettingsPage() {
                       rubik_max_score: parseInt(e.target.value) || 100,
                     })
                   }
-                  className="w-20 px-2 py-1 bg-background border border-border rounded text-center"
+                  className="w-16 px-2 py-1 bg-background border border-border rounded text-center text-sm"
                   min={1}
                 />
               </div>
@@ -426,20 +571,134 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Random Task Mode */}
-          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary border-2 border-neon-purple/30">
-            <div>
-              <p className="font-medium">Random Task Selection</p>
-              <p className="text-sm text-foreground/50">
-                Enable random task assignment at stations
-              </p>
+          {/* Pattern Memory */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Grid3x3 className="w-5 h-5 text-neon-orange" />
+              <div>
+                <p className="font-medium">Pattern Memory</p>
+                <p className="text-xs text-foreground/50">Memory pattern game</p>
+              </div>
             </div>
-            <Toggle
-              checked={formData.random_task_mode}
-              onChange={(v) =>
-                setFormData({ ...formData, random_task_mode: v })
-              }
-            />
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-foreground/50">Max:</label>
+                <input
+                  type="number"
+                  value={formData.pattern_max_score}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      pattern_max_score: parseInt(e.target.value) || 100,
+                    })
+                  }
+                  className="w-16 px-2 py-1 bg-background border border-border rounded text-center text-sm"
+                  min={1}
+                />
+              </div>
+              <Toggle
+                checked={formData.pattern_enabled}
+                onChange={(v) =>
+                  setFormData({ ...formData, pattern_enabled: v })
+                }
+              />
+            </div>
+          </div>
+
+          {/* Typing Speed */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Keyboard className="w-5 h-5 text-neon-yellow" />
+              <div>
+                <p className="font-medium">Typing Speed</p>
+                <p className="text-xs text-foreground/50">Speed typing test</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-foreground/50">Max:</label>
+                <input
+                  type="number"
+                  value={formData.typing_max_score}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      typing_max_score: parseInt(e.target.value) || 100,
+                    })
+                  }
+                  className="w-16 px-2 py-1 bg-background border border-border rounded text-center text-sm"
+                  min={1}
+                />
+              </div>
+              <Toggle
+                checked={formData.typing_enabled}
+                onChange={(v) => setFormData({ ...formData, typing_enabled: v })}
+              />
+            </div>
+          </div>
+
+          {/* Sudoku */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Grid3x3 className="w-5 h-5 text-neon-cyan" />
+              <div>
+                <p className="font-medium">Sudoku Puzzle</p>
+                <p className="text-xs text-foreground/50">Number puzzle game</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-foreground/50">Max:</label>
+                <input
+                  type="number"
+                  value={formData.sudoku_max_score}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      sudoku_max_score: parseInt(e.target.value) || 100,
+                    })
+                  }
+                  className="w-16 px-2 py-1 bg-background border border-border rounded text-center text-sm"
+                  min={1}
+                />
+              </div>
+              <Toggle
+                checked={formData.sudoku_enabled}
+                onChange={(v) => setFormData({ ...formData, sudoku_enabled: v })}
+              />
+            </div>
+          </div>
+
+          {/* Tower of Hanoi */}
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div className="flex items-center gap-3">
+              <Database className="w-5 h-5 text-neon-purple" />
+              <div>
+                <p className="font-medium">Tower of Hanoi</p>
+                <p className="text-xs text-foreground/50">Logic puzzle game</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-foreground/50">Max:</label>
+                <input
+                  type="number"
+                  value={formData.hanoi_max_score}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      hanoi_max_score: parseInt(e.target.value) || 100,
+                    })
+                  }
+                  className="w-16 px-2 py-1 bg-background border border-border rounded text-center text-sm"
+                  min={1}
+                />
+              </div>
+              <Toggle
+                checked={formData.hanoi_enabled}
+                onChange={(v) => setFormData({ ...formData, hanoi_enabled: v })}
+              />
+            </div>
           </div>
         </div>
       </NeonCard>
@@ -478,12 +737,12 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setFormData({ ...formData, openai_model: e.target.value })
               }
-              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
+              className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan focus:outline-none"
               disabled={!formData.ai_grading_enabled}
             >
-              <option value="gpt-4-vision-preview">GPT-4 Vision Preview</option>
-              <option value="gpt-4o">GPT-4o</option>
-              <option value="gpt-4o-mini">GPT-4o Mini</option>
+              <option value="gpt-4o">GPT-4o (Best)</option>
+              <option value="gpt-4o-mini">GPT-4o Mini (Fast)</option>
+              <option value="gpt-4-turbo">GPT-4 Turbo</option>
             </select>
           </div>
         </div>
@@ -529,25 +788,62 @@ export default function SettingsPage() {
             />
           </div>
 
-          <div className="p-4 rounded-lg bg-neon-orange/10 border border-neon-orange/30">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-neon-orange flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium text-neon-orange">
-                  Environment Variables
-                </p>
-                <p className="text-sm text-foreground/50 mt-1">
-                  Make sure the following environment variables are configured:
-                </p>
-                <ul className="text-sm text-foreground/50 mt-2 space-y-1 font-mono">
-                  <li>• ADMIN_PASSWORD</li>
-                  <li>• OPENAI_API_KEY</li>
-                  <li>• JUDGE0_API_URL</li>
-                  <li>• CLOUDINARY_CLOUD_NAME</li>
-                </ul>
-              </div>
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div>
+              <p className="font-medium">Strict Penalties</p>
+              <p className="text-sm text-foreground/50">
+                Apply stricter penalties for rule violations
+              </p>
             </div>
+            <Toggle
+              checked={globalSettings.strict_penalties}
+              onChange={(v) =>
+                handleGlobalSettingToggle("strict_penalties", v)
+              }
+            />
           </div>
+        </div>
+      </NeonCard>
+
+      {/* Environment Info */}
+      <NeonCard className="p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="p-2 rounded-lg bg-neon-orange/10 border border-neon-orange/30">
+            <AlertTriangle className="w-5 h-5 text-neon-orange" />
+          </div>
+          <h2 className="text-lg font-medium">Environment Variables</h2>
+        </div>
+
+        <div className="p-4 rounded-lg bg-background-secondary">
+          <p className="text-sm text-foreground/60 mb-3">
+            Make sure these environment variables are configured in your{" "}
+            <code className="px-1.5 py-0.5 bg-background rounded text-neon-cyan">
+              .env.local
+            </code>{" "}
+            file:
+          </p>
+          <ul className="text-sm font-mono space-y-1 text-foreground/50">
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-neon-green" />
+              NEXT_PUBLIC_SUPABASE_URL
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-neon-green" />
+              NEXT_PUBLIC_SUPABASE_ANON_KEY
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-neon-yellow" />
+              OPENAI_API_KEY (for AI grading)
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-neon-yellow" />
+              PISTON_API_URL (for code execution)
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-neon-yellow" />
+              CLOUDINARY_* (for image uploads)
+            </li>
+          </ul>
         </div>
       </NeonCard>
     </div>
