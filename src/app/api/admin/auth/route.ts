@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { AuthService } from "@/lib/supabase-service";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "it1camp2025";
 const SESSION_COOKIE = "it1camp_admin_session";
 const SESSION_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
@@ -26,7 +26,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "login") {
-      if (password === ADMIN_PASSWORD) {
+      // Verify password from database
+      const isValid = await AuthService.verifyPassword(password);
+      
+      if (isValid) {
         const token = generateToken();
         const cookieStore = await cookies();
 

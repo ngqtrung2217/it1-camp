@@ -10,6 +10,7 @@ import type {
   SocketEvents,
   GlobalSetting,
 } from "../src/types/database";
+import { EventSettingsService } from "../src/lib/supabase-service";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "localhost";
@@ -216,8 +217,12 @@ app.prepare().then(() => {
     // Handle device connection (handshake)
     socket.on(
       "device_connect",
-      (data: { fingerprint: string; ip: string; userAgent: string }) => {
+      async (data: { fingerprint: string; ip: string; userAgent: string }) => {
         const { fingerprint, ip, userAgent } = data;
+
+        // Check event settings for device approval requirement
+        const settings = await EventSettingsService.get();
+        const requireApproval = settings?.require_device_approval ?? true;
 
         // Check if device already exists
         let device = Array.from(state.devices.values()).find(
@@ -247,11 +252,15 @@ app.prepare().then(() => {
           const deviceId = `dev_${Date.now()}_${Math.random()
             .toString(36)
             .substr(2, 9)}`;
+          
+          // Auto-approve if not required
+          const initialStatus: DeviceStatus = requireApproval ? "pending" : "approved";
+          
           device = {
             id: deviceId,
             fingerprint,
             name: `Device ${state.devices.size + 1}`,
-            status: "pending",
+            status: initialStatus,
             socketId: socket.id,
             lastHeartbeat: Date.now(),
             ip,
@@ -262,11 +271,16 @@ app.prepare().then(() => {
 
           socket.emit("device_registered", {
             deviceId,
-            status: "pending",
+            status: initialStatus,
           });
 
           // Notify admins
           adminNamespace.emit("device_connected", device);
+
+          // Log approval status
+          if (!requireApproval) {
+            console.log(`[STATION] Device auto-approved (approval not required): ${deviceId}`);
+          }
         }
 
         // Store device ID on socket

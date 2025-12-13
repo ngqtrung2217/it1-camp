@@ -178,12 +178,23 @@ export interface EventSettings {
   warning_time_minutes: number;
   auto_submit_on_timeout: boolean;
   random_task_mode: boolean; // Enable random task selection
+  // Game Types Enabled
   code_enabled: boolean;
   draw_enabled: boolean;
   rubik_enabled: boolean;
+  pattern_enabled: boolean;
+  typing_enabled: boolean;
+  sudoku_enabled: boolean;
+  hanoi_enabled: boolean;
+  // Max Scores
   code_max_score: number;
   draw_max_score: number;
   rubik_max_score: number;
+  pattern_max_score: number;
+  typing_max_score: number;
+  sudoku_max_score: number;
+  hanoi_max_score: number;
+  // AI & Security
   ai_grading_enabled: boolean;
   openai_model: string;
   require_device_approval: boolean;

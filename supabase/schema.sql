@@ -83,12 +83,23 @@ CREATE TABLE IF NOT EXISTS event_settings (
   warning_time_minutes INTEGER DEFAULT 5,
   auto_submit_on_timeout BOOLEAN DEFAULT true,
   random_task_mode BOOLEAN DEFAULT false,
+  -- Game Types Enabled
   code_enabled BOOLEAN DEFAULT true,
   draw_enabled BOOLEAN DEFAULT true,
   rubik_enabled BOOLEAN DEFAULT true,
+  pattern_enabled BOOLEAN DEFAULT true,
+  typing_enabled BOOLEAN DEFAULT true,
+  sudoku_enabled BOOLEAN DEFAULT true,
+  hanoi_enabled BOOLEAN DEFAULT true,
+  -- Max Scores
   code_max_score INTEGER DEFAULT 100,
   draw_max_score INTEGER DEFAULT 100,
   rubik_max_score INTEGER DEFAULT 100,
+  pattern_max_score INTEGER DEFAULT 100,
+  typing_max_score INTEGER DEFAULT 100,
+  sudoku_max_score INTEGER DEFAULT 100,
+  hanoi_max_score INTEGER DEFAULT 100,
+  -- AI & Security
   ai_grading_enabled BOOLEAN DEFAULT true,
   openai_model VARCHAR(100) DEFAULT 'gpt-4-vision-preview',
   require_device_approval BOOLEAN DEFAULT true,
