@@ -336,7 +336,8 @@ export function HanoiEngine({
         <BigTimer
           initialTime={timeLimit}
           onTimeChange={setTimeRemaining}
-          autoStart={gameState === "playing"}
+          autoStart={false}
+          isRunning={gameState === "playing"}
           className="scale-90"
         />
       </div>

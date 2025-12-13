@@ -7,7 +7,6 @@ import {
   Pause,
   RotateCcw,
   Trophy,
-  Clock,
   Box,
   Timer,
   CheckCircle,
@@ -16,7 +15,7 @@ import {
   Hand,
   Shuffle,
 } from "lucide-react";
-import { NeonButton, NeonCard, BigTimer } from "@/components/ui";
+import { NeonButton, NeonCard } from "@/components/ui";
 import { cn, playSound } from "@/lib/utils";
 
 // ================
@@ -85,7 +84,6 @@ export function RubikEngine({
   const [solveTimes, setSolveTimes] = useState<number[]>([]);
   const [currentAttempt, setCurrentAttempt] = useState(1);
   const [totalAttempts] = useState(5);
-  const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [isPaused, setIsPaused] = useState(false);
   const [holdingSpace, setHoldingSpace] = useState(false);
   const [readyToStart, setReadyToStart] = useState(false);
@@ -111,13 +109,7 @@ export function RubikEngine({
     newScramble();
   }, [newScramble]);
 
-  // Handle time up
-  useEffect(() => {
-    if (timeRemaining <= 0 && onTimeUp) {
-      setGameState("complete");
-      onTimeUp();
-    }
-  }, [timeRemaining, onTimeUp]);
+
 
   // Start solving
   const startSolving = useCallback(() => {
@@ -355,12 +347,6 @@ export function RubikEngine({
               <Pause className="w-4 h-4" />
             )}
           </NeonButton>
-          <BigTimer
-            initialTime={timeLimit}
-            onTimeChange={setTimeRemaining}
-            autoStart={gameState !== "complete" && !isPaused}
-            className="scale-75"
-          />
         </div>
       </div>
 
@@ -590,7 +576,7 @@ export function RubikEngine({
               <span>Hold to start / Stop timer</span>
             </div>
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4" />
+              <Timer className="w-4 h-4" />
               <span>15s inspection time</span>
             </div>
             <div className="flex items-center gap-2">

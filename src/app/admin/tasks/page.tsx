@@ -86,7 +86,6 @@ interface TaskFormData {
   title: string;
   description: string;
   difficulty: "easy" | "medium" | "hard";
-  time_limit: number;
   is_active: boolean;
   // Code specific
   test_cases?: {
@@ -115,7 +114,6 @@ const defaultFormData: TaskFormData = {
   title: "",
   description: "",
   difficulty: "medium",
-  time_limit: 300,
   is_active: true,
   test_cases: [{ input: "", expected_output: "", is_hidden: false }],
   starter_code: "",
@@ -230,7 +228,6 @@ export default function TaskManagementPage() {
         title: formData.title,
         description: formData.description,
         difficulty: formData.difficulty,
-        time_limit: formData.time_limit,
         active: formData.is_active, // Map is_active to active for database
         assets: {},
       };
@@ -299,7 +296,6 @@ export default function TaskManagementPage() {
       title: task.title,
       description: task.description || "",
       difficulty: task.difficulty,
-      time_limit: task.time_limit || 300,
       is_active: task.is_active ?? true,
       test_cases: task.assets?.test_cases || [
         { input: "", expected_output: "", is_hidden: false },
@@ -489,12 +485,6 @@ export default function TaskManagementPage() {
                       }
                       size="sm"
                     />
-                    <span>•</span>
-                    <span>
-                      {task.time_limit
-                        ? `${Math.floor(task.time_limit / 60)}m`
-                        : "5m"}
-                    </span>
                   </div>
 
                   {/* Preview for draw tasks */}
@@ -661,25 +651,6 @@ export default function TaskManagementPage() {
                         </option>
                       ))}
                     </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Time Limit (seconds)
-                    </label>
-                    <input
-                      type="number"
-                      value={formData.time_limit}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          time_limit: parseInt(e.target.value),
-                        })
-                      }
-                      className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
-                      min={60}
-                      max={3600}
-                    />
                   </div>
                 </div>
 
@@ -1009,8 +980,7 @@ export default function TaskManagementPage() {
                         Rubik Challenge:
                       </strong>{" "}
                       Players will solve a virtual Rubik's cube or perform cube
-                      operations. The time limit above determines how long they
-                      have to complete the challenge.
+                      operations.
                     </p>
                   </div>
                 )}

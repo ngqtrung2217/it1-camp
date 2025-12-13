@@ -7,7 +7,6 @@ import {
   Pause,
   RotateCcw,
   Trophy,
-  Clock,
   Target,
   Zap,
   Flame,
@@ -15,7 +14,7 @@ import {
   Eye,
   Brain,
 } from "lucide-react";
-import { NeonButton, NeonCard, BigTimer } from "@/components/ui";
+import { NeonButton, NeonCard } from "@/components/ui";
 import { cn, playSound } from "@/lib/utils";
 
 // ================
@@ -64,19 +63,12 @@ export function PatternEngine({
   const [showingIndex, setShowingIndex] = useState(-1);
   const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
-  const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [grid, setGrid] = useState<Cell[]>(
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
 
-  // Handle time up
-  useEffect(() => {
-    if (timeRemaining <= 0 && onTimeUp) {
-      handleComplete();
-      onTimeUp();
-    }
-  }, [timeRemaining, onTimeUp]);
+
 
   // Track elapsed time
   useEffect(() => {
@@ -103,14 +95,14 @@ export function PatternEngine({
   }, [patternLength]);
 
   // Start game
-  const handleStart = () => {
+  const handleStart = useCallback(() => {
     const newPattern = generatePattern();
     setPattern(newPattern);
     setUserPattern([]);
     setGameState("showing");
     setShowingIndex(0);
     playSound?.("start");
-  };
+  }, [generatePattern, playSound]);
 
   // Show pattern sequence
   useEffect(() => {
@@ -120,36 +112,36 @@ export function PatternEngine({
       // Finished showing pattern
       setTimeout(() => {
         setGameState("playing");
-        setGrid(grid.map((cell) => ({ ...cell, active: false })));
+        setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: false })));
       }, 500);
       return;
     }
 
     // Show current cell in pattern
     const cellId = pattern[showingIndex];
-    setGrid(grid.map((cell) => ({ ...cell, active: cell.id === cellId })));
+    setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: cell.id === cellId })));
 
     const timer = setTimeout(() => {
-      setGrid(grid.map((cell) => ({ ...cell, active: false })));
+      setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: false })));
       setTimeout(() => {
         setShowingIndex((prev) => prev + 1);
       }, 300);
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [gameState, showingIndex, pattern, grid, isPaused]);
+  }, [gameState, showingIndex, pattern, isPaused]);
 
   // Handle cell click
-  const handleCellClick = (cellId: number) => {
+  const handleCellClick = useCallback((cellId: number) => {
     if (gameState !== "playing" || isPaused) return;
 
     const newUserPattern = [...userPattern, cellId];
     setUserPattern(newUserPattern);
 
     // Flash cell
-    setGrid(grid.map((cell) => ({ ...cell, active: cell.id === cellId })));
+    setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: cell.id === cellId })));
     setTimeout(() => {
-      setGrid(grid.map((cell) => ({ ...cell, active: false })));
+      setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: false })));
     }, 200);
 
     // Check if pattern matches so far
@@ -183,7 +175,7 @@ export function PatternEngine({
         handleStart();
       }, 1000);
     }
-  };
+  }, [gameState, isPaused, userPattern, pattern, playSound, currentLevel, handleStart]);
 
   // Handle pause/resume
   const togglePause = () => {
@@ -224,15 +216,7 @@ export function PatternEngine({
           </p>
         </div>
 
-        <BigTimer
-          initialTime={timeLimit}
-          onTimeChange={setTimeRemaining}
-          autoStart={gameState !== "idle"}
-          isRunning={
-            gameState !== "idle" && gameState !== "complete" && !isPaused
-          }
-          className="scale-75"
-        />
+
       </div>
 
       {/* Game area */}

@@ -7,15 +7,15 @@ import {
   Pause,
   RotateCcw,
   Trophy,
-  Clock,
   Zap,
   Target,
   Keyboard,
   CheckCircle,
   XCircle,
   TrendingUp,
+  Timer,
 } from "lucide-react";
-import { NeonButton, NeonCard, BigTimer } from "@/components/ui";
+import { NeonButton, NeonCard } from "@/components/ui";
 import { cn, playSound } from "@/lib/utils";
 
 // ================
@@ -56,7 +56,6 @@ export function TypingEngine({
   const [userInput, setUserInput] = useState("");
   const [startTime, setStartTime] = useState<number | null>(null);
   const [timeElapsed, setTimeElapsed] = useState(0);
-  const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [isPaused, setIsPaused] = useState(false);
   const [currentCharIndex, setCurrentCharIndex] = useState(0);
   const [errors, setErrors] = useState<number[]>([]);
@@ -102,13 +101,7 @@ export function TypingEngine({
     [textContent]
   );
 
-  // Handle time up
-  useEffect(() => {
-    if (timeRemaining <= 0 && onTimeUp) {
-      handleComplete();
-      onTimeUp();
-    }
-  }, [timeRemaining, onTimeUp]);
+
 
   // Timer for elapsed time and stats update
   useEffect(() => {
@@ -284,12 +277,6 @@ export function TypingEngine({
               <Pause className="w-4 h-4" />
             )}
           </NeonButton>
-          <BigTimer
-            initialTime={timeLimit}
-            onTimeChange={setTimeRemaining}
-            autoStart={gameState === "playing" && !isPaused}
-            className="scale-75"
-          />
         </div>
       </div>
 
@@ -380,7 +367,7 @@ export function TypingEngine({
                   <div className="text-xs text-foreground/50">Accuracy</div>
                 </NeonCard>
                 <NeonCard variant="purple" className="p-4">
-                  <Clock className="w-8 h-8 text-neon-purple mx-auto mb-2" />
+                  <Timer className="w-8 h-8 text-neon-purple mx-auto mb-2" />
                   <div className="text-3xl font-bold">{stats.timeElapsed}s</div>
                   <div className="text-xs text-foreground/50">Time</div>
                 </NeonCard>

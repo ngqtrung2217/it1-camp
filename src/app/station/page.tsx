@@ -205,9 +205,7 @@ export default function StationPage() {
         `Team "${data.name}" registered with code ${accessCode}`
       );
 
-      // Save access code to localStorage for quick access
-      localStorage.setItem("last_access_code", accessCode);
-
+      // Don't save to localStorage - let user enter code again for verification
       setTeam(newTeam);
       setNewAccessCode(accessCode);
       setShowAccessCodeModal(true);
@@ -406,6 +404,8 @@ export default function StationPage() {
         teamName={team?.name || ""}
         onClose={() => {
           setShowAccessCodeModal(false);
+          // Reload page so user needs to enter access code again
+          window.location.reload();
         }}
       />
     </main>
