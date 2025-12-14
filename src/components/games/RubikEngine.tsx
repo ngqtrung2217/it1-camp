@@ -88,10 +88,46 @@ export function RubikEngine({
   const [holdingSpace, setHoldingSpace] = useState(false);
   const [readyToStart, setReadyToStart] = useState(false);
   const [penalty, setPenalty] = useState<"+2" | "DNF" | null>(null);
+  const [totalElapsedTime, setTotalElapsedTime] = useState(0);
 
   const solveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const inspectionTimerRef = useRef<NodeJS.Timeout | null>(null);
   const holdStartRef = useRef<number>(0);
+  const totalTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Track total elapsed time and check time limit
+  useEffect(() => {
+    if (gameState === "complete" || isPaused) return;
+
+    totalTimerRef.current = setInterval(() => {
+      setTotalElapsedTime((prev) => {
+        const newTime = prev + 1;
+        // Check time limit - auto-complete when time is up
+        if (newTime >= timeLimit) {
+          // Stop all timers
+          if (solveTimerRef.current) clearInterval(solveTimerRef.current);
+          if (inspectionTimerRef.current) clearInterval(inspectionTimerRef.current);
+          setGameState("complete");
+          playSound("error");
+          // Auto-submit with current results
+          const avgTime = solveTimes.length > 0
+            ? solveTimes.reduce((a, b) => a + b, 0) / solveTimes.length
+            : 0;
+          onSubmit(newTime, avgTime);
+          if (onTimeUp) {
+            onTimeUp();
+          }
+        }
+        return newTime;
+      });
+    }, 1000);
+
+    return () => {
+      if (totalTimerRef.current) {
+        clearInterval(totalTimerRef.current);
+      }
+    };
+  }, [gameState, isPaused, timeLimit, solveTimes, onSubmit, onTimeUp]);
 
   // Generate new scramble
   const newScramble = useCallback(() => {

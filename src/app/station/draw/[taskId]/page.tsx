@@ -296,10 +296,46 @@ export default function DrawTaskPage() {
   };
 
   const handleTimeUp = async () => {
-    toast.error("Time is up!");
-    setShowResult(true);
-    setFinalScore(300); // Partial score for timeout
-    setTimeSpent(task?.time_limit || 1800);
+    if (!session || !task) {
+      toast.error("Time is up!");
+      return;
+    }
+
+    toast.error("Time is up! Auto-submitting...");
+
+    try {
+      // Calculate elapsed time
+      const elapsed = task.time_limit || 1800;
+      setTimeSpent(elapsed);
+
+      // Save session with penalty score (no time bonus, lower AI score weight)
+      await SessionService.update(session.id, {
+        submission_data: null,
+        status: "completed",
+        end_time: new Date().toISOString(),
+        final_score: 0, // No score for timeout without submission
+        ai_feedback: {
+          score: 0,
+          comment: "Time expired before submission",
+          details: {
+            scores: {},
+            strengths: [],
+            improvements: ["Submit your work before time runs out"],
+          },
+        },
+      });
+
+      setFinalScore(0);
+      setShowResult(true);
+
+      // Redirect after delay
+      setTimeout(() => {
+        router.push(`/scoring?sessionId=${session.id}`);
+      }, 2000);
+    } catch (error) {
+      console.error("Failed to handle time up:", error);
+      toast.error("Failed to save session");
+    }
   };
 
   if (loading) {

@@ -162,23 +162,30 @@ export function MathEngine({
   const [totalQuestions, setTotalQuestions] = useState(0);
   const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Track elapsed time
+  // Track elapsed time - auto submit when time is up
   useEffect(() => {
-    if (gameState !== "playing" || isPaused) return;
+    if (gameState !== "playing" && gameState !== "feedback") return;
+    if (isPaused) return;
 
     const timer = setInterval(() => {
       setElapsedTime((prev) => {
         if (prev + 1 >= timeLimit) {
+          // Auto-submit when time is up
           setGameState("complete");
+          if (feedbackTimeoutRef.current) {
+            clearTimeout(feedbackTimeoutRef.current);
+          }
+          // Call onSubmit with current results
+          onSubmit(prev + 1, correctCount);
           onTimeUp?.();
-          return prev;
+          return prev + 1;
         }
         return prev + 1;
       });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [gameState, isPaused, timeLimit, onTimeUp]);
+  }, [gameState, isPaused, timeLimit, onTimeUp, onSubmit, correctCount]);
 
   // Generate new question
   const generateNewQuestion = useCallback(() => {
@@ -275,13 +282,19 @@ export function MathEngine({
     onSubmit(elapsedTime, correctCount);
   };
 
-  // Calculate score
+  // Calculate score - stricter scoring
+  // Base: 100 points per correct answer
+  // Penalty: -20 points per wrong answer
+  // Time bonus: up to 200 points for fast completion
+  // Streak bonus: 10 points per streak length
   const calculateScore = () => {
     if (totalQuestions === 0) return 0;
-    const accuracy = correctCount / totalQuestions;
-    const timeBonus = Math.max(0, 1 - elapsedTime / timeLimit);
+    const wrongCount = totalQuestions - correctCount;
+    const baseScore = correctCount * 100;
+    const penalty = wrongCount * 20;
+    const timeBonus = Math.max(0, Math.floor((1 - elapsedTime / timeLimit) * 200));
     const streakBonus = bestStreak * 10;
-    return Math.round((accuracy * 600 + timeBonus * 300 + streakBonus) * (correctCount / 10));
+    return Math.max(0, baseScore - penalty + timeBonus + streakBonus);
   };
 
   const remainingTime = timeLimit - elapsedTime;

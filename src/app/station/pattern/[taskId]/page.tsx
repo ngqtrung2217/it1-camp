@@ -127,20 +127,34 @@ export default function PatternTaskPage() {
     if (!session || !task) return;
 
     try {
-      // Score: base from accuracy + time bonus
+      // Stricter score calculation:
+      // Base score from correctCount: 50 points per correct pattern
+      // Accuracy bonus: extra points for high accuracy
+      // Time bonus: up to 200 points for fast completion
+      
       const accuracy = correctCount / totalPatterns;
-      const baseScore = Math.round(accuracy * 700);
+      
+      // Base score: 50 per correct pattern (max 500)
+      const baseScore = correctCount * 50;
+      
+      // Accuracy bonus: only if above 70%
+      // 100% = 300 bonus, 80% = 100 bonus, 70% = 0 bonus
+      let accuracyBonus = 0;
+      if (accuracy >= 1.0) {
+        accuracyBonus = 300;
+      } else if (accuracy >= 0.8) {
+        accuracyBonus = Math.round(100 + ((accuracy - 0.8) / 0.2) * 200);
+      } else if (accuracy >= 0.7) {
+        accuracyBonus = Math.round(((accuracy - 0.7) / 0.1) * 100);
+      }
 
-      // Time bonus: up to 300 points
+      // Time bonus: up to 200 points for fast completion
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       const timeLimit = task.time_limit || 1800;
       const timeRatio = Math.max(0, (timeLimit - elapsed) / timeLimit);
-      const timeBonus =
-        correctCount === totalPatterns
-          ? Math.round(timeRatio * 300)
-          : Math.round(timeRatio * 150);
+      const timeBonus = Math.round(timeRatio * 200);
 
-      const score = Math.min(1000, baseScore + timeBonus);
+      const score = baseScore + accuracyBonus + timeBonus;
 
       await SessionService.update(session.id, {
         end_time: new Date().toISOString(),

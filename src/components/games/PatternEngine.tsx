@@ -68,16 +68,28 @@ export function PatternEngine({
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
 
-  // Track elapsed time
+  // Track elapsed time and check time limit
   useEffect(() => {
     if (gameState === "idle" || gameState === "complete" || isPaused) return;
 
     const timer = setInterval(() => {
-      setElapsedTime((prev) => prev + 1);
+      setElapsedTime((prev) => {
+        const newTime = prev + 1;
+        // Check time limit - auto-complete when time is up
+        if (newTime >= timeLimit) {
+          setGameState("complete");
+          playSound?.("error");
+          onSubmit(newTime, correctCount);
+          if (onTimeUp) {
+            onTimeUp();
+          }
+        }
+        return newTime;
+      });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [gameState, isPaused]);
+  }, [gameState, isPaused, timeLimit, correctCount, onSubmit, onTimeUp]);
 
   // Generate new pattern
   const generatePattern = useCallback(() => {

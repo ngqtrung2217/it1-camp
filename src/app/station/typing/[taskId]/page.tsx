@@ -133,12 +133,34 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
     if (!task || !session) return;
 
     try {
-      // Score calculation: WPM contribution + Accuracy bonus
-      // WPM: up to 500 points (100 WPM = 500 points)
-      // Accuracy: up to 500 points (100% = 500 points)
-      const wpmScore = Math.min(500, Math.round((wpm / 100) * 500));
-      const accuracyScore = Math.round((accuracy / 100) * 500);
-      const score = wpmScore + accuracyScore;
+      // Stricter score calculation:
+      // WPM: up to 400 points (80+ WPM = 400 points, scaled below)
+      // Accuracy: up to 400 points BUT penalized heavily for low accuracy
+      // Time bonus: up to 200 points for completing quickly
+      
+      // WPM score (capped at 80 WPM for max)
+      const wpmScore = Math.min(400, Math.round((wpm / 80) * 400));
+      
+      // Accuracy score with stricter penalty
+      // Below 90% accuracy: heavily penalized
+      // 100% = 400, 90% = 200, 80% = 50, below 80% = 0
+      let accuracyScore = 0;
+      if (accuracy >= 100) {
+        accuracyScore = 400;
+      } else if (accuracy >= 90) {
+        accuracyScore = Math.round(200 + ((accuracy - 90) / 10) * 200);
+      } else if (accuracy >= 80) {
+        accuracyScore = Math.round(50 + ((accuracy - 80) / 10) * 150);
+      } else {
+        accuracyScore = Math.max(0, Math.round((accuracy / 80) * 50));
+      }
+      
+      // Time bonus: faster completion = more bonus (up to 200)
+      const timeLimit = task.time_limit || 300;
+      const timeRatio = Math.max(0, (timeLimit - time) / timeLimit);
+      const timeBonus = Math.round(timeRatio * 200);
+      
+      const score = wpmScore + accuracyScore + timeBonus;
 
       await SessionService.update(session.id, {
         submission_data: JSON.stringify({ wpm, accuracy, time }),

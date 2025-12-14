@@ -112,6 +112,21 @@ export function TypingEngine({
       // Update stats in real-time
       const newStats = calculateStats(userInput, elapsed);
       setStats(newStats);
+
+      // Check time limit - auto-complete when time is up
+      if (elapsed >= timeLimit) {
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+        }
+        setStats(newStats);
+        setGameState("complete");
+        playSound("error");
+        // Auto-submit when time is up
+        onSubmit(newStats.wpm, newStats.accuracy, elapsed);
+        if (onTimeUp) {
+          onTimeUp();
+        }
+      }
     }, 100);
 
     return () => {

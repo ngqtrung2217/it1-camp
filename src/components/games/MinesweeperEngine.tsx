@@ -202,9 +202,11 @@ export function MinesweeperEngine({
     timerRef.current = setInterval(() => {
       setElapsedTime((prev) => {
         if (prev + 1 >= timeLimit) {
+          // Auto-submit when time is up
           setGameStatus("lost");
+          onSubmit(prev + 1, false); // Submit with lost status
           onTimeUp?.();
-          return prev;
+          return prev + 1;
         }
         return prev + 1;
       });

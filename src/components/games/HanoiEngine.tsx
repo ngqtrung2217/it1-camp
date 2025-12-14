@@ -203,22 +203,28 @@ export function HanoiEngine({
   const handleComplete = (success: boolean) => {
     setGameState("complete");
 
-    // Calculate score
-    // Base: 1000 points
-    // Bonus: efficiency (minMoves / actualMoves) * 500
-    // Time bonus: remaining time percentage * 300
-    let score = 1000;
+    // Stricter scoring:
+    // Success: Base 500 + Efficiency bonus (up to 400) + Time bonus (up to 100)
+    // Failed: Only partial credit based on progress (max 200)
+    let score = 0;
 
     if (success) {
-      const efficiency = Math.min(1, minMoves / moves);
-      score += Math.floor(efficiency * 500);
+      // Base score for completion
+      score = 500;
+      
+      // Efficiency bonus - heavily penalize extra moves
+      // Perfect (minMoves) = 400 bonus, every extra move loses 20 points
+      const extraMoves = Math.max(0, moves - minMoves);
+      const efficiencyBonus = Math.max(0, 400 - extraMoves * 20);
+      score += efficiencyBonus;
 
-      const timeBonus = Math.floor((timeRemaining / timeLimit) * 300);
+      // Time bonus - small bonus for fast completion
+      const timeBonus = Math.floor((timeRemaining / timeLimit) * 100);
       score += timeBonus;
     } else {
-      // Partial credit based on progress
-      const progress = towers[2].disks.length / numDisks;
-      score = Math.floor(progress * 500);
+      // Failed - only partial credit based on progress, max 200
+      const progress = towers[2]?.disks.length || 0;
+      score = Math.floor((progress / numDisks) * 200);
     }
 
     playSound(success ? "success" : "error");
