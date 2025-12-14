@@ -77,31 +77,32 @@ async function gradeDrawing(data: GradeDrawingRequest) {
 
   try {
     // Build the system prompt
-    let systemPrompt = `You are an expert art judge for a game competition. 
-Evaluate the player's drawing based on the given prompt and criteria.
-Score each criteria from 0-100 and provide brief feedback.`;
+    let systemPrompt = `Bạn là một giám khảo nghệ thuật chuyên nghiệp cho cuộc thi game. 
+Đánh giá bức vẽ của người chơi dựa trên đề bài và tiêu chí.
+Cho điểm từng tiêu chí từ 0-100 và đưa ra nhận xét ngắn gọn.
+QUAN TRỌNG: Phản hồi hoàn toàn bằng TIẾNG VIỆT.`;
 
     if (referenceImageUrl) {
-      systemPrompt += `\n\nIMPORTANT: A reference image is provided. Compare the player's drawing to this reference.
-Evaluate how accurately the player has replicated or interpreted the reference image.
-Consider: composition, colors, key elements, overall resemblance.`;
+      systemPrompt += `\n\nQUAN TRỌNG: Có hình ảnh mẫu được cung cấp. So sánh bức vẽ của người chơi với hình mẫu.
+Đánh giá độ chính xác khi người chơi sao chép hoặc diễn giải hình mẫu.
+Xem xét: bố cục, màu sắc, các yếu tố chính, độ giống tổng thể.`;
     }
 
     if (gradingCriteria) {
-      systemPrompt += `\n\nAdditional Grading Instructions:\n${gradingCriteria}`;
+      systemPrompt += `\n\nHướng dẫn chấm điểm bổ sung:\n${gradingCriteria}`;
     }
 
-    systemPrompt += `\n\nCriteria to evaluate:
+    systemPrompt += `\n\nCác tiêu chí đánh giá:
 ${criteria.map((c, i) => `${i + 1}. ${c}`).join("\n")}
 
-Respond in JSON format:
+Phản hồi theo định dạng JSON (nội dung bằng tiếng Việt):
 {
-  "scores": { "criteria_name": score },
-  "totalScore": average_score,
-  "feedback": "brief overall feedback",
-  "strengths": ["strength1", "strength2"],
-  "improvements": ["improvement1"],
-  "referenceComparison": "how well it matches the reference (if provided)"
+  "scores": { "tên_tiêu_chí": điểm },
+  "totalScore": điểm_trung_bình,
+  "feedback": "nhận xét tổng quan ngắn gọn bằng tiếng Việt",
+  "strengths": ["điểm mạnh 1", "điểm mạnh 2"],
+  "improvements": ["góp ý cải thiện 1"],
+  "referenceComparison": "so sánh với hình mẫu (nếu có)"
 }`;
 
     // Build the content array with images
@@ -112,10 +113,10 @@ Respond in JSON format:
     }> = [
       {
         type: "text",
-        text: `Drawing prompt: "${prompt}"\n\n${
+        text: `Đề bài vẽ: "${prompt}"\n\n${
           referenceImageUrl
-            ? "Please compare the player's drawing to the reference image and evaluate."
-            : "Please evaluate this drawing."
+            ? "Hãy so sánh bức vẽ của người chơi với hình mẫu và đánh giá."
+            : "Hãy đánh giá bức vẽ này."
         }`,
       },
     ];
@@ -128,7 +129,7 @@ Respond in JSON format:
       });
       userContent.push({
         type: "text",
-        text: "Above is the REFERENCE image. Below is the PLAYER's drawing:",
+        text: "Trên đây là hình MẪU. Dưới đây là bức vẽ của NGƯỜI CHƠI:",
       });
     }
 
@@ -175,23 +176,25 @@ async function generateFeedback(data: GenerateFeedbackRequest) {
   }
 
   try {
-    const prompt = `Generate encouraging feedback for a game competition participant.
-Task type: ${taskType}
-Score: ${score}/100
-${details ? `Details: ${JSON.stringify(details)}` : ""}
+    const prompt = `Tạo phản hồi động viên cho người tham gia cuộc thi game.
+Loại thử thách: ${taskType}
+Điểm: ${score}/100
+${details ? `Chi tiết: ${JSON.stringify(details)}` : ""}
 
-Provide:
-1. A brief congratulatory message (2-3 sentences)
-2. One specific strength
-3. One tip for improvement
-4. A motivational closing
+QUAN TRỌNG: Phản hồi hoàn toàn bằng TIẾNG VIỆT.
 
-Keep it friendly, supportive, and game-themed. Respond in JSON:
+Cung cấp:
+1. Một tin nhắn chúc mừng ngắn gọn (2-3 câu)
+2. Một điểm mạnh cụ thể
+3. Một gợi ý cải thiện
+4. Một câu động viên cuối
+
+Giữ giọng điệu thân thiện, hỗ trợ và mang tính game. Phản hồi bằng JSON (tiếng Việt):
 {
-  "message": "main feedback message",
-  "strength": "specific strength",
-  "tip": "improvement tip",
-  "encouragement": "motivational closing"
+  "message": "nội dung phản hồi chính",
+  "strength": "điểm mạnh cụ thể",
+  "tip": "gợi ý cải thiện",
+  "encouragement": "câu động viên cuối"
 }`;
 
     const response = await openai.chat.completions.create({
@@ -229,18 +232,19 @@ async function analyzeCode(data: { code: string; language: string }) {
       messages: [
         {
           role: "system",
-          content: `You are a code review assistant. Analyze the code and provide feedback.
-Respond in JSON format:
+          content: `Bạn là trợ lý đánh giá code. Phân tích code và đưa ra nhận xét.
+QUAN TRỌNG: Phản hồi hoàn toàn bằng TIẾNG VIỆT.
+Phản hồi theo định dạng JSON:
 {
-  "quality": "good/fair/needs-improvement",
-  "suggestions": ["suggestion1", "suggestion2"],
-  "complexity": "low/medium/high",
-  "readability": score_out_of_10
+  "quality": "tốt/khá/cần cải thiện",
+  "suggestions": ["gợi ý 1 bằng tiếng Việt", "gợi ý 2 bằng tiếng Việt"],
+  "complexity": "thấp/trung bình/cao",
+  "readability": điểm_trên_10
 }`,
         },
         {
           role: "user",
-          content: `Analyze this ${language} code:\n\n${code}`,
+          content: `Phân tích đoạn code ${language} sau:\n\n${code}`,
         },
       ],
       max_tokens: 300,
@@ -275,31 +279,49 @@ function mockDrawingGrade(prompt: string, criteria: string[]) {
   return NextResponse.json({
     scores,
     totalScore,
-    feedback: `Great interpretation of "${prompt}"! Your artwork shows creativity and effort.`,
-    strengths: ["Creative approach", "Good use of colors"],
-    improvements: ["Add more details to enhance the composition"],
+    feedback: `Diễn giải tuyệt vời về "${prompt}"! Tác phẩm của bạn thể hiện sự sáng tạo và nỗ lực.`,
+    strengths: ["Cách tiếp cận sáng tạo", "Sử dụng màu sắc tốt"],
+    improvements: ["Thêm chi tiết để bố cục hấp dẫn hơn"],
   });
 }
 
 function mockFeedback(taskType: string, score: number) {
   const messages: Record<string, any> = {
     code: {
-      message: `Excellent coding skills! You scored ${score} points on this challenge.`,
-      strength: "Clean code structure and logical approach",
-      tip: "Consider edge cases for even better results",
-      encouragement: "Keep coding and level up your skills! 🚀",
+      message: `Kỹ năng lập trình xuất sắc! Bạn đạt ${score} điểm trong thử thách này.`,
+      strength: "Cấu trúc code sạch và cách tiếp cận logic",
+      tip: "Xem xét các trường hợp đặc biệt để có kết quả tốt hơn",
+      encouragement: "Tiếp tục code và nâng cao kỹ năng! 🚀",
     },
     drawing: {
-      message: `Fantastic artwork! You earned ${score} points for your creative drawing.`,
-      strength: "Great creativity and visual expression",
-      tip: "Try adding more details to make it pop",
-      encouragement: "Your artistic talent is shining! 🎨",
+      message: `Tác phẩm tuyệt vời! Bạn kiếm được ${score} điểm cho bức vẽ sáng tạo này.`,
+      strength: "Sáng tạo tuyệt vời và biểu đạt hình ảnh tốt",
+      tip: "Thử thêm chi tiết để bức tranh nổi bật hơn",
+      encouragement: "Tài năng nghệ thuật của bạn đang tỏa sáng! 🎨",
     },
     rubik: {
-      message: `Speed demon! You completed the challenge with ${score} points.`,
-      strength: "Quick reflexes and pattern recognition",
-      tip: "Practice the finger tricks for faster times",
-      encouragement: "Keep twisting and improving! 🧩",
+      message: `Tốc độ siêu đẳng! Bạn hoàn thành thử thách với ${score} điểm.`,
+      strength: "Phản xạ nhanh và khả năng nhận diện mẫu tốt",
+      tip: "Luyện tập các thủ thuật tay để đạt thời gian nhanh hơn",
+      encouragement: "Tiếp tục xoay và cải thiện! 🧩",
+    },
+    math: {
+      message: `Thiên tài toán học! Bạn đạt ${score} điểm trong thử thách tính nhanh.`,
+      strength: "Tính toán nhanh và chính xác",
+      tip: "Luyện tập thêm các phép tính phức tạp",
+      encouragement: "Não bộ của bạn thật siêu việt! 🧮",
+    },
+    minesweeper: {
+      message: `Chuyên gia dò mìn! Bạn đạt ${score} điểm trong trò chơi.`,
+      strength: "Phân tích logic và suy luận tốt",
+      tip: "Quan sát kỹ các ô số để xác định vị trí mìn",
+      encouragement: "Bạn là người dò mìn thực thụ! 💣",
+    },
+    hanoi: {
+      message: `Bậc thầy Tháp Hà Nội! Bạn đạt ${score} điểm.`,
+      strength: "Tư duy thuật toán và giải quyết vấn đề tốt",
+      tip: "Ghi nhớ quy tắc di chuyển để tối ưu số bước",
+      encouragement: "Tiếp tục chinh phục những tháp cao hơn! 🏗️",
     },
   };
 
@@ -308,13 +330,13 @@ function mockFeedback(taskType: string, score: number) {
 
 function mockCodeAnalysis(code: string) {
   return NextResponse.json({
-    quality: code.length > 100 ? "good" : "fair",
+    quality: code.length > 100 ? "tốt" : "khá",
     suggestions: [
-      "Consider adding comments for clarity",
-      "Variable names could be more descriptive",
+      "Xem xét thêm comment để code rõ ràng hơn",
+      "Tên biến có thể mô tả chi tiết hơn",
     ],
     complexity:
-      code.includes("for") || code.includes("while") ? "medium" : "low",
+      code.includes("for") || code.includes("while") ? "trung bình" : "thấp",
     readability: Math.floor(Math.random() * 3) + 7, // 7-9
   });
 }
