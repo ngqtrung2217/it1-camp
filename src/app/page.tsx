@@ -264,36 +264,42 @@ export default function HomePage() {
                     ) : team.rank === 3 ? (
                       <span className="text-xl">🥉</span>
                     ) : (
-                      <span className="text-lg font-bold text-foreground/50">#{team.rank}</span>
+                      <span className="text-lg font-bold text-foreground/50">
+                        #{team.rank}
+                      </span>
                     )}
                   </div>
 
                   {/* Team Name */}
                   <div className="flex-1 min-w-0">
-                    <p className={`font-medium truncate ${
-                      team.rank === 1
-                        ? "text-yellow-400"
-                        : team.rank === 2
-                        ? "text-gray-300"
-                        : team.rank === 3
-                        ? "text-amber-500"
-                        : "text-foreground/80"
-                    }`}>
+                    <p
+                      className={`font-medium truncate ${
+                        team.rank === 1
+                          ? "text-yellow-400"
+                          : team.rank === 2
+                          ? "text-gray-300"
+                          : team.rank === 3
+                          ? "text-amber-500"
+                          : "text-foreground/80"
+                      }`}
+                    >
                       {team.name}
                     </p>
                   </div>
 
                   {/* Score */}
                   <div className="text-right">
-                    <p className={`text-lg font-bold ${
-                      team.rank === 1
-                        ? "text-yellow-400"
-                        : team.rank === 2
-                        ? "text-gray-300"
-                        : team.rank === 3
-                        ? "text-amber-500"
-                        : "text-neon-cyan"
-                    }`}>
+                    <p
+                      className={`text-lg font-bold ${
+                        team.rank === 1
+                          ? "text-yellow-400"
+                          : team.rank === 2
+                          ? "text-gray-300"
+                          : team.rank === 3
+                          ? "text-amber-500"
+                          : "text-neon-cyan"
+                      }`}
+                    >
                       {team.total_score || 0}
                     </p>
                     <p className="text-xs text-foreground/40">pts</p>

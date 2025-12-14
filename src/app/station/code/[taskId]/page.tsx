@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Code, Loader2 } from "lucide-react";
-import { NeonButton } from "@/components/ui";
+import { NeonButton, BlindOverlay, useBlindMode } from "@/components/ui";
 import { CodeEngine } from "@/components/games";
 import { CodeScoringOverlay } from "@/components/games/CodeScoringOverlay";
 import {
@@ -43,6 +43,7 @@ export default function CodeTaskPage() {
   const [timeSpent, setTimeSpent] = useState(0);
   const [selectedLanguage, setSelectedLanguage] = useState("javascript");
   const [startTime] = useState(Date.now());
+  const blindMode = useBlindMode();
 
   // Get taskId from params or searchParams
   const taskId = (params?.taskId as string) || searchParams?.get("taskId");
@@ -234,20 +235,24 @@ export default function CodeTaskPage() {
 
   const handleTimeUp = async () => {
     if (!session) return;
-    
+
     toast.error("Time is up!");
-    
+
     // Save session with 0 score
     await SessionService.update(session.id, {
-      submission_data: JSON.stringify({ results: [], time: task?.time_limit || 1800, completed: false }),
+      submission_data: JSON.stringify({
+        results: [],
+        time: task?.time_limit || 1800,
+        completed: false,
+      }),
       status: "completed",
       end_time: new Date().toISOString(),
       final_score: 0,
     });
-    
+
     setFinalScore(0);
     setTimeSpent(task?.time_limit || 1800);
-    
+
     // Redirect to scoring page
     router.push(`/scoring?sessionId=${session.id}`);
   };
@@ -311,21 +316,28 @@ export default function CodeTaskPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <CodeEngine
-            taskId={task.id}
-            taskTitle={task.title}
-            taskDescription={task.description || ""}
-            testCases={(task.assets?.test_cases || []).map((tc, idx) => ({
-              id: idx + 1,
-              input: tc.input,
-              expectedOutput: tc.expected_output,
-              hidden: tc.is_hidden,
-            }))}
-            timeLimit={task.time_limit || 1800}
-            starterCode={task.assets?.starter_code}
-            onSubmit={handleSubmit}
-            onTimeUp={handleTimeUp}
-          />
+          <BlindOverlay
+            isEnabled={blindMode.isEnabled}
+            countdownSeconds={blindMode.countdownSeconds}
+            isLoading={blindMode.isLoading}
+            gameStarted={true}
+          >
+            <CodeEngine
+              taskId={task.id}
+              taskTitle={task.title}
+              taskDescription={task.description || ""}
+              testCases={(task.assets?.test_cases || []).map((tc, idx) => ({
+                id: idx + 1,
+                input: tc.input,
+                expectedOutput: tc.expected_output,
+                hidden: tc.is_hidden,
+              }))}
+              timeLimit={task.time_limit || 1800}
+              starterCode={task.assets?.starter_code}
+              onSubmit={handleSubmit}
+              onTimeUp={handleTimeUp}
+            />
+          </BlindOverlay>
         </motion.div>
       </div>
     </main>

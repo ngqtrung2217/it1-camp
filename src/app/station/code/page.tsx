@@ -15,7 +15,14 @@ import {
   RotateCcw,
   PartyPopper,
 } from "lucide-react";
-import { NeonCard, NeonButton, GlitchText, StatusBadge, BlindOverlay, useBlindMode } from "@/components/ui";
+import {
+  NeonCard,
+  NeonButton,
+  GlitchText,
+  StatusBadge,
+  BlindOverlay,
+  useBlindMode,
+} from "@/components/ui";
 import { BigTimer } from "@/components/ui/Timer";
 import {
   getTasksByType,
@@ -570,6 +577,8 @@ export default function CodeChallengePage() {
                 <BlindOverlay
                   isEnabled={blindMode.isEnabled}
                   countdownSeconds={blindMode.countdownSeconds}
+                  isLoading={blindMode.isLoading}
+                  gameStarted={gameStarted}
                   className="h-[400px] bg-background"
                 >
                   <SimpleCodeEditor

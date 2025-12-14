@@ -60,18 +60,26 @@ export default function StationPage() {
 
   // Load blind mode preference from localStorage
   React.useEffect(() => {
-    const disableBlindMode = localStorage.getItem("blind_mode_disabled");
-    // Default is ENABLED unless explicitly disabled
-    setBlindModeEnabled(disableBlindMode !== "true");
+    const blindModeEnabled = localStorage.getItem("blind_mode_enabled");
+    // Default is DISABLED unless explicitly enabled
+    setBlindModeEnabled(blindModeEnabled === "true");
   }, []);
 
   // Save blind mode preference to localStorage
   const toggleBlindMode = () => {
     const newValue = !blindModeEnabled;
     setBlindModeEnabled(newValue);
-    // Store whether it's DISABLED (inverse logic)
-    localStorage.setItem("blind_mode_disabled", String(!newValue));
-    toast.success(newValue ? "Blind Mode ON - Challenge yourself!" : "Blind Mode OFF");
+    // Store whether it's ENABLED (direct logic)
+    localStorage.setItem("blind_mode_enabled", String(newValue));
+
+    // Dispatch custom event to notify other components
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("blindModeChanged"));
+    }
+
+    toast.success(
+      newValue ? "Blind Mode ON - Challenge yourself!" : "Blind Mode OFF"
+    );
   };
 
   // Get device fingerprint and check status
@@ -128,7 +136,7 @@ export default function StationPage() {
             "device_connected",
             `New device connected: ${fingerprint.slice(0, 8)}...`
           );
-          
+
           // If approval not required, go to lobby immediately
           if (!requireApproval) {
             setDeviceName(
@@ -365,8 +373,8 @@ export default function StationPage() {
                     initial={{ opacity: 0, scale: 0.95 }}
                     animate={{ opacity: 1, scale: 1 }}
                     className={`p-4 rounded-xl border transition-all cursor-pointer ${
-                      blindModeEnabled 
-                        ? "bg-neon-red/10 border-neon-red/50" 
+                      blindModeEnabled
+                        ? "bg-neon-red/10 border-neon-red/50"
                         : "bg-foreground/5 border-foreground/20 hover:border-foreground/40"
                     }`}
                     onClick={toggleBlindMode}
@@ -379,23 +387,35 @@ export default function StationPage() {
                           <Eye className="w-5 h-5 text-foreground/50" />
                         )}
                         <div>
-                          <div className={`font-medium ${blindModeEnabled ? "text-neon-red" : "text-foreground/70"}`}>
+                          <div
+                            className={`font-medium ${
+                              blindModeEnabled
+                                ? "text-neon-red"
+                                : "text-foreground/70"
+                            }`}
+                          >
                             Blind Mode
                           </div>
                           <div className="text-xs text-foreground/50">
-                            {blindModeEnabled 
-                              ? "Screen will be hidden after 10s" 
+                            {blindModeEnabled
+                              ? "Screen will be hidden after 10s"
                               : "Challenge yourself - play without seeing!"}
                           </div>
                         </div>
                       </div>
-                      <div className={`w-12 h-6 rounded-full p-1 transition-all ${
-                        blindModeEnabled ? "bg-neon-red" : "bg-foreground/20"
-                      }`}>
-                        <motion.div 
+                      <div
+                        className={`w-12 h-6 rounded-full p-1 transition-all ${
+                          blindModeEnabled ? "bg-neon-red" : "bg-foreground/20"
+                        }`}
+                      >
+                        <motion.div
                           className="w-4 h-4 rounded-full bg-white"
                           animate={{ x: blindModeEnabled ? 24 : 0 }}
-                          transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 500,
+                            damping: 30,
+                          }}
                         />
                       </div>
                     </div>

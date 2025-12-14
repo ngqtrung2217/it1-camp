@@ -101,8 +101,6 @@ export function TypingEngine({
     [textContent]
   );
 
-
-
   // Timer for elapsed time and stats update
   useEffect(() => {
     if (gameState !== "playing" || isPaused || !startTime) return;

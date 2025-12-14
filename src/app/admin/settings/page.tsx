@@ -25,10 +25,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { GlitchText, NeonButton, NeonCard } from "@/components/ui";
-import {
-  EventSettingsService,
-  logActivity,
-} from "@/lib/supabase-service";
+import { EventSettingsService, logActivity } from "@/lib/supabase-service";
 import type { EventSettings } from "@/types/database";
 
 export default function SettingsPage() {
@@ -150,7 +147,9 @@ export default function SettingsPage() {
     // Local state only - stored in localStorage for UI purposes
     setGlobalSettings((prev) => ({ ...prev, [key]: value }));
     localStorage.setItem(`setting_${key}`, String(value));
-    toast.success(`${key.replace(/_/g, " ")} ${value ? "enabled" : "disabled"}`);
+    toast.success(
+      `${key.replace(/_/g, " ")} ${value ? "enabled" : "disabled"}`
+    );
   };
 
   // Load global settings from localStorage on mount
@@ -584,7 +583,9 @@ export default function SettingsPage() {
               <Grid3x3 className="w-5 h-5 text-neon-orange" />
               <div>
                 <p className="font-medium">Pattern Memory</p>
-                <p className="text-xs text-foreground/50">Memory pattern game</p>
+                <p className="text-xs text-foreground/50">
+                  Memory pattern game
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -639,7 +640,9 @@ export default function SettingsPage() {
               </div>
               <Toggle
                 checked={formData.typing_enabled}
-                onChange={(v) => setFormData({ ...formData, typing_enabled: v })}
+                onChange={(v) =>
+                  setFormData({ ...formData, typing_enabled: v })
+                }
               />
             </div>
           </div>
@@ -671,7 +674,9 @@ export default function SettingsPage() {
               </div>
               <Toggle
                 checked={formData.sudoku_enabled}
-                onChange={(v) => setFormData({ ...formData, sudoku_enabled: v })}
+                onChange={(v) =>
+                  setFormData({ ...formData, sudoku_enabled: v })
+                }
               />
             </div>
           </div>
@@ -830,7 +835,10 @@ export default function SettingsPage() {
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      blind_countdown_seconds: Math.max(3, Math.min(60, parseInt(e.target.value) || 10)),
+                      blind_countdown_seconds: Math.max(
+                        3,
+                        Math.min(60, parseInt(e.target.value) || 10)
+                      ),
                     })
                   }
                   className="w-20 px-3 py-2 bg-background border border-border rounded-lg text-center focus:border-neon-cyan focus:outline-none"
@@ -848,9 +856,7 @@ export default function SettingsPage() {
             </div>
             <Toggle
               checked={globalSettings.strict_penalties}
-              onChange={(v) =>
-                handleGlobalSettingToggle("strict_penalties", v)
-              }
+              onChange={(v) => handleGlobalSettingToggle("strict_penalties", v)}
             />
           </div>
         </div>

@@ -22,10 +22,7 @@ import {
   Star,
 } from "lucide-react";
 import { NeonButton, GlitchText } from "@/components/ui";
-import {
-  SessionService,
-  TaskService,
-} from "@/lib/supabase-service";
+import { SessionService, TaskService } from "@/lib/supabase-service";
 import toast from "react-hot-toast";
 import confetti from "canvas-confetti";
 import type { Session, Task } from "@/types/database";
@@ -33,7 +30,13 @@ import type { Session, Task } from "@/types/database";
 // ============== GAME-SPECIFIC EFFECTS ==============
 
 // Draw Effect - AI Brain scanning animation
-function DrawEffect({ score, isAnimating }: { score: number; isAnimating: boolean }) {
+function DrawEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
   return (
     <div className="relative w-32 h-32 mx-auto mb-6">
       <motion.div
@@ -51,7 +54,12 @@ function DrawEffect({ score, isAnimating }: { score: number; isAnimating: boolea
               className="absolute inset-0 rounded-full border-2 border-neon-purple/50"
               initial={{ scale: 0.5, opacity: 1 }}
               animate={{ scale: 2, opacity: 0 }}
-              transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.5, ease: "easeOut" }}
+              transition={{
+                duration: 1.5,
+                repeat: Infinity,
+                delay: i * 0.5,
+                ease: "easeOut",
+              }}
             />
           ))}
           <div className="absolute inset-0">
@@ -76,7 +84,13 @@ function DrawEffect({ score, isAnimating }: { score: number; isAnimating: boolea
 }
 
 // Code Effect - Test case check animation
-function CodeEffect({ score, isAnimating }: { score: number; isAnimating: boolean }) {
+function CodeEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
   const testCases = 5;
   const passedTests = Math.ceil((score / 1000) * testCases);
   return (
@@ -97,11 +111,23 @@ function CodeEffect({ score, isAnimating }: { score: number; isAnimating: boolea
               transition={{ delay: i * 0.3 }}
             >
               {isAnimating && (
-                <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: i * 0.3 + 0.2 }}>
-                  {i < passedTests ? <CheckCircle className="w-3 h-3 text-neon-green" /> : <XCircle className="w-3 h-3 text-neon-red" />}
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: i * 0.3 + 0.2 }}
+                >
+                  {i < passedTests ? (
+                    <CheckCircle className="w-3 h-3 text-neon-green" />
+                  ) : (
+                    <XCircle className="w-3 h-3 text-neon-red" />
+                  )}
                 </motion.div>
               )}
-              <span className={i < passedTests ? "text-neon-green" : "text-neon-red"}>
+              <span
+                className={
+                  i < passedTests ? "text-neon-green" : "text-neon-red"
+                }
+              >
                 Test {i + 1}: {i < passedTests ? "PASSED" : "FAILED"}
               </span>
             </motion.div>
@@ -128,14 +154,31 @@ function CodeEffect({ score, isAnimating }: { score: number; isAnimating: boolea
 }
 
 // Rubik Effect - Cube rotation animation
-function RubikEffect({ score, isAnimating }: { score: number; isAnimating: boolean }) {
-  const colors = ["bg-red-500", "bg-blue-500", "bg-green-500", "bg-yellow-500", "bg-orange-500", "bg-white"];
+function RubikEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
+  const colors = [
+    "bg-red-500",
+    "bg-blue-500",
+    "bg-green-500",
+    "bg-yellow-500",
+    "bg-orange-500",
+    "bg-white",
+  ];
   return (
     <div className="relative w-32 h-32 mx-auto mb-6">
       <motion.div
         className="relative w-full h-full"
         animate={isAnimating ? { rotateY: [0, 360], rotateX: [0, 180] } : {}}
-        transition={{ duration: 3, repeat: isAnimating ? Infinity : 0, ease: "linear" }}
+        transition={{
+          duration: 3,
+          repeat: isAnimating ? Infinity : 0,
+          ease: "linear",
+        }}
       >
         <div className="absolute inset-0 grid grid-cols-3 gap-1 p-2">
           {[...Array(9)].map((_, i) => (
@@ -155,7 +198,10 @@ function RubikEffect({ score, isAnimating }: { score: number; isAnimating: boole
             <motion.div
               key={i}
               className="absolute"
-              style={{ left: `${50 + 40 * Math.cos((i * Math.PI) / 3)}%`, top: `${50 + 40 * Math.sin((i * Math.PI) / 3)}%` }}
+              style={{
+                left: `${50 + 40 * Math.cos((i * Math.PI) / 3)}%`,
+                top: `${50 + 40 * Math.sin((i * Math.PI) / 3)}%`,
+              }}
               animate={{ scale: [0.5, 1, 0.5], opacity: [0.3, 1, 0.3] }}
               transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
             >
@@ -169,7 +215,13 @@ function RubikEffect({ score, isAnimating }: { score: number; isAnimating: boole
 }
 
 // Sudoku Effect - Number grid filling animation
-function SudokuEffect({ score, isAnimating }: { score: number; isAnimating: boolean }) {
+function SudokuEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
   const numbers = [1, 5, 9, 2, 6, 3, 8, 4, 7];
   return (
     <div className="relative w-32 h-32 mx-auto mb-6">
@@ -187,7 +239,11 @@ function SudokuEffect({ score, isAnimating }: { score: number; isAnimating: bool
         ))}
       </div>
       {isAnimating && (
-        <motion.div className="absolute -right-2 -top-2" animate={{ rotate: [0, 15, -15, 0] }} transition={{ duration: 0.5, repeat: Infinity }}>
+        <motion.div
+          className="absolute -right-2 -top-2"
+          animate={{ rotate: [0, 15, -15, 0] }}
+          transition={{ duration: 0.5, repeat: Infinity }}
+        >
           <div className="w-8 h-1 bg-neon-cyan rounded-full transform rotate-45" />
         </motion.div>
       )}
@@ -196,7 +252,13 @@ function SudokuEffect({ score, isAnimating }: { score: number; isAnimating: bool
 }
 
 // Typing Effect - Keyboard keys animation
-function TypingEffect({ score, isAnimating }: { score: number; isAnimating: boolean }) {
+function TypingEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
   const keys = ["Q", "W", "E", "R", "T", "Y", "U", "I", "O"];
   return (
     <div className="relative w-48 mx-auto mb-6">
@@ -205,22 +267,50 @@ function TypingEffect({ score, isAnimating }: { score: number; isAnimating: bool
           <motion.div
             key={i}
             className="w-8 h-8 bg-black/60 border border-neon-yellow/30 rounded flex items-center justify-center font-mono text-sm text-neon-yellow"
-            animate={isAnimating ? { scale: [1, 0.9, 1], backgroundColor: ["rgba(0,0,0,0.6)", "rgba(255,215,0,0.3)", "rgba(0,0,0,0.6)"] } : {}}
-            transition={{ duration: 0.2, delay: Math.random() * 2, repeat: isAnimating ? Infinity : 0, repeatDelay: Math.random() * 2 }}
+            animate={
+              isAnimating
+                ? {
+                    scale: [1, 0.9, 1],
+                    backgroundColor: [
+                      "rgba(0,0,0,0.6)",
+                      "rgba(255,215,0,0.3)",
+                      "rgba(0,0,0,0.6)",
+                    ],
+                  }
+                : {}
+            }
+            transition={{
+              duration: 0.2,
+              delay: Math.random() * 2,
+              repeat: isAnimating ? Infinity : 0,
+              repeatDelay: Math.random() * 2,
+            }}
           >
             {key}
           </motion.div>
         ))}
       </div>
-      <motion.div className="mt-3 text-center" animate={isAnimating ? { opacity: [0.5, 1, 0.5] } : {}} transition={{ duration: 1, repeat: Infinity }}>
-        <span className="text-2xl font-bold text-neon-yellow font-mono">{Math.round(score / 10)} WPM</span>
+      <motion.div
+        className="mt-3 text-center"
+        animate={isAnimating ? { opacity: [0.5, 1, 0.5] } : {}}
+        transition={{ duration: 1, repeat: Infinity }}
+      >
+        <span className="text-2xl font-bold text-neon-yellow font-mono">
+          {Math.round(score / 10)} WPM
+        </span>
       </motion.div>
     </div>
   );
 }
 
 // Pattern Effect - Memory grid reveal animation
-function PatternEffect({ score, isAnimating }: { score: number; isAnimating: boolean }) {
+function PatternEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
   const [activeIndices, setActiveIndices] = useState<number[]>([]);
   useEffect(() => {
     if (isAnimating) {
@@ -244,21 +334,35 @@ function PatternEffect({ score, isAnimating }: { score: number; isAnimating: boo
         {[...Array(9)].map((_, i) => (
           <motion.div
             key={i}
-            className={`w-9 h-9 rounded-lg border-2 ${activeIndices.includes(i) ? "bg-neon-pink/50 border-neon-pink" : "bg-black/40 border-neon-pink/30"}`}
+            className={`w-9 h-9 rounded-lg border-2 ${
+              activeIndices.includes(i)
+                ? "bg-neon-pink/50 border-neon-pink"
+                : "bg-black/40 border-neon-pink/30"
+            }`}
             animate={activeIndices.includes(i) ? { scale: [1, 1.1, 1] } : {}}
             transition={{ duration: 0.2 }}
           />
         ))}
       </div>
       {isAnimating && (
-        <motion.div className="absolute inset-0 rounded-lg bg-neon-pink/20 blur-xl" animate={{ opacity: [0.3, 0.6, 0.3] }} transition={{ duration: 1, repeat: Infinity }} />
+        <motion.div
+          className="absolute inset-0 rounded-lg bg-neon-pink/20 blur-xl"
+          animate={{ opacity: [0.3, 0.6, 0.3] }}
+          transition={{ duration: 1, repeat: Infinity }}
+        />
       )}
     </div>
   );
 }
 
 // Hanoi Effect - Tower stacking animation
-function HanoiEffect({ score, isAnimating }: { score: number; isAnimating: boolean }) {
+function HanoiEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
   const diskWidths = [80, 60, 40];
   return (
     <div className="relative w-48 h-32 mx-auto mb-6">
@@ -296,21 +400,77 @@ function HanoiEffect({ score, isAnimating }: { score: number; isAnimating: boole
 }
 
 // Game type configuration
-const gameConfig: Record<string, { icon: React.ReactNode; color: string; bgColor: string; label: string; Effect: React.ComponentType<{ score: number; isAnimating: boolean }> }> = {
-  draw: { icon: <Palette className="w-8 h-8" />, color: "text-neon-purple", bgColor: "bg-neon-purple", label: "CREATIVE DRAW", Effect: DrawEffect },
-  code: { icon: <Code className="w-8 h-8" />, color: "text-neon-green", bgColor: "bg-neon-green", label: "CODE CHALLENGE", Effect: CodeEffect },
-  rubik: { icon: <Grid3x3 className="w-8 h-8" />, color: "text-neon-orange", bgColor: "bg-neon-orange", label: "RUBIK CUBE", Effect: RubikEffect },
-  sudoku: { icon: <Calculator className="w-8 h-8" />, color: "text-neon-cyan", bgColor: "bg-neon-cyan", label: "SUDOKU MASTER", Effect: SudokuEffect },
-  typing: { icon: <Keyboard className="w-8 h-8" />, color: "text-neon-yellow", bgColor: "bg-neon-yellow", label: "SPEED TYPING", Effect: TypingEffect },
-  pattern: { icon: <Layers className="w-8 h-8" />, color: "text-neon-pink", bgColor: "bg-neon-pink", label: "PATTERN MEMORY", Effect: PatternEffect },
-  hanoi: { icon: <Layers className="w-8 h-8" />, color: "text-neon-red", bgColor: "bg-neon-red", label: "TOWER OF HANOI", Effect: HanoiEffect },
+const gameConfig: Record<
+  string,
+  {
+    icon: React.ReactNode;
+    color: string;
+    bgColor: string;
+    label: string;
+    Effect: React.ComponentType<{ score: number; isAnimating: boolean }>;
+  }
+> = {
+  draw: {
+    icon: <Palette className="w-8 h-8" />,
+    color: "text-neon-purple",
+    bgColor: "bg-neon-purple",
+    label: "CREATIVE DRAW",
+    Effect: DrawEffect,
+  },
+  code: {
+    icon: <Code className="w-8 h-8" />,
+    color: "text-neon-green",
+    bgColor: "bg-neon-green",
+    label: "CODE CHALLENGE",
+    Effect: CodeEffect,
+  },
+  rubik: {
+    icon: <Grid3x3 className="w-8 h-8" />,
+    color: "text-neon-orange",
+    bgColor: "bg-neon-orange",
+    label: "RUBIK CUBE",
+    Effect: RubikEffect,
+  },
+  sudoku: {
+    icon: <Calculator className="w-8 h-8" />,
+    color: "text-neon-cyan",
+    bgColor: "bg-neon-cyan",
+    label: "SUDOKU MASTER",
+    Effect: SudokuEffect,
+  },
+  typing: {
+    icon: <Keyboard className="w-8 h-8" />,
+    color: "text-neon-yellow",
+    bgColor: "bg-neon-yellow",
+    label: "SPEED TYPING",
+    Effect: TypingEffect,
+  },
+  pattern: {
+    icon: <Layers className="w-8 h-8" />,
+    color: "text-neon-pink",
+    bgColor: "bg-neon-pink",
+    label: "PATTERN MEMORY",
+    Effect: PatternEffect,
+  },
+  hanoi: {
+    icon: <Layers className="w-8 h-8" />,
+    color: "text-neon-red",
+    bgColor: "bg-neon-red",
+    label: "TOWER OF HANOI",
+    Effect: HanoiEffect,
+  },
 };
 
 interface ScoringPageData {
   session: Session;
   task: Task;
   gameType: string;
-  aiFeedback?: { score: number; feedback: string; strengths: string[]; improvements: string[] };
+  aiFeedback?: {
+    score: number;
+    feedback: string;
+    strengths: string[];
+    improvements: string[];
+  };
 }
 
 function ScoringContent() {
@@ -319,7 +479,9 @@ function ScoringContent() {
   const [loading, setLoading] = useState(true);
   const [scoringData, setScoringData] = useState<ScoringPageData | null>(null);
   const [displayScore, setDisplayScore] = useState(0);
-  const [phase, setPhase] = useState<"loading" | "animating" | "revealing" | "complete">("loading");
+  const [phase, setPhase] = useState<
+    "loading" | "animating" | "revealing" | "complete"
+  >("loading");
 
   useEffect(() => {
     loadScoringData();
@@ -354,12 +516,15 @@ function ScoringContent() {
         session,
         task,
         gameType: task.type,
-        aiFeedback: session.ai_feedback ? {
-          score: session.ai_feedback.score,
-          feedback: session.ai_feedback.comment,
-          strengths: (session.ai_feedback.details as any)?.strengths || [],
-          improvements: (session.ai_feedback.details as any)?.improvements || [],
-        } : undefined,
+        aiFeedback: session.ai_feedback
+          ? {
+              score: session.ai_feedback.score,
+              feedback: session.ai_feedback.comment,
+              strengths: (session.ai_feedback.details as any)?.strengths || [],
+              improvements:
+                (session.ai_feedback.details as any)?.improvements || [],
+            }
+          : undefined,
       };
 
       setScoringData(data);
@@ -396,7 +561,12 @@ function ScoringContent() {
 
         // Celebration for high scores
         if (targetScore >= 800) {
-          confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 }, colors: ["#00E5FF", "#39FF14", "#FFD700", "#FF00FF"] });
+          confetti({
+            particleCount: 150,
+            spread: 100,
+            origin: { y: 0.6 },
+            colors: ["#00E5FF", "#39FF14", "#FFD700", "#FF00FF"],
+          });
         }
 
         setTimeout(() => setPhase("complete"), 1000);
@@ -407,7 +577,11 @@ function ScoringContent() {
   if (loading) {
     return (
       <main className="min-h-screen grid-background flex items-center justify-center">
-        <motion.div className="text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+        <motion.div
+          className="text-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+        >
           <Sparkles className="w-16 h-16 text-neon-cyan animate-pulse mx-auto mb-4" />
           <p className="text-foreground/70">Loading results...</p>
         </motion.div>
@@ -420,9 +594,14 @@ function ScoringContent() {
   const config = gameConfig[scoringData.gameType] || gameConfig.code;
   const EffectComponent = config.Effect;
   const finalScore = scoringData.session.final_score || 0;
-  const timeSpent = scoringData.session.end_time && scoringData.session.start_time
-    ? Math.floor((new Date(scoringData.session.end_time).getTime() - new Date(scoringData.session.start_time).getTime()) / 1000)
-    : 0;
+  const timeSpent =
+    scoringData.session.end_time && scoringData.session.start_time
+      ? Math.floor(
+          (new Date(scoringData.session.end_time).getTime() -
+            new Date(scoringData.session.start_time).getTime()) /
+            1000
+        )
+      : 0;
   const timeLimit = scoringData.task.time_limit || 1800;
 
   // Calculate grade
@@ -440,39 +619,73 @@ function ScoringContent() {
 
   return (
     <main className="min-h-screen grid-background flex items-center justify-center p-4">
-      <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-2xl">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="w-full max-w-2xl"
+      >
         {/* Main Card */}
-        <div className={`relative overflow-hidden rounded-3xl border-2 ${config.color.replace("text-", "border-")}/50 bg-black/80 backdrop-blur-xl`}>
+        <div
+          className={`relative overflow-hidden rounded-3xl border-2 ${config.color.replace(
+            "text-",
+            "border-"
+          )}/50 bg-black/80 backdrop-blur-xl`}
+        >
           {/* Header with game type */}
-          <div className={`relative py-6 px-8 ${config.bgColor}/10 border-b border-white/10`}>
+          <div
+            className={`relative py-6 px-8 ${config.bgColor}/10 border-b border-white/10`}
+          >
             <div className="flex items-center justify-center gap-3">
               <div className={config.color}>{config.icon}</div>
-              <GlitchText text={config.label} as="h1" className={`text-2xl md:text-3xl ${config.color}`} />
+              <GlitchText
+                text={config.label}
+                as="h1"
+                className={`text-2xl md:text-3xl ${config.color}`}
+              />
             </div>
-            <p className="text-center text-foreground/50 mt-2">{scoringData.task.title}</p>
+            <p className="text-center text-foreground/50 mt-2">
+              {scoringData.task.title}
+            </p>
           </div>
 
           {/* Content */}
           <div className="p-8">
             {/* Game-specific effect */}
-            <EffectComponent score={finalScore} isAnimating={phase === "animating"} />
+            <EffectComponent
+              score={finalScore}
+              isAnimating={phase === "animating"}
+            />
 
             {/* Score Display */}
             <div className="text-center mb-8">
               <motion.div
                 className="relative inline-block"
                 animate={phase === "animating" ? { scale: [1, 1.02, 1] } : {}}
-                transition={{ duration: 0.5, repeat: phase === "animating" ? Infinity : 0 }}
+                transition={{
+                  duration: 0.5,
+                  repeat: phase === "animating" ? Infinity : 0,
+                }}
               >
-                <div className={`text-7xl md:text-8xl font-bold font-mono ${config.color}`}>{displayScore}</div>
+                <div
+                  className={`text-7xl md:text-8xl font-bold font-mono ${config.color}`}
+                >
+                  {displayScore}
+                </div>
                 <div className="text-sm text-foreground/50 mt-1">POINTS</div>
               </motion.div>
 
               {/* Grade Badge */}
               <AnimatePresence>
                 {phase === "complete" && (
-                  <motion.div initial={{ scale: 0, rotate: -180 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 200 }} className="mt-4">
-                    <span className={`text-5xl font-bold ${gradeInfo.color}`}>{gradeInfo.grade}</span>
+                  <motion.div
+                    initial={{ scale: 0, rotate: -180 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={{ type: "spring", stiffness: 200 }}
+                    className="mt-4"
+                  >
+                    <span className={`text-5xl font-bold ${gradeInfo.color}`}>
+                      {gradeInfo.grade}
+                    </span>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -481,22 +694,35 @@ function ScoringContent() {
             {/* Stats Grid */}
             <AnimatePresence>
               {(phase === "revealing" || phase === "complete") && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-3 gap-4 mb-6">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="grid grid-cols-3 gap-4 mb-6"
+                >
                   <div className="text-center p-4 rounded-xl bg-white/5 border border-white/10">
                     <Target className="w-5 h-5 text-neon-cyan mx-auto mb-2" />
-                    <div className="text-xl font-bold text-neon-cyan">{finalScore}</div>
+                    <div className="text-xl font-bold text-neon-cyan">
+                      {finalScore}
+                    </div>
                     <div className="text-xs text-foreground/50">Score</div>
                   </div>
                   <div className="text-center p-4 rounded-xl bg-white/5 border border-white/10">
                     <Timer className="w-5 h-5 text-neon-green mx-auto mb-2" />
                     <div className="text-xl font-bold text-neon-green">
-                      {Math.floor(timeSpent / 60)}:{(timeSpent % 60).toString().padStart(2, "0")}
+                      {Math.floor(timeSpent / 60)}:
+                      {(timeSpent % 60).toString().padStart(2, "0")}
                     </div>
                     <div className="text-xs text-foreground/50">Time</div>
                   </div>
                   <div className="text-center p-4 rounded-xl bg-white/5 border border-white/10">
                     <Zap className="w-5 h-5 text-neon-yellow mx-auto mb-2" />
-                    <div className="text-xl font-bold text-neon-yellow">{Math.max(0, Math.round(((timeLimit - timeSpent) / timeLimit) * 100))}%</div>
+                    <div className="text-xl font-bold text-neon-yellow">
+                      {Math.max(
+                        0,
+                        Math.round(((timeLimit - timeSpent) / timeLimit) * 100)
+                      )}
+                      %
+                    </div>
                     <div className="text-xs text-foreground/50">Time Left</div>
                   </div>
                 </motion.div>
@@ -506,26 +732,44 @@ function ScoringContent() {
             {/* AI Feedback Section (for draw game) */}
             <AnimatePresence>
               {phase === "complete" && scoringData.aiFeedback && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-6 p-5 rounded-xl bg-neon-purple/10 border border-neon-purple/30">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mb-6 p-5 rounded-xl bg-neon-purple/10 border border-neon-purple/30"
+                >
                   <div className="flex items-center gap-2 mb-4">
                     <Brain className="w-5 h-5 text-neon-purple" />
-                    <h3 className="text-lg font-bold text-neon-purple">AI Feedback</h3>
-                    <span className="ml-auto text-2xl font-bold text-neon-purple">{scoringData.aiFeedback.score}/100</span>
+                    <h3 className="text-lg font-bold text-neon-purple">
+                      AI Feedback
+                    </h3>
+                    <span className="ml-auto text-2xl font-bold text-neon-purple">
+                      {scoringData.aiFeedback.score}/100
+                    </span>
                   </div>
-                  <p className="text-foreground/70 text-sm mb-4">{scoringData.aiFeedback.feedback}</p>
+                  <p className="text-foreground/70 text-sm mb-4">
+                    {scoringData.aiFeedback.feedback}
+                  </p>
                   {scoringData.aiFeedback.strengths.length > 0 && (
                     <div className="mb-3">
-                      <p className="text-neon-green text-sm font-semibold mb-1">✓ Strengths</p>
+                      <p className="text-neon-green text-sm font-semibold mb-1">
+                        ✓ Strengths
+                      </p>
                       <ul className="text-sm text-foreground/60 space-y-1 ml-4">
-                        {scoringData.aiFeedback.strengths.map((s, i) => (<li key={i}>• {s}</li>))}
+                        {scoringData.aiFeedback.strengths.map((s, i) => (
+                          <li key={i}>• {s}</li>
+                        ))}
                       </ul>
                     </div>
                   )}
                   {scoringData.aiFeedback.improvements.length > 0 && (
                     <div>
-                      <p className="text-neon-yellow text-sm font-semibold mb-1">⚡ Improvements</p>
+                      <p className="text-neon-yellow text-sm font-semibold mb-1">
+                        ⚡ Improvements
+                      </p>
                       <ul className="text-sm text-foreground/60 space-y-1 ml-4">
-                        {scoringData.aiFeedback.improvements.map((s, i) => (<li key={i}>• {s}</li>))}
+                        {scoringData.aiFeedback.improvements.map((s, i) => (
+                          <li key={i}>• {s}</li>
+                        ))}
                       </ul>
                     </div>
                   )}
@@ -536,12 +780,23 @@ function ScoringContent() {
             {/* Action Buttons */}
             <AnimatePresence>
               {phase === "complete" && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex gap-4">
-                  <NeonButton variant="outline" onClick={() => router.push("/station")} className="flex-1">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex gap-4"
+                >
+                  <NeonButton
+                    variant="outline"
+                    onClick={() => router.push("/station")}
+                    className="flex-1"
+                  >
                     <Home className="w-4 h-4" />
                     Back to Lobby
                   </NeonButton>
-                  <NeonButton onClick={() => router.push("/leaderboard")} className="flex-1">
+                  <NeonButton
+                    onClick={() => router.push("/leaderboard")}
+                    className="flex-1"
+                  >
                     <Trophy className="w-4 h-4" />
                     Leaderboard
                   </NeonButton>
@@ -557,7 +812,16 @@ function ScoringContent() {
 
 export default function ScoringPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen grid-background flex items-center justify-center"><div className="text-center"><Sparkles className="w-16 h-16 text-neon-cyan animate-pulse mx-auto mb-4" /><p className="text-foreground/70">Loading...</p></div></main>}>
+    <Suspense
+      fallback={
+        <main className="min-h-screen grid-background flex items-center justify-center">
+          <div className="text-center">
+            <Sparkles className="w-16 h-16 text-neon-cyan animate-pulse mx-auto mb-4" />
+            <p className="text-foreground/70">Loading...</p>
+          </div>
+        </main>
+      }
+    >
       <ScoringContent />
     </Suspense>
   );

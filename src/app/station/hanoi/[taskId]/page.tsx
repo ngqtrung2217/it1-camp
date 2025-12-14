@@ -209,14 +209,18 @@ export default function HanoiTaskPage() {
 
   const handleTimeUp = async () => {
     if (!session || !task) return;
-    
+
     toast.error("Time is up!");
     const disks = task?.assets?.num_disks || 4;
     const minMoves = Math.pow(2, disks) - 1;
 
     // Save session with 0 score
     await SessionService.update(session.id, {
-      submission_data: JSON.stringify({ moves: 0, time: task.time_limit || 1200, completed: false }),
+      submission_data: JSON.stringify({
+        moves: 0,
+        time: task.time_limit || 1200,
+        completed: false,
+      }),
       status: "completed",
       end_time: new Date().toISOString(),
       final_score: 0,
@@ -268,6 +272,8 @@ export default function HanoiTaskPage() {
           <BlindOverlay
             isEnabled={blindMode.isEnabled}
             countdownSeconds={blindMode.countdownSeconds}
+            isLoading={blindMode.isLoading}
+            gameStarted={true}
           >
             <HanoiEngine
               taskId={task.id}

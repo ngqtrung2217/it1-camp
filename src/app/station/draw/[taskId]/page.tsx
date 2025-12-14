@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowLeft, Palette, Loader2 } from "lucide-react";
 import { NeonButton } from "@/components/ui";
+import { BlindOverlay, useBlindMode } from "@/components/ui";
 import { DrawEngine, GameResultScreen } from "@/components/games";
 import { AIScoringOverlay } from "@/components/games/AIScoringOverlay";
 import {
@@ -30,9 +31,11 @@ export default function DrawTaskPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
+  const blindMode = useBlindMode();
   const [task, setTask] = useState<Task | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [gameStarted, setGameStarted] = useState(true); // Set true because game starts immediately
 
   // Result state
   const [showResult, setShowResult] = useState(false);
@@ -390,21 +393,28 @@ export default function DrawTaskPage() {
           </div>
         </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+        <BlindOverlay
+          isEnabled={blindMode.isEnabled}
+          countdownSeconds={blindMode.countdownSeconds}
+          isLoading={blindMode.isLoading}
+          gameStarted={gameStarted}
         >
-          <DrawEngine
-            taskId={task.id}
-            prompt={
-              (task.assets as any)?.prompt || task.description || task.title
-            }
-            referenceImageUrl={task.assets?.reference_image_url}
-            timeLimit={task.time_limit || 1800}
-            onSubmit={handleSubmit}
-            onTimeUp={handleTimeUp}
-          />
-        </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <DrawEngine
+              taskId={task.id}
+              prompt={
+                (task.assets as any)?.prompt || task.description || task.title
+              }
+              referenceImageUrl={task.assets?.reference_image_url}
+              timeLimit={task.time_limit || 1800}
+              onSubmit={handleSubmit}
+              onTimeUp={handleTimeUp}
+            />
+          </motion.div>
+        </BlindOverlay>
       </div>
     </main>
   );

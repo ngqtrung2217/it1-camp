@@ -13,7 +13,10 @@ import type {
   SocketEvents,
   GlobalSetting,
 } from "../src/types/database";
-import { EventSettingsService, DeviceService } from "../src/lib/supabase-service";
+import {
+  EventSettingsService,
+  DeviceService,
+} from "../src/lib/supabase-service";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME || "localhost";
@@ -229,7 +232,7 @@ app.prepare().then(() => {
 
         // Check if device exists in database first
         let dbDevice = await DeviceService.getByFingerprint(fingerprint);
-        
+
         let device = Array.from(state.devices.values()).find(
           (d) => d.fingerprint === fingerprint
         );
@@ -338,14 +341,16 @@ app.prepare().then(() => {
         if (!requireApproval) {
           // Only blocked devices cannot proceed
           if (device.status === "blocked") {
-            socket.emit("registration_failed", { reason: "Device blocked by admin" });
+            socket.emit("registration_failed", {
+              reason: "Device blocked by admin",
+            });
             return;
           }
         } else {
           // If approval is required, only approved devices can proceed
           if (device.status !== "approved") {
-            socket.emit("registration_failed", { 
-              reason: "Device must be approved before playing" 
+            socket.emit("registration_failed", {
+              reason: "Device must be approved before playing",
             });
             return;
           }

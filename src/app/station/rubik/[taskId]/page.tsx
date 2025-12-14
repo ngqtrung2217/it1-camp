@@ -191,7 +191,7 @@ export default function RubikTaskPage() {
       }
 
       setFinalScore(score);
-      
+
       // Redirect to scoring page with sessionId
       router.push(`/scoring?sessionId=${session.id}`);
     } catch (error) {
@@ -241,17 +241,21 @@ export default function RubikTaskPage() {
             onSubmit={handleSubmit}
             onTimeUp={async () => {
               if (!session) return;
-              
+
               toast.error("Time is up!");
-              
+
               // Save session with 0 score
               await SessionService.update(session.id, {
-                submission_data: JSON.stringify({ moves: 0, time: task.time_limit || 1800, solved: false }),
+                submission_data: JSON.stringify({
+                  moves: 0,
+                  time: task.time_limit || 1800,
+                  solved: false,
+                }),
                 status: "completed",
                 end_time: new Date().toISOString(),
                 final_score: 0,
               });
-              
+
               setFinalScore(0);
               router.push(`/scoring?sessionId=${session.id}`);
             }}

@@ -9,7 +9,7 @@ export default function StationLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  
+
   // Don't apply guard to the main station page (lobby)
   if (pathname === "/station") {
     return <>{children}</>;

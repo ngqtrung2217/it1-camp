@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { TypingEngine } from "@/components/games";
-import { NeonButton, BlindOverlay, useBlindMode } from "@/components/ui";
+import { NeonButton } from "@/components/ui";
 import {
   TaskService,
   SessionService,
@@ -23,7 +23,6 @@ interface TypingTaskPageProps {
 
 export default function TypingTaskPage({ params }: TypingTaskPageProps) {
   const router = useRouter();
-  const blindMode = useBlindMode();
   const [task, setTask] = useState<Task | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -32,11 +31,6 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
     taskId: string;
   } | null>(null);
   const [, setFinalScore] = useState(0);
-
-  // Debug blindMode
-  useEffect(() => {
-    console.log("[TypingTaskPage] blindMode changed:", blindMode);
-  }, [blindMode]);
 
   // Unwrap params
   useEffect(() => {
@@ -209,18 +203,22 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
   // Handle time up
   const handleTimeUp = async () => {
     if (!session) return;
-    
+
     console.log("Time's up!");
     toast.error("Time is up!");
-    
+
     // Save session with 0 score
     await SessionService.update(session.id, {
-      submission_data: JSON.stringify({ wpm: 0, accuracy: 0, time: task?.time_limit || 300 }),
+      submission_data: JSON.stringify({
+        wpm: 0,
+        accuracy: 0,
+        time: task?.time_limit || 300,
+      }),
       status: "completed",
       end_time: new Date().toISOString(),
       final_score: 0,
     });
-    
+
     setFinalScore(0);
     router.push(`/scoring?sessionId=${session.id}`);
   };
@@ -292,19 +290,14 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
         animate={{ opacity: 1, y: 0 }}
         className="flex-1 min-h-0"
       >
-        <BlindOverlay
-          isEnabled={blindMode.isEnabled}
-          countdownSeconds={blindMode.countdownSeconds}
-        >
-          <TypingEngine
-            taskId={task.id}
-            textContent={textContent}
-            language={language}
-            timeLimit={task.time_limit || 300}
-            onSubmit={handleSubmit}
-            onTimeUp={handleTimeUp}
-          />
-        </BlindOverlay>
+        <TypingEngine
+          taskId={task.id}
+          textContent={textContent}
+          language={language}
+          timeLimit={task.time_limit || 300}
+          onSubmit={handleSubmit}
+          onTimeUp={handleTimeUp}
+        />
       </motion.div>
     </div>
   );

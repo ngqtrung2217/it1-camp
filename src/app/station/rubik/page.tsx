@@ -16,7 +16,7 @@ import {
   Star,
   Zap,
 } from "lucide-react";
-import { NeonCard, NeonButton, GlitchText, StatusBadge, BlindOverlay, useBlindMode } from "@/components/ui";
+import { NeonCard, NeonButton, GlitchText, StatusBadge } from "@/components/ui";
 import { BigTimer } from "@/components/ui/Timer";
 import {
   getTasksByType,
@@ -61,7 +61,6 @@ const MEMORIZE_DECREASE = 0.3;
 
 export default function RubikChallengePage() {
   const router = useRouter();
-  const blindMode = useBlindMode();
 
   // State
   const [loading, setLoading] = useState(true);
@@ -579,18 +578,14 @@ export default function RubikChallengePage() {
             </div>
 
             {/* Grid */}
-            <BlindOverlay
-              isEnabled={blindMode.isEnabled && gameState.phase === "input"}
-              countdownSeconds={blindMode.countdownSeconds}
-            >
-              <NeonCard className="p-6">
-                <div
-                  className="grid gap-2 mx-auto"
-                  style={{
-                    gridTemplateColumns: `repeat(${GRID_SIZE}, 1fr)`,
-                    maxWidth: "300px",
-                  }}
-                >
+            <NeonCard className="p-6">
+              <div
+                className="grid gap-2 mx-auto"
+                style={{
+                  gridTemplateColumns: `repeat(${GRID_SIZE}, 1fr)`,
+                  maxWidth: "300px",
+                }}
+              >
                 {(gameState.phase === "memorize" || gameState.phase === "result"
                   ? gameState.pattern
                   : gameState.userPattern
@@ -638,7 +633,6 @@ export default function RubikChallengePage() {
                 })}
               </div>
             </NeonCard>
-            </BlindOverlay>
 
             {/* Color Palette (only during input phase) */}
             {gameState.phase === "input" && (

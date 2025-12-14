@@ -68,8 +68,6 @@ export function PatternEngine({
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
 
-
-
   // Track elapsed time
   useEffect(() => {
     if (gameState === "idle" || gameState === "complete" || isPaused) return;
@@ -112,17 +110,23 @@ export function PatternEngine({
       // Finished showing pattern
       setTimeout(() => {
         setGameState("playing");
-        setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: false })));
+        setGrid((prevGrid) =>
+          prevGrid.map((cell) => ({ ...cell, active: false }))
+        );
       }, 500);
       return;
     }
 
     // Show current cell in pattern
     const cellId = pattern[showingIndex];
-    setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: cell.id === cellId })));
+    setGrid((prevGrid) =>
+      prevGrid.map((cell) => ({ ...cell, active: cell.id === cellId }))
+    );
 
     const timer = setTimeout(() => {
-      setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: false })));
+      setGrid((prevGrid) =>
+        prevGrid.map((cell) => ({ ...cell, active: false }))
+      );
       setTimeout(() => {
         setShowingIndex((prev) => prev + 1);
       }, 300);
@@ -132,50 +136,65 @@ export function PatternEngine({
   }, [gameState, showingIndex, pattern, isPaused]);
 
   // Handle cell click
-  const handleCellClick = useCallback((cellId: number) => {
-    if (gameState !== "playing" || isPaused) return;
+  const handleCellClick = useCallback(
+    (cellId: number) => {
+      if (gameState !== "playing" || isPaused) return;
 
-    const newUserPattern = [...userPattern, cellId];
-    setUserPattern(newUserPattern);
+      const newUserPattern = [...userPattern, cellId];
+      setUserPattern(newUserPattern);
 
-    // Flash cell
-    setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: cell.id === cellId })));
-    setTimeout(() => {
-      setGrid((prevGrid) => prevGrid.map((cell) => ({ ...cell, active: false })));
-    }, 200);
-
-    // Check if pattern matches so far
-    const isCorrect = pattern[newUserPattern.length - 1] === cellId;
-
-    if (!isCorrect) {
-      // Wrong answer
-      playSound?.("error");
-      setGameState("checking");
-      setStreak(0);
+      // Flash cell
+      setGrid((prevGrid) =>
+        prevGrid.map((cell) => ({ ...cell, active: cell.id === cellId }))
+      );
       setTimeout(() => {
-        setGameState("idle");
-      }, 1500);
-      return;
-    }
+        setGrid((prevGrid) =>
+          prevGrid.map((cell) => ({ ...cell, active: false }))
+        );
+      }, 200);
 
-    // Check if pattern complete
-    if (newUserPattern.length === pattern.length) {
-      // Correct!
-      playSound?.("success");
-      setCorrectCount((prev) => prev + 1);
-      setStreak((prev) => prev + 1);
-      setGameState("checking");
+      // Check if pattern matches so far
+      const isCorrect = pattern[newUserPattern.length - 1] === cellId;
 
-      setTimeout(() => {
-        // Next level
-        setCurrentLevel((prev) => prev + 1);
-        if (currentLevel % 3 === 0) {
-          setPatternLength((prev) => prev + PATTERN_LENGTH_INCREMENT);
-        }
-        handleStart();
-      }, 1000);
-    }
-  }, [gameState, isPaused, userPattern, pattern, playSound, currentLevel, handleStart]);
+      if (!isCorrect) {
+        // Wrong answer
+        playSound?.("error");
+        setGameState("checking");
+        setStreak(0);
+        setTimeout(() => {
+          setGameState("idle");
+        }, 1500);
+        return;
+      }
+
+      // Check if pattern complete
+      if (newUserPattern.length === pattern.length) {
+        // Correct!
+        playSound?.("success");
+        setCorrectCount((prev) => prev + 1);
+        setStreak((prev) => prev + 1);
+        setGameState("checking");
+
+        setTimeout(() => {
+          // Next level
+          setCurrentLevel((prev) => prev + 1);
+          if (currentLevel % 3 === 0) {
+            setPatternLength((prev) => prev + PATTERN_LENGTH_INCREMENT);
+          }
+          handleStart();
+        }, 1000);
+      }
+    },
+    [
+      gameState,
+      isPaused,
+      userPattern,
+      pattern,
+      playSound,
+      currentLevel,
+      handleStart,
+    ]
+  );
 
   // Handle pause/resume
   const togglePause = () => {
@@ -215,8 +234,6 @@ export function PatternEngine({
             Watch the pattern and repeat it from memory
           </p>
         </div>
-
-
       </div>
 
       {/* Game area */}

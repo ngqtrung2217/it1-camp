@@ -33,8 +33,12 @@ interface DrawingSubmission {
 export default function GalleryPage() {
   const [submissions, setSubmissions] = useState<DrawingSubmission[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedImage, setSelectedImage] = useState<DrawingSubmission | null>(null);
-  const [filterScore, setFilterScore] = useState<"all" | "scored" | "unscored">("all");
+  const [selectedImage, setSelectedImage] = useState<DrawingSubmission | null>(
+    null
+  );
+  const [filterScore, setFilterScore] = useState<"all" | "scored" | "unscored">(
+    "all"
+  );
 
   useEffect(() => {
     loadSubmissions();
@@ -43,11 +47,12 @@ export default function GalleryPage() {
   const loadSubmissions = async () => {
     try {
       setLoading(true);
-      
+
       // Query sessions with draw tasks and image submissions
       const { data, error } = await supabase
         .from("sessions")
-        .select(`
+        .select(
+          `
           id,
           final_score,
           ai_feedback,
@@ -55,7 +60,8 @@ export default function GalleryPage() {
           created_at,
           team:teams!inner(id, name),
           task:tasks!inner(id, title, type)
-        `)
+        `
+        )
         .eq("task.type", "draw")
         .not("submission_data", "is", null)
         .order("created_at", { ascending: false });
@@ -70,10 +76,14 @@ export default function GalleryPage() {
         .map((session: any) => {
           // submission_data is the Cloudinary URL or data URL
           let imageUrl = session.submission_data;
-          
+
           // Handle if it's stored as JSON object
           if (typeof imageUrl === "object" && imageUrl !== null) {
-            imageUrl = imageUrl.dataUrl || imageUrl.imageUrl || imageUrl.image || imageUrl.url;
+            imageUrl =
+              imageUrl.dataUrl ||
+              imageUrl.imageUrl ||
+              imageUrl.image ||
+              imageUrl.url;
           }
 
           if (!imageUrl || typeof imageUrl !== "string") {
@@ -121,7 +131,9 @@ export default function GalleryPage() {
   const downloadImage = (submission: DrawingSubmission) => {
     const link = document.createElement("a");
     link.href = submission.image_url;
-    link.download = `${submission.team_name}_${submission.task_title}_${new Date(submission.submitted_at).toISOString()}.png`;
+    link.download = `${submission.team_name}_${
+      submission.task_title
+    }_${new Date(submission.submitted_at).toISOString()}.png`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -162,7 +174,8 @@ export default function GalleryPage() {
               <option value="unscored">Unscored Only</option>
             </select>
             <span className="text-sm text-foreground/50">
-              {filteredSubmissions.length} {filteredSubmissions.length === 1 ? "submission" : "submissions"}
+              {filteredSubmissions.length}{" "}
+              {filteredSubmissions.length === 1 ? "submission" : "submissions"}
             </span>
           </div>
 
@@ -201,41 +214,40 @@ export default function GalleryPage() {
                     className="cursor-pointer hover:scale-105 transition-transform"
                     onClick={() => setSelectedImage(submission)}
                   >
-                  <NeonCard
-                    variant="cyan"
-                    className="p-4"
-                  >
-                    {/* Image */}
-                    <div className="relative aspect-square rounded-lg overflow-hidden mb-3 bg-background-secondary">
-                      <img
-                        src={submission.image_url}
-                        alt={`${submission.team_name} - ${submission.task_title}`}
-                        className="w-full h-full object-contain"
-                      />
-                      {submission.score !== null && (
-                        <div className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-neon-green/90 backdrop-blur text-xs font-bold">
-                          {submission.score} pts
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Info */}
-                    <div className="space-y-2">
-                      <h3 className="font-semibold text-foreground line-clamp-1">
-                        {submission.team_name}
-                      </h3>
-                      <p className="text-sm text-foreground/60 line-clamp-1">
-                        {submission.task_title}
-                      </p>
-                      <div className="flex items-center justify-between text-xs text-foreground/50">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {new Date(submission.submitted_at).toLocaleDateString()}
-                        </span>
-                        <Eye className="w-4 h-4 text-neon-cyan" />
+                    <NeonCard variant="cyan" className="p-4">
+                      {/* Image */}
+                      <div className="relative aspect-square rounded-lg overflow-hidden mb-3 bg-background-secondary">
+                        <img
+                          src={submission.image_url}
+                          alt={`${submission.team_name} - ${submission.task_title}`}
+                          className="w-full h-full object-contain"
+                        />
+                        {submission.score !== null && (
+                          <div className="absolute top-2 right-2 px-2 py-1 rounded-lg bg-neon-green/90 backdrop-blur text-xs font-bold">
+                            {submission.score} pts
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  </NeonCard>
+
+                      {/* Info */}
+                      <div className="space-y-2">
+                        <h3 className="font-semibold text-foreground line-clamp-1">
+                          {submission.team_name}
+                        </h3>
+                        <p className="text-sm text-foreground/60 line-clamp-1">
+                          {submission.task_title}
+                        </p>
+                        <div className="flex items-center justify-between text-xs text-foreground/50">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {new Date(
+                              submission.submitted_at
+                            ).toLocaleDateString()}
+                          </span>
+                          <Eye className="w-4 h-4 text-neon-cyan" />
+                        </div>
+                      </div>
+                    </NeonCard>
                   </div>
                 </motion.div>
               ))}
@@ -293,7 +305,9 @@ export default function GalleryPage() {
                       <div className="flex items-center gap-2 text-foreground/80">
                         <Calendar className="w-5 h-5 text-neon-cyan" />
                         <span>
-                          {new Date(selectedImage.submitted_at).toLocaleString()}
+                          {new Date(
+                            selectedImage.submitted_at
+                          ).toLocaleString()}
                         </span>
                       </div>
                       {selectedImage.score !== null && (

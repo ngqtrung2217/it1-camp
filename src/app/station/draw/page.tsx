@@ -21,7 +21,14 @@ import {
   CheckCircle,
   Star,
 } from "lucide-react";
-import { NeonCard, NeonButton, GlitchText, StatusBadge, BlindOverlay, useBlindMode } from "@/components/ui";
+import {
+  NeonCard,
+  NeonButton,
+  GlitchText,
+  StatusBadge,
+  useBlindMode,
+} from "@/components/ui";
+import { BlindOverlay } from "@/components/ui/BlindOverlay"; // Import directly to avoid circular deps
 import { BigTimer } from "@/components/ui/Timer";
 import {
   getTasksByType,
@@ -680,28 +687,30 @@ export default function DrawChallengePage() {
           </div>
         ) : (
           // Drawing Canvas
-          <div className="grid lg:grid-cols-[1fr_auto] gap-6">
-            {/* Canvas Area */}
-            <div className="space-y-4">
-              {/* Prompt Display */}
-              <NeonCard className="p-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-sm text-foreground/50">Draw:</span>
-                    <span className="ml-2 font-medium text-neon-purple">
-                      &ldquo;{prompt}&rdquo;
-                    </span>
+          <BlindOverlay
+            isEnabled={blindMode.isEnabled}
+            countdownSeconds={blindMode.countdownSeconds}
+              isLoading={blindMode.isLoading}
+              gameStarted={gameStarted}
+            >
+            <div className="grid lg:grid-cols-[1fr_auto] gap-6">
+              {/* Canvas Area */}
+              <div className="space-y-4">
+                {/* Prompt Display */}
+                <NeonCard className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-sm text-foreground/50">Draw:</span>
+                      <span className="ml-2 font-medium text-neon-purple">
+                        &ldquo;{prompt}&rdquo;
+                      </span>
+                    </div>
+                    <StatusBadge status="Drawing" variant="info" pulse />
                   </div>
-                  <StatusBadge status="Drawing" variant="info" pulse />
-                </div>
-              </NeonCard>
+                </NeonCard>
 
-              {/* Canvas */}
-              <NeonCard className="p-0 overflow-hidden">
-                <BlindOverlay
-                  isEnabled={blindMode.isEnabled}
-                  countdownSeconds={blindMode.countdownSeconds}
-                >
+                {/* Canvas */}
+                <NeonCard className="p-0 overflow-hidden">
                   <div ref={containerRef} className="relative bg-[#0a0a0a]">
                     <canvas
                       ref={canvasRef}
@@ -712,145 +721,145 @@ export default function DrawChallengePage() {
                       onMouseLeave={handleMouseUp}
                     />
                   </div>
-                </BlindOverlay>
-              </NeonCard>
+                </NeonCard>
 
-              {/* Submit Button */}
-              <NeonButton
-                variant="primary"
-                size="lg"
-                onClick={submitDrawing}
-                disabled={isGrading}
-                className="w-full gap-2"
-              >
-                {isGrading ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
-                    Grading...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="w-5 h-5" />
-                    Submit Drawing
-                  </>
-                )}
-              </NeonButton>
-            </div>
+                {/* Submit Button */}
+                <NeonButton
+                  variant="primary"
+                  size="lg"
+                  onClick={submitDrawing}
+                  disabled={isGrading}
+                  className="w-full gap-2"
+                >
+                  {isGrading ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+                      Grading...
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-5 h-5" />
+                      Submit Drawing
+                    </>
+                  )}
+                </NeonButton>
+              </div>
 
-            {/* Toolbar */}
-            <div className="lg:w-16 flex lg:flex-col gap-2">
-              {/* Tools */}
-              <NeonCard className="p-2">
-                <div className="flex lg:flex-col gap-1">
-                  {[
-                    { id: "pencil" as Tool, icon: Pencil },
-                    { id: "eraser" as Tool, icon: Eraser },
-                    { id: "line" as Tool, icon: Minus },
-                    { id: "rectangle" as Tool, icon: Square },
-                    { id: "circle" as Tool, icon: Circle },
-                  ].map((t) => (
-                    <motion.button
-                      key={t.id}
-                      onClick={() => setTool(t.id)}
-                      className={`p-2 rounded-lg transition-colors ${
-                        tool === t.id
-                          ? "bg-neon-purple text-white"
-                          : "bg-background-secondary/50 hover:bg-background-secondary"
-                      }`}
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                    >
-                      <t.icon className="w-5 h-5" />
-                    </motion.button>
-                  ))}
-                </div>
-              </NeonCard>
+              {/* Toolbar */}
+              <div className="lg:w-16 flex lg:flex-col gap-2">
+                {/* Tools */}
+                <NeonCard className="p-2">
+                  <div className="flex lg:flex-col gap-1">
+                    {[
+                      { id: "pencil" as Tool, icon: Pencil },
+                      { id: "eraser" as Tool, icon: Eraser },
+                      { id: "line" as Tool, icon: Minus },
+                      { id: "rectangle" as Tool, icon: Square },
+                      { id: "circle" as Tool, icon: Circle },
+                    ].map((t) => (
+                      <motion.button
+                        key={t.id}
+                        onClick={() => setTool(t.id)}
+                        className={`p-2 rounded-lg transition-colors ${
+                          tool === t.id
+                            ? "bg-neon-purple text-white"
+                            : "bg-background-secondary/50 hover:bg-background-secondary"
+                        }`}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                      >
+                        <t.icon className="w-5 h-5" />
+                      </motion.button>
+                    ))}
+                  </div>
+                </NeonCard>
 
-              {/* Colors */}
-              <NeonCard className="p-2">
-                <div className="flex lg:flex-col gap-1 flex-wrap">
-                  {COLORS.map((c) => (
-                    <motion.button
-                      key={c}
-                      onClick={() => setColor(c)}
-                      className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                        color === c
-                          ? "border-white scale-125"
-                          : "border-transparent"
-                      }`}
-                      style={{ backgroundColor: c }}
-                      whileHover={{ scale: 1.2 }}
-                      whileTap={{ scale: 0.9 }}
-                    />
-                  ))}
-                </div>
-              </NeonCard>
-
-              {/* Brush Sizes */}
-              <NeonCard className="p-2">
-                <div className="flex lg:flex-col gap-1">
-                  {BRUSH_SIZES.map((size) => (
-                    <motion.button
-                      key={size}
-                      onClick={() => setBrushSize(size)}
-                      className={`p-2 rounded-lg flex items-center justify-center ${
-                        brushSize === size
-                          ? "bg-neon-purple"
-                          : "bg-background-secondary/50 hover:bg-background-secondary"
-                      }`}
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                    >
-                      <div
-                        className="rounded-full bg-white"
-                        style={{ width: size, height: size }}
+                {/* Colors */}
+                <NeonCard className="p-2">
+                  <div className="flex lg:flex-col gap-1 flex-wrap">
+                    {COLORS.map((c) => (
+                      <motion.button
+                        key={c}
+                        onClick={() => setColor(c)}
+                        className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                          color === c
+                            ? "border-white scale-125"
+                            : "border-transparent"
+                        }`}
+                        style={{ backgroundColor: c }}
+                        whileHover={{ scale: 1.2 }}
+                        whileTap={{ scale: 0.9 }}
                       />
-                    </motion.button>
-                  ))}
-                </div>
-              </NeonCard>
+                    ))}
+                  </div>
+                </NeonCard>
 
-              {/* Actions */}
-              <NeonCard className="p-2">
-                <div className="flex lg:flex-col gap-1">
-                  <motion.button
-                    onClick={undo}
-                    disabled={actions.length === 0}
-                    className="p-2 rounded-lg bg-background-secondary/50 hover:bg-background-secondary disabled:opacity-30"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                  >
-                    <Undo2 className="w-5 h-5" />
-                  </motion.button>
-                  <motion.button
-                    onClick={redo}
-                    disabled={redoStack.length === 0}
-                    className="p-2 rounded-lg bg-background-secondary/50 hover:bg-background-secondary disabled:opacity-30"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                  >
-                    <Redo2 className="w-5 h-5" />
-                  </motion.button>
-                  <motion.button
-                    onClick={clearCanvas}
-                    className="p-2 rounded-lg bg-background-secondary/50 hover:bg-neon-red/20 text-neon-red"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </motion.button>
-                  <motion.button
-                    onClick={downloadImage}
-                    className="p-2 rounded-lg bg-background-secondary/50 hover:bg-background-secondary"
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                  >
-                    <Download className="w-5 h-5" />
-                  </motion.button>
-                </div>
-              </NeonCard>
+                {/* Brush Sizes */}
+                <NeonCard className="p-2">
+                  <div className="flex lg:flex-col gap-1">
+                    {BRUSH_SIZES.map((size) => (
+                      <motion.button
+                        key={size}
+                        onClick={() => setBrushSize(size)}
+                        className={`p-2 rounded-lg flex items-center justify-center ${
+                          brushSize === size
+                            ? "bg-neon-purple"
+                            : "bg-background-secondary/50 hover:bg-background-secondary"
+                        }`}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                      >
+                        <div
+                          className="rounded-full bg-white"
+                          style={{ width: size, height: size }}
+                        />
+                      </motion.button>
+                    ))}
+                  </div>
+                </NeonCard>
+
+                {/* Actions */}
+                <NeonCard className="p-2">
+                  <div className="flex lg:flex-col gap-1">
+                    <motion.button
+                      onClick={undo}
+                      disabled={actions.length === 0}
+                      className="p-2 rounded-lg bg-background-secondary/50 hover:bg-background-secondary disabled:opacity-30"
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                    >
+                      <Undo2 className="w-5 h-5" />
+                    </motion.button>
+                    <motion.button
+                      onClick={redo}
+                      disabled={redoStack.length === 0}
+                      className="p-2 rounded-lg bg-background-secondary/50 hover:bg-background-secondary disabled:opacity-30"
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                    >
+                      <Redo2 className="w-5 h-5" />
+                    </motion.button>
+                    <motion.button
+                      onClick={clearCanvas}
+                      className="p-2 rounded-lg bg-background-secondary/50 hover:bg-neon-red/20 text-neon-red"
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </motion.button>
+                    <motion.button
+                      onClick={downloadImage}
+                      className="p-2 rounded-lg bg-background-secondary/50 hover:bg-background-secondary"
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                    >
+                      <Download className="w-5 h-5" />
+                    </motion.button>
+                  </div>
+                </NeonCard>
+              </div>
             </div>
-          </div>
+          </BlindOverlay>
         )}
       </main>
     </div>

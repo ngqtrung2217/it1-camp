@@ -232,9 +232,7 @@ export function CodeScoringOverlay({
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
           >
-            <span className="text-neon-cyan font-bold">
-              Scoring Your Code
-            </span>
+            <span className="text-neon-cyan font-bold">Scoring Your Code</span>
           </motion.h2>
 
           {/* Progress Steps */}

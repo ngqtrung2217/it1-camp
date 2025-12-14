@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { EyeOff, Clock, AlertTriangle } from "lucide-react";
 import { GlitchText } from "@/components/ui";
@@ -8,6 +8,8 @@ import { GlitchText } from "@/components/ui";
 interface BlindOverlayProps {
   isEnabled: boolean;
   countdownSeconds?: number;
+  isLoading?: boolean;
+  gameStarted?: boolean;
   onBlindStart?: () => void;
   children: React.ReactNode;
   className?: string;
@@ -16,6 +18,8 @@ interface BlindOverlayProps {
 export function BlindOverlay({
   isEnabled,
   countdownSeconds = 10,
+  isLoading = false,
+  gameStarted = false,
   onBlindStart,
   children,
   className = "",
@@ -23,34 +27,46 @@ export function BlindOverlay({
   const [countdown, setCountdown] = useState(countdownSeconds);
   const [isBlinded, setIsBlinded] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Start countdown when enabled
+  // Start countdown when enabled AND not loading AND game started - triggers timer
   useEffect(() => {
-    if (!isEnabled || hasStarted) {
-      console.log("[BlindOverlay] NOT starting - isEnabled:", isEnabled, "hasStarted:", hasStarted);
+    if (isLoading || !gameStarted || !isEnabled || hasStarted) {
       return;
     }
-    console.log("[BlindOverlay] ✓ Starting countdown - isEnabled:", isEnabled, "countdownSeconds:", countdownSeconds);
     setHasStarted(true);
     setCountdown(countdownSeconds);
-  }, [isEnabled, countdownSeconds, hasStarted]);
+  }, [isEnabled, countdownSeconds, isLoading, gameStarted, hasStarted]);
 
-  // Countdown timer - FIX: Remove countdown from dependencies!
+  // Countdown timer - runs when hasStarted becomes true
   useEffect(() => {
+    // Clear any existing timer
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
     if (!hasStarted || isBlinded) {
-      console.log("[BlindOverlay] Timer NOT running - hasStarted:", hasStarted, "isBlinded:", isBlinded);
+      console.log(
+        "[BlindOverlay] Timer NOT running - hasStarted:",
+        hasStarted,
+        "isBlinded:",
+        isBlinded
+      );
       return;
     }
 
-    console.log("[BlindOverlay] ✓ Timer starting from:", countdown);
+    console.log("[BlindOverlay] ✓ Starting timer from:", countdown);
 
-    const timer = setInterval(() => {
+    timerRef.current = setInterval(() => {
       setCountdown((prev) => {
-        console.log("[BlindOverlay] Tick:", prev);
         if (prev <= 1) {
-          console.log("[BlindOverlay] 🔴 BLINDING NOW!");
           setIsBlinded(true);
           onBlindStart?.();
+          if (timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+          }
           return 0;
         }
         return prev - 1;
@@ -58,20 +74,16 @@ export function BlindOverlay({
     }, 1000);
 
     return () => {
-      console.log("[BlindOverlay] Clearing timer");
-      clearInterval(timer);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
     };
   }, [hasStarted, isBlinded, onBlindStart]);
-
-  // Log current state
-  useEffect(() => {
-    console.log("[BlindOverlay] State:", { isEnabled, hasStarted, isBlinded, countdown });
-  }, [isEnabled, hasStarted, isBlinded, countdown]);
 
   // Reset when disabled
   useEffect(() => {
     if (!isEnabled) {
-      console.log("[BlindOverlay] Resetting - isEnabled is false");
       setIsBlinded(false);
       setHasStarted(false);
       setCountdown(countdownSeconds);
@@ -79,110 +91,105 @@ export function BlindOverlay({
   }, [isEnabled, countdownSeconds]);
 
   return (
-    <div className={`relative ${className}`}>
-      {/* Debug Badge */}
-      <div className="fixed top-2 right-2 z-[9999] bg-black/80 text-white px-3 py-1 rounded text-xs font-mono border border-white/20">
-        <div>Blind: {isEnabled ? "ON" : "OFF"}</div>
-        <div>Started: {hasStarted ? "YES" : "NO"}</div>
-        <div>Blinded: {isBlinded ? "YES" : "NO"}</div>
-        <div>Countdown: {countdown}s</div>
-      </div>
+    <>
+      <div className={`relative ${className}`}>
+        {children}
 
-      {children}
-
-      {/* Countdown Warning - FIXED positioning to appear above everything */}
-      <AnimatePresence>
-        {isEnabled && hasStarted && !isBlinded && countdown > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[500]"
-          >
-            <div className="flex items-center gap-3 px-6 py-3 bg-neon-orange/20 border border-neon-orange rounded-lg backdrop-blur-sm">
-              <AlertTriangle className="w-5 h-5 text-neon-orange animate-pulse" />
-              <div className="text-center">
-                <div className="text-sm text-neon-orange font-medium">
-                  BLIND MODE ACTIVATING
-                </div>
-                <div className="text-2xl font-bold text-white tabular-nums">
-                  {countdown}s
-                </div>
-              </div>
-              <Clock className="w-5 h-5 text-neon-orange animate-pulse" />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Blind Overlay - FIXED positioning to cover entire screen */}
-      <AnimatePresence>
-        {isEnabled && isBlinded && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            className="fixed inset-0 z-[400] flex flex-col items-center justify-center bg-black/90 backdrop-blur-md"
-          >
+        {/* Countdown Warning - FIXED positioning to appear above everything */}
+        <AnimatePresence>
+          {isEnabled && hasStarted && !isBlinded && countdown > 0 && (
             <motion.div
-              animate={{
-                scale: [1, 1.1, 1],
-                opacity: [0.5, 1, 0.5],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                ease: "easeInOut",
-              }}
-              className="mb-4"
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[500]"
             >
-              <EyeOff className="w-16 h-16 text-neon-red" />
+              <div className="flex items-center gap-3 px-6 py-3 bg-neon-orange/20 border border-neon-orange rounded-lg backdrop-blur-sm">
+                <AlertTriangle className="w-5 h-5 text-neon-orange animate-pulse" />
+                <div className="text-center">
+                  <div className="text-sm text-neon-orange font-medium">
+                    BLIND MODE ACTIVATING
+                  </div>
+                  <div className="text-2xl font-bold text-white tabular-nums">
+                    {countdown}s
+                  </div>
+                </div>
+                <Clock className="w-5 h-5 text-neon-orange animate-pulse" />
+              </div>
             </motion.div>
+          )}
+        </AnimatePresence>
 
-            <GlitchText
-              text="BLIND MODE"
-              as="h2"
-              className="text-2xl md:text-3xl text-neon-red mb-2"
-            />
+        {/* Blind Overlay - FIXED positioning to cover entire screen, semi-transparent, allows interaction */}
+        <AnimatePresence>
+          {isEnabled && isBlinded && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.5 }}
+              className="fixed inset-0 z-[400] flex flex-col items-center justify-center pointer-events-none"
+              style={{ backgroundColor: "rgba(0, 0, 0, 0.92)" }}
+            >
+              <motion.div
+                animate={{
+                  scale: [1, 1.1, 1],
+                  opacity: [0.5, 1, 0.5],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: "easeInOut",
+                }}
+                className="mb-4"
+              >
+                <EyeOff className="w-16 h-16 text-neon-red" />
+              </motion.div>
 
-            <p className="text-foreground/50 text-center max-w-xs">
-              Khu vực này đã bị ẩn.
-              <br />
-              Hãy chơi bằng trí nhớ!
-            </p>
+              <GlitchText
+                text="BLIND MODE"
+                as="h2"
+                className="text-2xl md:text-3xl text-neon-red mb-2"
+              />
 
-            {/* Glitchy scanlines effect */}
-            <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-lg">
-              <div className="absolute inset-0 bg-gradient-to-b from-transparent via-neon-red/5 to-transparent animate-pulse" />
-              {[...Array(20)].map((_, i) => (
-                <div
-                  key={i}
-                  className="absolute w-full h-px bg-neon-red/10"
-                  style={{
-                    top: `${i * 5}%`,
-                    animation: `scanline ${2 + Math.random()}s infinite`,
-                    animationDelay: `${Math.random() * 2}s`,
-                  }}
-                />
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              <p className="text-foreground/50 text-center max-w-xs">
+                Khu vực này đã bị ẩn.
+                <br />
+                Hãy chơi bằng trí nhớ!
+              </p>
 
-      <style jsx>{`
-        @keyframes scanline {
-          0%,
-          100% {
-            opacity: 0.1;
+              {/* Glitchy scanlines effect */}
+              <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-lg">
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent via-neon-red/5 to-transparent animate-pulse" />
+                {[...Array(20)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="absolute w-full h-px bg-neon-red/10"
+                    style={{
+                      top: `${i * 5}%`,
+                      animation: `scanline ${2 + Math.random()}s infinite`,
+                      animationDelay: `${Math.random() * 2}s`,
+                    }}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <style jsx>{`
+          @keyframes scanline {
+            0%,
+            100% {
+              opacity: 0.1;
+            }
+            50% {
+              opacity: 0.3;
+            }
           }
-          50% {
-            opacity: 0.3;
-          }
-        }
-      `}</style>
-    </div>
+        `}</style>
+      </div>
+    </>
   );
 }
 
@@ -194,7 +201,7 @@ export function useBlindMode() {
     countdownSeconds: number;
     isLoading: boolean;
   }>({
-    isEnabled: true,
+    isEnabled: false, // Start with false until we load
     countdownSeconds: 10,
     isLoading: true,
   });
@@ -203,67 +210,111 @@ export function useBlindMode() {
     async function loadSettings() {
       console.log("[BlindMode] Loading settings...");
       try {
-        // First check localStorage for team's choice to DISABLE (only on client)
-        let disableBlindMode: string | null = null;
+        // First check localStorage for team's choice to ENABLE (only on client)
+        let enableBlindMode: string | null = null;
         if (typeof window !== "undefined") {
-          disableBlindMode = localStorage.getItem("blind_mode_disabled");
-          console.log("[BlindMode] localStorage blind_mode_disabled:", disableBlindMode);
+          enableBlindMode = localStorage.getItem("blind_mode_enabled");
+          console.log(
+            "[BlindMode] localStorage blind_mode_enabled:",
+            enableBlindMode
+          );
         }
-        
+
         // Load admin settings for countdown seconds
         const { EventSettingsService } = await import("@/lib/supabase-service");
         const eventSettings = await EventSettingsService.get();
         console.log("[BlindMode] Admin settings:", {
           single_player_blind: (eventSettings as any)?.single_player_blind,
-          blind_countdown_seconds: (eventSettings as any)?.blind_countdown_seconds,
+          blind_countdown_seconds: (eventSettings as any)
+            ?.blind_countdown_seconds,
         });
-        
-        const countdownSeconds = (eventSettings as any)?.blind_countdown_seconds ?? 10;
-        
-        // Priority: localStorage to disable > admin setting to disable > DEFAULT ENABLED
-        if (disableBlindMode === "true") {
-          console.log("[BlindMode] Using localStorage - DISABLED");
-          setSettings({
-            isEnabled: false,
-            countdownSeconds,
-            isLoading: false,
-          });
-        } else if ((eventSettings as any)?.single_player_blind === false) {
-          // Admin explicitly disabled it
-          console.log("[BlindMode] Using admin setting - DISABLED");
-          setSettings({
-            isEnabled: false,
-            countdownSeconds,
-            isLoading: false,
-          });
-        } else {
-          // Default: ENABLED
-          console.log("[BlindMode] Using default - ENABLED");
+
+        const countdownSeconds =
+          (eventSettings as any)?.blind_countdown_seconds ?? 10;
+
+        // Priority: localStorage to enable > admin setting > DEFAULT DISABLED
+        if (enableBlindMode === "true") {
+          console.log("[BlindMode] ✓ Using localStorage - ENABLED");
           setSettings({
             isEnabled: true,
             countdownSeconds,
             isLoading: false,
           });
+        } else if ((eventSettings as any)?.single_player_blind === true) {
+          // Admin explicitly enabled it
+          console.log("[BlindMode] ✓ Using admin setting - ENABLED");
+          setSettings({
+            isEnabled: true,
+            countdownSeconds,
+            isLoading: false,
+          });
+        } else {
+          // Default: DISABLED
+          console.log("[BlindMode] ❌ Using default - DISABLED");
+          setSettings({
+            isEnabled: false,
+            countdownSeconds,
+            isLoading: false,
+          });
         }
       } catch (error) {
-        console.error("[BlindMode] Failed to load settings:", error);
-        // Fallback: check localStorage to disable, otherwise ENABLED
+        // Fallback: check localStorage to enable, otherwise DISABLED
         if (typeof window !== "undefined") {
-          const disableBlindMode = localStorage.getItem("blind_mode_disabled");
-          const isEnabled = disableBlindMode !== "true";
-          console.log("[BlindMode] Error fallback - isEnabled:", isEnabled);
+          const enableBlindMode = localStorage.getItem("blind_mode_enabled");
+          const isEnabled = enableBlindMode === "true";
           setSettings({
             isEnabled,
             countdownSeconds: 10,
             isLoading: false,
           });
         } else {
-          console.log("[BlindMode] Error fallback - enabled (default)");
-          setSettings(prev => ({ ...prev, isLoading: false }));
+          setSettings((prev) => ({ ...prev, isLoading: false }));
         }
       }
     }
     loadSettings();
+
+    // Listen for storage changes (when localStorage is updated in another tab or component)
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === "blind_mode_enabled") {
+        console.log(
+          "[BlindMode] Storage changed - blind_mode_enabled:",
+          e.newValue
+        );
+        const isEnabled = e.newValue === "true";
+        setSettings((prev) => ({
+          ...prev,
+          isEnabled,
+        }));
+      }
+    };
+
+    // Also listen for custom event (for same-tab changes)
+    const handleCustomStorageChange = () => {
+      console.log("[BlindMode] Custom storage event triggered");
+      const enableBlindMode = localStorage.getItem("blind_mode_enabled");
+      const isEnabled = enableBlindMode === "true";
+      console.log("[BlindMode] Updated isEnabled:", isEnabled);
+      setSettings((prev) => ({
+        ...prev,
+        isEnabled,
+      }));
+    };
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", handleStorageChange);
+      window.addEventListener("blindModeChanged", handleCustomStorageChange);
+    }
+
+    return () => {
+      if (typeof window !== "undefined") {
+        window.removeEventListener("storage", handleStorageChange);
+        window.removeEventListener(
+          "blindModeChanged",
+          handleCustomStorageChange
+        );
+      }
+    };
   }, []);
 
   return settings;

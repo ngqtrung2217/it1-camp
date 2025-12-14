@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { ArrowLeft, Grid3X3, Loader2 } from "lucide-react";
-import { NeonButton, BlindOverlay, useBlindMode } from "@/components/ui";
+import { NeonButton } from "@/components/ui";
 import { SudokuEngine } from "@/components/games";
 import {
   TaskService,
@@ -21,7 +21,6 @@ export default function SudokuTaskPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const blindMode = useBlindMode();
   const [task, setTask] = useState<Task | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -196,17 +195,20 @@ export default function SudokuTaskPage() {
 
   const handleTimeUp = async () => {
     if (!session || !task) return;
-    
+
     toast.error("Time is up!");
-    
+
     // Save session with 0 score
     await SessionService.update(session.id, {
-      submission_data: JSON.stringify({ time: task.time_limit || 1800, completed: false }),
+      submission_data: JSON.stringify({
+        time: task.time_limit || 1800,
+        completed: false,
+      }),
       status: "completed",
       end_time: new Date().toISOString(),
       final_score: 0,
     });
-    
+
     setFinalScore(0);
     router.push(`/scoring?sessionId=${session.id}`);
   };
@@ -253,18 +255,13 @@ export default function SudokuTaskPage() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <BlindOverlay
-            isEnabled={blindMode.isEnabled}
-            countdownSeconds={blindMode.countdownSeconds}
-          >
-            <SudokuEngine
-              taskId={task.id}
-              difficulty={difficulty}
-              timeLimit={task.time_limit || 1800}
-              onSubmit={handleComplete}
-              onTimeUp={handleTimeUp}
-            />
-          </BlindOverlay>
+          <SudokuEngine
+            taskId={task.id}
+            difficulty={difficulty}
+            timeLimit={task.time_limit || 1800}
+            onSubmit={handleComplete}
+            onTimeUp={handleTimeUp}
+          />
         </motion.div>
       </div>
     </main>

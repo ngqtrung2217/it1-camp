@@ -146,7 +146,7 @@ export function StationProvider({ children }: { children: React.ReactNode }) {
       (data: { deviceId: string; status: DeviceStatus }) => {
         console.log("[Socket] Device registered:", data);
         setDeviceInfo({ deviceId: data.deviceId, status: data.status });
-        
+
         // Show appropriate message based on status
         if (data.status === "approved") {
           toast.success("Device approved! You can now register.");

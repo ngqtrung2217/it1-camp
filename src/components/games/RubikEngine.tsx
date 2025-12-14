@@ -109,8 +109,6 @@ export function RubikEngine({
     newScramble();
   }, [newScramble]);
 
-
-
   // Start solving
   const startSolving = useCallback(() => {
     if (inspectionTimerRef.current) {

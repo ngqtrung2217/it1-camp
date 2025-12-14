@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     if (action === "login") {
       // Verify password from database
       const isValid = await AuthService.verifyPassword(password);
-      
+
       if (isValid) {
         const token = generateToken();
         const cookieStore = await cookies();
