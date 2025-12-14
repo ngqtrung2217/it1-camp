@@ -20,6 +20,9 @@ import {
   CheckCircle,
   XCircle,
   Star,
+  Flame,
+  Bomb,
+  Flag,
 } from "lucide-react";
 import { NeonButton, GlitchText } from "@/components/ui";
 import { SessionService, TaskService } from "@/lib/supabase-service";
@@ -399,6 +402,157 @@ function HanoiEffect({
   );
 }
 
+// Math Effect - Calculation with streak fire animation
+function MathEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
+  const equations = ["2+3=5", "7×8=56", "45÷9=5", "12-7=5"];
+  return (
+    <div className="relative w-48 h-32 mx-auto mb-6">
+      <div className="bg-black/80 rounded-lg border border-neon-cyan/30 p-3">
+        <div className="flex items-center justify-center gap-2 mb-2">
+          <Calculator className="w-6 h-6 text-neon-cyan" />
+          <Flame className="w-6 h-6 text-neon-orange" />
+        </div>
+        <div className="space-y-1">
+          {equations.map((eq, i) => (
+            <motion.div
+              key={i}
+              className="flex items-center gap-2 font-mono text-sm"
+              initial={{ x: -20, opacity: 0 }}
+              animate={isAnimating ? { x: 0, opacity: 1 } : {}}
+              transition={{ delay: i * 0.15 }}
+            >
+              <CheckCircle className="w-4 h-4 text-neon-green flex-shrink-0" />
+              <span className="text-neon-cyan">{eq}</span>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+      {isAnimating && (
+        <>
+          {/* Streak flames */}
+          {[...Array(6)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute"
+              style={{
+                left: `${50 + 35 * Math.cos((i * Math.PI) / 3)}%`,
+                top: `${50 + 35 * Math.sin((i * Math.PI) / 3)}%`,
+              }}
+              animate={{
+                scale: [0.5, 1.2, 0.5],
+                opacity: [0.3, 1, 0.3],
+                rotate: [0, 180, 360],
+              }}
+              transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.2 }}
+            >
+              <Flame className="w-5 h-5 text-neon-orange" />
+            </motion.div>
+          ))}
+          {/* Sparkles */}
+          <motion.div
+            className="absolute -top-4 left-1/2 -translate-x-1/2"
+            animate={{ y: [0, -10, 0], rotate: [0, 360] }}
+            transition={{ duration: 2, repeat: Infinity }}
+          >
+            <Sparkles className="w-6 h-6 text-neon-yellow" />
+          </motion.div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Minesweeper Effect - Minefield clearing animation
+function MinesweeperEffect({
+  score,
+  isAnimating,
+}: {
+  score: number;
+  isAnimating: boolean;
+}) {
+  const grid = [
+    [1, "💣", 1],
+    [1, 2, 1],
+    [0, 1, "💣"],
+  ];
+  return (
+    <div className="relative w-40 h-40 mx-auto mb-6">
+      <div className="bg-black/80 rounded-lg border border-neon-red/30 p-2">
+        <div className="grid grid-cols-3 gap-1">
+          {grid.flat().map((cell, i) => (
+            <motion.div
+              key={i}
+              className={`w-10 h-10 rounded flex items-center justify-center font-bold text-sm ${
+                cell === "💣"
+                  ? "bg-neon-red/20 border border-neon-red/50"
+                  : "bg-foreground/10 border border-neon-cyan/30"
+              }`}
+              initial={{ scale: 0, opacity: 0 }}
+              animate={isAnimating ? { scale: 1, opacity: 1 } : {}}
+              transition={{ delay: i * 0.08, type: "spring" }}
+            >
+              {cell === "💣" ? (
+                <Bomb className="w-5 h-5 text-neon-red" />
+              ) : cell === 0 ? (
+                ""
+              ) : (
+                <span className="text-neon-cyan">{cell}</span>
+              )}
+            </motion.div>
+          ))}
+        </div>
+      </div>
+      {isAnimating && (
+        <>
+          {/* Flags */}
+          {[0, 1].map((i) => (
+            <motion.div
+              key={i}
+              className="absolute"
+              style={{
+                left: i === 0 ? "-10%" : "110%",
+                top: `${30 + i * 40}%`,
+              }}
+              animate={{
+                scale: [0.8, 1.2, 0.8],
+                rotate: [0, 10, -10, 0],
+              }}
+              transition={{ duration: 1, repeat: Infinity, delay: i * 0.3 }}
+            >
+              <Flag className="w-6 h-6 text-neon-orange" />
+            </motion.div>
+          ))}
+          {/* Victory stars */}
+          {[...Array(4)].map((_, i) => (
+            <motion.div
+              key={i}
+              className="absolute"
+              style={{
+                left: `${25 + i * 20}%`,
+                top: "-10%",
+              }}
+              animate={{
+                y: [0, -15, 0],
+                opacity: [0.5, 1, 0.5],
+                scale: [0.8, 1.2, 0.8],
+              }}
+              transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
+            >
+              <Star className="w-4 h-4 text-neon-cyan fill-neon-cyan" />
+            </motion.div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
 // Game type configuration
 const gameConfig: Record<
   string,
@@ -458,6 +612,20 @@ const gameConfig: Record<
     bgColor: "bg-neon-red",
     label: "TOWER OF HANOI",
     Effect: HanoiEffect,
+  },
+  math: {
+    icon: <Calculator className="w-8 h-8" />,
+    color: "text-neon-cyan",
+    bgColor: "bg-neon-cyan",
+    label: "QUICK MATH",
+    Effect: MathEffect,
+  },
+  minesweeper: {
+    icon: <Bomb className="w-8 h-8" />,
+    color: "text-neon-red",
+    bgColor: "bg-neon-red",
+    label: "MINESWEEPER",
+    Effect: MinesweeperEffect,
   },
 };
 

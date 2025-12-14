@@ -12,6 +12,8 @@ import {
   ArrowLeft,
   Home,
   Layers,
+  Calculator,
+  Bomb,
 } from "lucide-react";
 import { GlitchText, NeonCard, NeonButton } from "@/components/ui";
 import { TaskService } from "@/lib/supabase-service";
@@ -75,6 +77,22 @@ const GAME_TYPES = [
     color: "purple",
     gradient: "from-neon-purple/20 to-transparent",
   },
+  {
+    type: "math" as TaskType,
+    name: "QUICK MATH",
+    description: "Solve math problems fast",
+    icon: Calculator,
+    color: "cyan",
+    gradient: "from-neon-cyan/20 to-transparent",
+  },
+  {
+    type: "minesweeper" as TaskType,
+    name: "MINESWEEPER",
+    description: "Clear the minefield",
+    icon: Bomb,
+    color: "red",
+    gradient: "from-neon-red/20 to-transparent",
+  },
 ];
 
 export default function SelectTypePage() {
@@ -90,6 +108,8 @@ export default function SelectTypePage() {
     typing: [],
     sudoku: [],
     hanoi: [],
+    math: [],
+    minesweeper: [],
   });
 
   useEffect(() => {
@@ -120,6 +140,12 @@ export default function SelectTypePage() {
         ),
         hanoi: tasks.filter(
           (t) => t.type === "hanoi" && (t.active || t.is_active)
+        ),
+        math: tasks.filter(
+          (t) => t.type === "math" && (t.active || t.is_active)
+        ),
+        minesweeper: tasks.filter(
+          (t) => t.type === "minesweeper" && (t.active || t.is_active)
         ),
       };
       setAvailableTasks(grouped);

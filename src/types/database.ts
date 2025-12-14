@@ -14,7 +14,9 @@ export type TaskType =
   | "pattern"
   | "typing"
   | "sudoku"
-  | "hanoi";
+  | "hanoi"
+  | "math"
+  | "minesweeper";
 export type TaskDifficulty = "easy" | "medium" | "hard";
 
 export interface GlobalSetting {
@@ -88,6 +90,13 @@ export interface TaskAssets {
 
   // Hanoi task specific
   num_disks?: number;
+
+  // Math task specific
+  math_difficulty?: "easy" | "medium" | "hard";
+
+  // Minesweeper task specific
+  grid_size?: number;
+  mine_count?: number;
 }
 
 export interface Task {

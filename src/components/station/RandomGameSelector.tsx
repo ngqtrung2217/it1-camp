@@ -17,6 +17,8 @@ import {
   Play,
   Clock,
   TrendingUp,
+  Calculator,
+  Bomb,
 } from "lucide-react";
 import { NeonCard, NeonButton, GlitchText } from "@/components/ui";
 import { TaskType, Task } from "@/types/database";
@@ -37,6 +39,8 @@ const GAME_ICONS: Record<TaskType, React.ReactNode> = {
   typing: <Keyboard className="w-16 h-16" />,
   sudoku: <Grid3x3 className="w-16 h-16" />,
   hanoi: <Layers className="w-16 h-16" />,
+  math: <Calculator className="w-16 h-16" />,
+  minesweeper: <Bomb className="w-16 h-16" />,
 };
 
 const GAME_COLORS: Record<
@@ -78,6 +82,16 @@ const GAME_COLORS: Record<
     bg: "bg-neon-purple/10",
     border: "border-neon-purple",
   },
+  math: {
+    text: "text-neon-cyan",
+    bg: "bg-neon-cyan/10",
+    border: "border-neon-cyan",
+  },
+  minesweeper: {
+    text: "text-neon-red",
+    bg: "bg-neon-red/10",
+    border: "border-neon-red",
+  },
 };
 
 const GAME_NAMES: Record<TaskType, string> = {
@@ -88,6 +102,8 @@ const GAME_NAMES: Record<TaskType, string> = {
   typing: "TYPING SPEED",
   sudoku: "SUDOKU PUZZLE",
   hanoi: "TOWER OF HANOI",
+  math: "QUICK MATH",
+  minesweeper: "MINESWEEPER",
 };
 
 export function RandomGameSelector({
@@ -114,6 +130,8 @@ export function RandomGameSelector({
       "typing",
       "sudoku",
       "hanoi",
+      "math",
+      "minesweeper",
     ];
     let currentIndex = 0;
     const spinDuration = 2000;

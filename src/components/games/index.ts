@@ -5,6 +5,8 @@ export { PatternEngine } from "./PatternEngine";
 export { TypingEngine } from "./TypingEngine";
 export { SudokuEngine } from "./SudokuEngine";
 export { HanoiEngine } from "./HanoiEngine";
+export { MathEngine } from "./MathEngine";
+export { MinesweeperEngine } from "./MinesweeperEngine";
 export { GameResultScreen } from "./GameResultScreen";
 export { AIScoringOverlay } from "./AIScoringOverlay";
 export { CodeScoringOverlay } from "./CodeScoringOverlay";

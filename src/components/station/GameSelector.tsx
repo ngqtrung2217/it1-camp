@@ -207,18 +207,22 @@ export function SpinWheel({ onResult, className }: SpinWheelProps) {
       "typing",
       "sudoku",
       "hanoi",
+      "math",
+      "minesweeper",
     ];
     const selectedType = types[Math.floor(Math.random() * types.length)];
 
-    // Calculate rotation - 7 sections, each is ~51.4 degrees
+    // Calculate rotation - 9 sections, each is 40 degrees
     const sectionMap: Record<TaskType, number> = {
       code: 0,
-      draw: 51,
-      rubik: 103,
-      pattern: 154,
-      typing: 206,
-      sudoku: 257,
-      hanoi: 309,
+      draw: 40,
+      rubik: 80,
+      pattern: 120,
+      typing: 160,
+      sudoku: 200,
+      hanoi: 240,
+      math: 280,
+      minesweeper: 320,
     };
     const baseRotation = sectionMap[selectedType];
     const fullSpins = 5; // Number of full rotations

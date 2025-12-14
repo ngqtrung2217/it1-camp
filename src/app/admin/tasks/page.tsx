@@ -23,6 +23,8 @@ import {
   Loader2,
   RefreshCw,
   CheckCircle,
+  Calculator,
+  Bomb,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
@@ -77,6 +79,18 @@ const TASK_TYPES: {
     icon: Box,
     color: "text-neon-purple",
   },
+  {
+    value: "math",
+    label: "Quick Math",
+    icon: Calculator,
+    color: "text-neon-cyan",
+  },
+  {
+    value: "minesweeper",
+    label: "Minesweeper",
+    icon: Bomb,
+    color: "text-neon-red",
+  },
 ];
 
 const DIFFICULTIES = ["easy", "medium", "hard"] as const;
@@ -107,6 +121,11 @@ interface TaskFormData {
   sudoku_difficulty?: "easy" | "medium" | "hard";
   // Hanoi specific
   num_disks?: number;
+  // Math specific
+  math_difficulty?: "easy" | "medium" | "hard";
+  // Minesweeper specific
+  grid_size?: number;
+  mine_count?: number;
 }
 
 const defaultFormData: TaskFormData = {
@@ -125,6 +144,9 @@ const defaultFormData: TaskFormData = {
   language: "javascript",
   sudoku_difficulty: "medium",
   num_disks: 4,
+  math_difficulty: "medium",
+  grid_size: 9,
+  mine_count: 10,
 };
 
 export default function TaskManagementPage() {
@@ -263,6 +285,15 @@ export default function TaskManagementPage() {
       } else if (formData.type === "hanoi") {
         taskData.assets = {
           num_disks: formData.num_disks,
+        };
+      } else if (formData.type === "math") {
+        taskData.assets = {
+          math_difficulty: formData.math_difficulty,
+        };
+      } else if (formData.type === "minesweeper") {
+        taskData.assets = {
+          grid_size: formData.grid_size,
+          mine_count: formData.mine_count,
         };
       }
 
@@ -1134,6 +1165,112 @@ export default function TaskManagementPage() {
                         target tower, following the rules: only one disk at a
                         time, and a larger disk cannot be placed on a smaller
                         one.
+                      </p>
+                    </div>
+                  </>
+                )}
+
+                {/* Math-specific fields */}
+                {formData.type === "math" && (
+                  <>
+                    <div>
+                      <label className="block text-sm font-medium mb-2">
+                        Math Difficulty
+                      </label>
+                      <select
+                        value={formData.math_difficulty}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            math_difficulty: e.target.value as
+                              | "easy"
+                              | "medium"
+                              | "hard",
+                          })
+                        }
+                        className="w-full px-4 py-3 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan text-lg"
+                      >
+                        <option value="easy">Easy (Single operation, numbers &lt; 50)</option>
+                        <option value="medium">Medium (Multiple operations, numbers &lt; 100)</option>
+                        <option value="hard">Hard (Complex expressions, numbers &lt; 500)</option>
+                      </select>
+                    </div>
+                    <div className="p-4 bg-neon-cyan/10 border border-neon-cyan/30 rounded-lg">
+                      <p className="text-sm text-foreground/70">
+                        <strong className="text-neon-cyan">
+                          Quick Math:
+                        </strong>{" "}
+                        Players solve math problems with 4 answer choices. Supports
+                        +, -, ×, ÷ operations. Build streaks for bonus points!
+                      </p>
+                    </div>
+                  </>
+                )}
+
+                {/* Minesweeper-specific fields */}
+                {formData.type === "minesweeper" && (
+                  <>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          Grid Size (5-15)
+                        </label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={15}
+                          value={formData.grid_size}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              grid_size: Math.min(
+                                15,
+                                Math.max(5, parseInt(e.target.value) || 9)
+                              ),
+                            })
+                          }
+                          className="w-full px-4 py-3 bg-background-secondary border border-border rounded-lg focus:border-neon-red text-lg"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium mb-2">
+                          Mine Count
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={Math.floor(((formData.grid_size || 9) * (formData.grid_size || 9)) / 3)}
+                          value={formData.mine_count}
+                          onChange={(e) =>
+                            setFormData({
+                              ...formData,
+                              mine_count: Math.min(
+                                Math.floor(((formData.grid_size || 9) * (formData.grid_size || 9)) / 3),
+                                Math.max(1, parseInt(e.target.value) || 10)
+                              ),
+                            })
+                          }
+                          className="w-full px-4 py-3 bg-background-secondary border border-border rounded-lg focus:border-neon-red text-lg"
+                        />
+                      </div>
+                    </div>
+                    <p className="text-xs text-foreground/50">
+                      Total cells:{" "}
+                      <span className="text-neon-cyan font-bold">
+                        {(formData.grid_size || 9) * (formData.grid_size || 9)}
+                      </span>{" "}
+                      | Mine density:{" "}
+                      <span className="text-neon-red font-bold">
+                        {Math.round(((formData.mine_count || 10) / ((formData.grid_size || 9) * (formData.grid_size || 9))) * 100)}%
+                      </span>
+                    </p>
+                    <div className="p-4 bg-neon-red/10 border border-neon-red/30 rounded-lg">
+                      <p className="text-sm text-foreground/70">
+                        <strong className="text-neon-red">
+                          Minesweeper:
+                        </strong>{" "}
+                        Classic minesweeper game. Left click to reveal cells,
+                        right click to flag. Clear all safe cells to win!
                       </p>
                     </div>
                   </>
