@@ -1493,13 +1493,17 @@ export const ActivityLogService = {
     device_id?: string | null;
   }): Promise<ActivityLogType | null> {
     try {
+      // Convert details to description (string) and metadata (object)
+      const description = entry.details 
+        ? `${entry.action}: ${JSON.stringify(entry.details).substring(0, 200)}`
+        : entry.action;
+      
       const { data, error } = await supabase
         .from("activity_logs")
         .insert({
           action: entry.action,
-          details: entry.details || {},
-          team_id: entry.team_id || null,
-          device_id: entry.device_id || null,
+          description: description,
+          metadata: entry.details || null,
         })
         .select()
         .single();
