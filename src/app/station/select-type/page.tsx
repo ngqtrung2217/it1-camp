@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Code,
   Palette,
@@ -14,17 +14,260 @@ import {
   Layers,
   Calculator,
   Bomb,
+  Sparkles,
+  Zap,
+  ChevronRight,
 } from "lucide-react";
 import { GlitchText, NeonCard, NeonButton } from "@/components/ui";
 import { TaskService } from "@/lib/supabase-service";
 import type { TaskType, Task } from "@/types/database";
-import toast from "react-hot-toast";
 
+// ================
+// Animated Background
+// ================
+function AnimatedBackground() {
+  return (
+    <div className="fixed inset-0 overflow-hidden pointer-events-none">
+      {/* Gradient overlay */}
+      <div className="absolute inset-0 bg-gradient-to-br from-neon-purple/5 via-transparent to-neon-cyan/5" />
+
+      {/* Animated grid */}
+      <div
+        className="absolute inset-0 opacity-10"
+        style={{
+          backgroundImage: `
+            linear-gradient(rgba(0, 229, 255, 0.1) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 229, 255, 0.1) 1px, transparent 1px)
+          `,
+          backgroundSize: "50px 50px",
+        }}
+      />
+
+      {/* Floating particles */}
+      {Array.from({ length: 20 }).map((_, i) => (
+        <motion.div
+          key={i}
+          className="absolute w-2 h-2 rounded-full bg-neon-cyan/30"
+          style={{
+            left: `${Math.random() * 100}%`,
+            top: `${Math.random() * 100}%`,
+          }}
+          animate={{
+            y: [0, -100, 0],
+            opacity: [0.2, 0.5, 0.2],
+            scale: [1, 1.5, 1],
+          }}
+          transition={{
+            duration: 10 + Math.random() * 10,
+            repeat: Infinity,
+            delay: Math.random() * 5,
+          }}
+        />
+      ))}
+
+      {/* Glowing orbs */}
+      <motion.div
+        className="absolute w-96 h-96 rounded-full bg-neon-purple/20 blur-3xl"
+        style={{ top: "-10%", left: "-10%" }}
+        animate={{
+          scale: [1, 1.2, 1],
+          opacity: [0.3, 0.5, 0.3],
+        }}
+        transition={{ duration: 8, repeat: Infinity }}
+      />
+      <motion.div
+        className="absolute w-64 h-64 rounded-full bg-neon-cyan/20 blur-3xl"
+        style={{ bottom: "10%", right: "-5%" }}
+        animate={{
+          scale: [1, 1.3, 1],
+          opacity: [0.2, 0.4, 0.2],
+        }}
+        transition={{ duration: 6, repeat: Infinity, delay: 2 }}
+      />
+    </div>
+  );
+}
+
+// ================
+// Game Type Card
+// ================
+function GameTypeCard({
+  game,
+  taskCount,
+  index,
+  onClick,
+}: {
+  game: (typeof GAME_TYPES)[number];
+  taskCount: number;
+  index: number;
+  onClick: () => void;
+}) {
+  const Icon = game.icon;
+  const [isHovered, setIsHovered] = useState(false);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 50, rotateX: -15 }}
+      animate={{ opacity: 1, y: 0, rotateX: 0 }}
+      transition={{
+        delay: index * 0.08,
+        type: "spring",
+        stiffness: 100,
+        damping: 15,
+      }}
+      whileHover={{
+        scale: 1.05,
+        y: -10,
+        transition: { duration: 0.2 },
+      }}
+      whileTap={{ scale: 0.95 }}
+      onHoverStart={() => setIsHovered(true)}
+      onHoverEnd={() => setIsHovered(false)}
+      className="cursor-pointer perspective-1000"
+      onClick={onClick}
+    >
+      <NeonCard
+        className={`relative p-6 h-full transition-all duration-500 overflow-hidden group ${
+          isHovered
+            ? `bg-gradient-to-br ${game.gradient}`
+            : ""
+        }`}
+      >
+        {/* Animated background gradient */}
+        <motion.div
+          className={`absolute inset-0 bg-gradient-to-br ${game.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`}
+        />
+
+        {/* Shine effect */}
+        <motion.div
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -skew-x-12 opacity-0 group-hover:opacity-100"
+          initial={{ x: "-200%" }}
+          animate={isHovered ? { x: "200%" } : { x: "-200%" }}
+          transition={{ duration: 0.8 }}
+        />
+
+        {/* Particle burst on hover */}
+        <AnimatePresence>
+          {isHovered && (
+            <>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <motion.div
+                  key={i}
+                  className={`absolute w-1 h-1 rounded-full bg-neon-${game.color}`}
+                  style={{
+                    left: "50%",
+                    top: "50%",
+                  }}
+                  initial={{ scale: 0, opacity: 1 }}
+                  animate={{
+                    scale: [0, 1],
+                    opacity: [1, 0],
+                    x: Math.cos((i / 6) * Math.PI * 2) * 50,
+                    y: Math.sin((i / 6) * Math.PI * 2) * 50,
+                  }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.5 }}
+                />
+              ))}
+            </>
+          )}
+        </AnimatePresence>
+
+        <div className="relative z-10 text-center">
+          {/* Icon container with glow */}
+          <motion.div
+            className={`inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-neon-${game.color}/10 border border-neon-${game.color}/30 mb-4 relative`}
+            animate={
+              isHovered
+                ? {
+                    boxShadow: `0 0 30px var(--neon-${game.color})`,
+                    borderColor: `var(--neon-${game.color})`,
+                  }
+                : {}
+            }
+          >
+            <motion.div
+              animate={
+                isHovered
+                  ? { rotate: [0, -10, 10, 0], scale: 1.1 }
+                  : { rotate: 0, scale: 1 }
+              }
+              transition={{ duration: 0.5 }}
+            >
+              <Icon className={`w-10 h-10 text-neon-${game.color}`} />
+            </motion.div>
+
+            {/* Rotating ring */}
+            <motion.div
+              className={`absolute inset-0 rounded-2xl border-2 border-dashed border-neon-${game.color}/30`}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
+            />
+          </motion.div>
+
+          {/* Title */}
+          <motion.h3
+            className={`text-lg font-bold text-neon-${game.color} mb-2 font-[family-name:var(--font-orbitron)]`}
+            animate={isHovered ? { scale: 1.05 } : { scale: 1 }}
+          >
+            {game.name}
+          </motion.h3>
+
+          {/* Description */}
+          <p className="text-foreground/60 text-sm mb-4 line-clamp-2">
+            {game.description}
+          </p>
+
+          {/* Task count badge */}
+          <motion.div
+            className="flex items-center justify-center gap-2"
+            animate={isHovered ? { y: -5 } : { y: 0 }}
+          >
+            <div
+              className={`w-2 h-2 rounded-full ${
+                taskCount > 0
+                  ? `bg-neon-${game.color} animate-pulse`
+                  : "bg-foreground/20"
+              }`}
+            />
+            <span className="text-xs text-foreground/50">
+              {taskCount} {taskCount === 1 ? "task" : "tasks"} available
+            </span>
+          </motion.div>
+
+          {/* Arrow indicator */}
+          <motion.div
+            className={`mt-4 text-neon-${game.color} opacity-0 group-hover:opacity-100 transition-opacity`}
+            animate={isHovered ? { x: [0, 5, 0] } : {}}
+            transition={{ duration: 0.5, repeat: Infinity }}
+          >
+            <div className="flex items-center justify-center gap-1 text-sm font-bold">
+              <span>SELECT</span>
+              <ChevronRight className="w-4 h-4" />
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Corner decorations */}
+        <div
+          className={`absolute top-0 right-0 w-20 h-20 bg-gradient-to-bl from-neon-${game.color}/20 to-transparent rounded-bl-full opacity-50`}
+        />
+        <div
+          className={`absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-neon-${game.color}/10 to-transparent rounded-tr-full opacity-50`}
+        />
+      </NeonCard>
+    </motion.div>
+  );
+}
+
+// ================
+// Game Types Configuration
+// ================
 const GAME_TYPES = [
   {
     type: "code" as TaskType,
     name: "CODE CHALLENGE",
-    description: "Solve programming problems",
+    description: "Solve programming problems with your coding skills",
     icon: Code,
     color: "cyan",
     gradient: "from-neon-cyan/20 to-transparent",
@@ -32,7 +275,7 @@ const GAME_TYPES = [
   {
     type: "draw" as TaskType,
     name: "DRAWING ARENA",
-    description: "Create artistic masterpieces",
+    description: "Create artistic masterpieces and unleash creativity",
     icon: Palette,
     color: "green",
     gradient: "from-neon-green/20 to-transparent",
@@ -40,7 +283,7 @@ const GAME_TYPES = [
   {
     type: "rubik" as TaskType,
     name: "RUBIK'S RACE",
-    description: "Solve cube patterns",
+    description: "Solve cube patterns against the clock",
     icon: Box,
     color: "purple",
     gradient: "from-neon-purple/20 to-transparent",
@@ -48,7 +291,7 @@ const GAME_TYPES = [
   {
     type: "pattern" as TaskType,
     name: "PATTERN MEMORY",
-    description: "Remember and match sequences",
+    description: "Remember and match complex sequences",
     icon: Grid3x3,
     color: "orange",
     gradient: "from-neon-orange/20 to-transparent",
@@ -56,7 +299,7 @@ const GAME_TYPES = [
   {
     type: "typing" as TaskType,
     name: "TYPING SPEED",
-    description: "Test your coding speed",
+    description: "Test your typing speed and accuracy",
     icon: Keyboard,
     color: "yellow",
     gradient: "from-neon-yellow/20 to-transparent",
@@ -64,7 +307,7 @@ const GAME_TYPES = [
   {
     type: "sudoku" as TaskType,
     name: "SUDOKU PUZZLE",
-    description: "Solve number logic puzzles",
+    description: "Master number logic puzzles",
     icon: Grid3x3,
     color: "cyan",
     gradient: "from-neon-cyan/20 to-transparent",
@@ -72,7 +315,7 @@ const GAME_TYPES = [
   {
     type: "hanoi" as TaskType,
     name: "TOWER OF HANOI",
-    description: "Master the classic puzzle",
+    description: "Solve the classic tower puzzle",
     icon: Layers,
     color: "purple",
     gradient: "from-neon-purple/20 to-transparent",
@@ -80,7 +323,7 @@ const GAME_TYPES = [
   {
     type: "math" as TaskType,
     name: "QUICK MATH",
-    description: "Solve math problems fast",
+    description: "Solve math problems at lightning speed",
     icon: Calculator,
     color: "cyan",
     gradient: "from-neon-cyan/20 to-transparent",
@@ -88,16 +331,18 @@ const GAME_TYPES = [
   {
     type: "minesweeper" as TaskType,
     name: "MINESWEEPER",
-    description: "Clear the minefield",
+    description: "Clear the dangerous minefield",
     icon: Bomb,
     color: "red",
     gradient: "from-neon-red/20 to-transparent",
   },
 ];
 
+// ================
+// Main Page Component
+// ================
 export default function SelectTypePage() {
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
   const [availableTasks, setAvailableTasks] = useState<
     Record<TaskType, Task[]>
   >({
@@ -154,115 +399,86 @@ export default function SelectTypePage() {
     }
   };
 
-  const handleSelectType = async (type: TaskType) => {
-    setLoading(true);
-    try {
-      const tasks = availableTasks[type];
-      console.log(`Available ${type} tasks:`, tasks);
-
-      if (tasks.length === 0) {
-        toast.error(`No active ${type} tasks available`);
-        setLoading(false);
-        return;
-      }
-
-      // Random task from selected type
-      const randomTask = tasks[Math.floor(Math.random() * tasks.length)];
-      console.log("Selected random task:", randomTask);
-      console.log("Task ID:", randomTask.id);
-      console.log("Navigating to:", `/station/${type}/${randomTask.id}`);
-
-      if (!randomTask.id || randomTask.id === "") {
-        console.error("Task has empty ID:", randomTask);
-        toast.error("Invalid task selected");
-        setLoading(false);
-        return;
-      }
-
-      router.push(`/station/${type}/${randomTask.id}`);
-    } catch (error) {
-      console.error("Failed to select type:", error);
-      toast.error("Failed to load task");
-      setLoading(false);
-    }
+  const handleSelectType = (type: TaskType) => {
+    // Navigate to game-specific task selection page
+    router.push(`/station/${type}`);
   };
 
+  const totalTasks = Object.values(availableTasks).reduce(
+    (sum, tasks) => sum + tasks.length,
+    0
+  );
+
   return (
-    <main className="min-h-screen p-4 md:p-8 grid-background">
-      <div className="max-w-4xl mx-auto">
+    <main className="min-h-screen relative">
+      <AnimatedBackground />
+
+      <div className="relative z-10 container mx-auto px-4 py-8">
         {/* Navigation */}
-        <div className="flex items-center justify-between mb-8">
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center justify-between mb-8"
+        >
           <NeonButton variant="outline" onClick={() => router.back()}>
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 mr-2" />
             Back
           </NeonButton>
           <NeonButton variant="outline" onClick={() => router.push("/station")}>
-            <Home className="w-4 h-4" />
+            <Home className="w-4 h-4 mr-2" />
             Home
           </NeonButton>
-        </div>
+        </motion.div>
 
         {/* Header */}
-        <div className="text-center mb-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="text-center mb-12"
+        >
           <GlitchText
-            text="SELECT GAME TYPE"
+            text="SELECT YOUR GAME"
             as="h1"
-            className="text-4xl md:text-5xl mb-4"
+            className="text-4xl md:text-6xl mb-4"
           />
-          <p className="text-foreground/50 text-lg">Choose your challenge</p>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3 }}
+            className="text-foreground/60 text-lg max-w-lg mx-auto"
+          >
+            Choose your challenge and prove your skills. Each game offers unique
+            challenges and rewards!
+          </motion.p>
+        </motion.div>
+
+        {/* Game Type Grid */}
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
+          {GAME_TYPES.map((game, index) => (
+            <GameTypeCard
+              key={game.type}
+              game={game}
+              taskCount={availableTasks[game.type].length}
+              index={index}
+              onClick={() => handleSelectType(game.type)}
+            />
+          ))}
         </div>
 
-        {/* Game Type Cards */}
-        <div className="grid gap-6 md:grid-cols-3">
-          {GAME_TYPES.map((game, index) => {
-            const Icon = game.icon;
-            const taskCount = availableTasks[game.type].length;
-
-            return (
-              <motion.div
-                key={game.type}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="cursor-pointer"
-                onClick={() => !loading && handleSelectType(game.type)}
-              >
-                <NeonCard
-                  className={`p-6 transition-all bg-gradient-to-br ${game.gradient}`}
-                >
-                  <div className="text-center">
-                    <div
-                      className={`inline-block p-4 rounded-lg bg-neon-${game.color}/10 border border-neon-${game.color}/30 mb-4`}
-                    >
-                      <Icon className={`w-12 h-12 text-neon-${game.color}`} />
-                    </div>
-
-                    <h3
-                      className={`text-xl font-bold text-neon-${game.color} mb-2 font-[family-name:var(--font-orbitron)]`}
-                    >
-                      {game.name}
-                    </h3>
-
-                    <p className="text-foreground/60 text-sm mb-4">
-                      {game.description}
-                    </p>
-
-                    <div className="flex items-center justify-center gap-2 text-xs text-foreground/40">
-                      <div
-                        className={`w-2 h-2 rounded-full ${
-                          taskCount > 0 ? "bg-neon-green" : "bg-foreground/20"
-                        }`}
-                      />
-                      <span>{taskCount} tasks available</span>
-                    </div>
-                  </div>
-                </NeonCard>
-              </motion.div>
-            );
-          })}
-        </div>
+        {/* Footer tip */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1 }}
+          className="text-center mt-12 text-foreground/40 text-sm"
+        >
+          <p>
+            💡 Tip: Complete challenges to earn points and climb the
+            leaderboard!
+          </p>
+        </motion.div>
       </div>
     </main>
   );
