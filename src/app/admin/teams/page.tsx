@@ -17,6 +17,7 @@ import {
   AlertCircle,
   CheckCircle,
   Loader2,
+  Sparkles,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
@@ -26,6 +27,43 @@ import {
   logActivity,
 } from "@/lib/supabase-service";
 import type { Team, Session } from "@/types/database";
+
+// Floating dots animation
+const FloatingDots = () => {
+  const dots = Array.from({ length: 8 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: 2 + Math.random() * 2,
+    duration: 15 + Math.random() * 10,
+  }));
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {dots.map((dot) => (
+        <motion.div
+          key={dot.id}
+          className="absolute rounded-full bg-neon-cyan/20"
+          style={{
+            width: dot.size,
+            height: dot.size,
+            left: `${dot.x}%`,
+            top: `${dot.y}%`,
+          }}
+          animate={{
+            y: [0, -20, 0],
+            opacity: [0.2, 0.5, 0.2],
+          }}
+          transition={{
+            duration: dot.duration,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+};
 
 export default function TeamManagementPage() {
   const [teams, setTeams] = useState<Team[]>([]);
@@ -174,16 +212,26 @@ export default function TeamManagementPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      <FloatingDots />
+      
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
         <div>
-          <GlitchText
-            text="TEAM MANAGEMENT"
-            as="h1"
-            className="text-2xl md:text-3xl text-neon-cyan"
-          />
-          <p className="text-foreground/50 text-sm mt-1">
+          <div className="flex items-center gap-3">
+            <motion.div
+              className="p-2 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30"
+              whileHover={{ scale: 1.1, rotate: 5 }}
+            >
+              <Users className="w-6 h-6 text-neon-cyan" />
+            </motion.div>
+            <GlitchText
+              text="TEAM MANAGEMENT"
+              as="h1"
+              className="text-2xl md:text-3xl text-neon-cyan"
+            />
+          </div>
+          <p className="text-foreground/50 text-sm mt-1 ml-14">
             {teams.length} teams registered
           </p>
         </div>
@@ -194,42 +242,40 @@ export default function TeamManagementPage() {
             placeholder="Search teams or members..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 pr-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan w-64"
+            className="pl-10 pr-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan focus:outline-none transition-colors w-64"
           />
         </div>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-cyan">{teams.length}</p>
-          <p className="text-xs text-foreground/50">Total Teams</p>
-        </NeonCard>
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-green">
-            {teams.reduce((sum, t) => sum + (t.members?.length || 0), 0)}
-          </p>
-          <p className="text-xs text-foreground/50">Total Members</p>
-        </NeonCard>
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-purple">
-            {teams.reduce((sum, t) => sum + (t.total_score || 0), 0)}
-          </p>
-          <p className="text-xs text-foreground/50">Total Points</p>
-        </NeonCard>
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-orange">
-            {Math.round(
-              teams.reduce((sum, t) => sum + (t.total_score || 0), 0) /
-                Math.max(teams.length, 1)
-            )}
-          </p>
-          <p className="text-xs text-foreground/50">Avg Score</p>
-        </NeonCard>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
+        {[
+          { value: teams.length, label: "Total Teams", color: "neon-cyan" },
+          { value: teams.reduce((sum, t) => sum + (t.members?.length || 0), 0), label: "Total Members", color: "neon-green" },
+          { value: teams.reduce((sum, t) => sum + (t.total_score || 0), 0), label: "Total Points", color: "neon-purple" },
+          { value: Math.round(teams.reduce((sum, t) => sum + (t.total_score || 0), 0) / Math.max(teams.length, 1)), label: "Avg Score", color: "neon-orange" },
+        ].map((stat, index) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: index * 0.1 }}
+          >
+            <NeonCard className="p-4 text-center group" hover>
+              <motion.p 
+                className={`text-2xl font-bold text-${stat.color} font-[family-name:var(--font-orbitron)]`}
+                whileHover={{ scale: 1.1 }}
+              >
+                {stat.value}
+              </motion.p>
+              <p className="text-xs text-foreground/50">{stat.label}</p>
+            </NeonCard>
+          </motion.div>
+        ))}
       </div>
 
       {/* Teams List */}
-      <div className="space-y-4">
+      <div className="space-y-4 relative z-10">
         <AnimatePresence>
           {filteredTeams.map((team, index) => (
             <motion.div
