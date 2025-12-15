@@ -63,10 +63,64 @@ function calculate(a: number, op: string, b: number): number {
   }
 }
 
+// Convert infix token list (numbers and operator strings) to RPN using shunting-yard
+function infixToRPN(tokens: Array<number | string>): Array<number | string> {
+  const output: Array<number | string> = [];
+  const ops: string[] = [];
+
+  const precedence: Record<string, number> = { "+": 1, "-": 1, "×": 2, "÷": 2 };
+
+  for (const token of tokens) {
+    if (typeof token === "number") {
+      output.push(token);
+    } else if (token in precedence) {
+      while (
+        ops.length > 0 &&
+        precedence[ops[ops.length - 1]] >= precedence[token as string]
+      ) {
+        output.push(ops.pop() as string);
+      }
+      ops.push(token as string);
+    }
+  }
+
+  while (ops.length > 0) output.push(ops.pop() as string);
+
+  return output;
+}
+
+function evaluateRPN(rpn: Array<number | string>): number {
+  const stack: number[] = [];
+  for (const token of rpn) {
+    if (typeof token === "number") {
+      stack.push(token);
+    } else {
+      const b = stack.pop();
+      const a = stack.pop();
+      if (a === undefined || b === undefined) return NaN;
+      switch (token) {
+        case "+":
+          stack.push(a + b);
+          break;
+        case "-":
+          stack.push(a - b);
+          break;
+        case "×":
+          stack.push(a * b);
+          break;
+        case "÷":
+          if (b === 0) return NaN;
+          stack.push(a / b);
+          break;
+        default:
+          return NaN;
+      }
+    }
+  }
+  return stack.length === 1 ? stack[0] : NaN;
+}
+
 function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion {
-  let expression = "";
-  let answer = 0;
-  
   const config = {
     easy: { maxNum: 50, maxOps: 1, allowMultiply: true, allowDivide: false },
     medium: { maxNum: 100, maxOps: 2, allowMultiply: true, allowDivide: true },
@@ -80,46 +134,59 @@ function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion 
     return true;
   });
 
-  // Generate first number
-  let currentValue = generateNumber(1, config.maxNum);
-  expression = String(currentValue);
+  // We'll build the full token list first (number, op, number, ...)
+  // Then convert to RPN and evaluate respecting operator precedence.
+  let expression = "";
+  let answer = 0;
 
-  for (let i = 0; i < numOperations; i++) {
-    const op = availableOps[Math.floor(Math.random() * availableOps.length)];
-    let nextNum: number;
+  // Try generating until we get a positive integer answer (to match previous behavior)
+  let attempts = 0;
+  const maxAttempts = 200;
+  while (attempts++ < maxAttempts) {
+    const tokens: Array<number | string> = [];
 
-    // Handle division - ensure clean division
-    if (op === "÷") {
-      // Find factors of current value
-      const factors = [];
-      for (let j = 2; j <= Math.min(currentValue, 20); j++) {
-        if (currentValue % j === 0) factors.push(j);
-      }
-      if (factors.length > 0) {
-        nextNum = factors[Math.floor(Math.random() * factors.length)];
+    // first number
+    tokens.push(generateNumber(1, config.maxNum));
+
+    for (let i = 0; i < numOperations; i++) {
+      const op = availableOps[Math.floor(Math.random() * availableOps.length)];
+      tokens.push(op);
+
+      // For division/multiplication keep right-hand numbers small to improve integer result chance
+      if (op === "×") {
+        tokens.push(generateNumber(2, 12));
+      } else if (op === "÷") {
+        tokens.push(generateNumber(2, 12));
+      } else if (op === "-") {
+        tokens.push(generateNumber(1, Math.max(10, config.maxNum)));
       } else {
-        // Fall back to addition
-        nextNum = generateNumber(1, config.maxNum);
-        expression += ` + ${nextNum}`;
-        currentValue = currentValue + nextNum;
-        continue;
+        tokens.push(generateNumber(1, config.maxNum));
       }
-    } else if (op === "×") {
-      // Keep multiplier small to avoid huge numbers
-      nextNum = generateNumber(2, 12);
-    } else if (op === "-") {
-      // Ensure we don't go negative
-      nextNum = generateNumber(1, Math.min(currentValue - 1, config.maxNum));
-      if (nextNum <= 0) nextNum = generateNumber(1, 10);
-    } else {
-      nextNum = generateNumber(1, config.maxNum);
     }
 
-    expression += ` ${op} ${nextNum}`;
-    currentValue = calculate(currentValue, op, nextNum);
+    // Build expression string for display
+    expression = tokens.map((t) => (typeof t === "number" ? String(t) : t)).join(" ");
+
+    // Evaluate using shunting-yard -> RPN -> evaluate
+    const rpn = infixToRPN(tokens);
+    const raw = evaluateRPN(rpn);
+
+    if (!Number.isFinite(raw)) continue;
+    // require integer and positive result (keep previous behavior)
+    if (Number.isInteger(raw) && raw > 0) {
+      answer = Math.round(raw);
+      break;
+    }
   }
 
-  answer = Math.round(currentValue);
+  // Fallback: if couldn't produce integer result after attempts, evaluate a simpler expression left-to-right
+  if (answer === 0) {
+    // Very simple fallback: single addition
+    const a = generateNumber(1, config.maxNum);
+    const b = generateNumber(1, config.maxNum);
+    expression = `${a} + ${b}`;
+    answer = a + b;
+  }
 
   // Generate wrong options close to the correct answer
   const options = new Set<number>();
