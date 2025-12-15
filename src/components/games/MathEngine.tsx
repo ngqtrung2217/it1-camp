@@ -63,6 +63,21 @@ function calculate(a: number, op: string, b: number): number {
   }
 }
 
+function evaluateExpression(expression: string): number {
+  // Replace display operators with JavaScript operators
+  const jsExpression = expression.replace(/×/g, "*").replace(/÷/g, "/");
+  
+  // Use Function constructor for safe evaluation (safer than eval)
+  // This respects operator precedence: * and / before + and -
+  try {
+    const result = new Function(`return ${jsExpression}`)();
+    return result;
+  } catch (e) {
+    console.error("Error evaluating expression:", expression, e);
+    return 0;
+  }
+}
+
 function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion {
   let expression = "";
   let answer = 0;
@@ -101,6 +116,7 @@ function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion 
         // Fall back to addition
         nextNum = generateNumber(1, config.maxNum);
         expression += ` + ${nextNum}`;
+        // Update currentValue for the purpose of further operations (subtraction check)
         currentValue = currentValue + nextNum;
         continue;
       }
@@ -108,7 +124,7 @@ function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion 
       // Keep multiplier small to avoid huge numbers
       nextNum = generateNumber(2, 12);
     } else if (op === "-") {
-      // Ensure we don't go negative
+      // Ensure we don't go negative (check against the current accumulated value)
       nextNum = generateNumber(1, Math.min(currentValue - 1, config.maxNum));
       if (nextNum <= 0) nextNum = generateNumber(1, 10);
     } else {
@@ -116,10 +132,21 @@ function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion 
     }
 
     expression += ` ${op} ${nextNum}`;
-    currentValue = calculate(currentValue, op, nextNum);
+    // Update currentValue for context (used to prevent negative results in subtraction)
+    // But don't use it for the final answer - we'll evaluate the full expression instead
+    if (op === "+") {
+      currentValue = currentValue + nextNum;
+    } else if (op === "-") {
+      currentValue = currentValue - nextNum;
+    } else if (op === "×") {
+      currentValue = currentValue * nextNum;
+    } else if (op === "÷") {
+      currentValue = currentValue / nextNum;
+    }
   }
 
-  answer = Math.round(currentValue);
+  // Evaluate the complete expression with proper operator precedence
+  answer = Math.round(evaluateExpression(expression));
 
   // Generate wrong options close to the correct answer
   const options = new Set<number>();
