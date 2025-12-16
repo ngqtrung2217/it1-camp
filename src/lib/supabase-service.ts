@@ -1363,6 +1363,44 @@ export const SessionService = {
     if (error) throw error;
     return data;
   },
+
+  async getActiveSessionByTask(taskId: string): Promise<SessionType | null> {
+    const { data, error } = await supabase
+      .from("sessions")
+      .select("*, teams(name)")
+      .eq("task_id", taskId)
+      .in("status", ["in_progress", "playing"])
+      .order("start_time", { ascending: false })
+      .limit(1)
+      .single();
+    
+    if (error) {
+      // No active session found
+      if (error.code === "PGRST116") return null;
+      console.error("Error checking active session:", error);
+      return null;
+    }
+    return data;
+  },
+
+  async checkTaskAvailable(taskId: string, currentTeamId: string): Promise<{
+    available: boolean;
+    activeSession?: SessionType & { teams?: { name: string } };
+  }> {
+    const activeSession = await this.getActiveSessionByTask(taskId);
+    
+    if (!activeSession) {
+      return { available: true };
+    }
+    
+    // If the active session belongs to the current team, allow them to continue
+    if (activeSession.team_id === currentTeamId) {
+      return { available: true, activeSession };
+    }
+    
+    // Task is occupied by another team
+    return { available: false, activeSession };
+  },
 };
 
 // Activity Service
