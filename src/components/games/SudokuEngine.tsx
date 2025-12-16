@@ -345,8 +345,9 @@ export function SudokuEngine({
         if (newMistakes >= 3) {
           setBoard(newBoard);
           setTimeout(() => {
+            // Use 0 score directly when max mistakes reached
             setGameState("complete");
-            onSubmit(0, timeElapsed, false, { mistakes: newMistakes, hintsUsed });
+            onSubmit(0, timeElapsed, false, { mistakes: newMistakes, hintsUsed: hintsUsed });
             playSound("error");
           }, 500);
           return;
@@ -355,9 +356,12 @@ export function SudokuEngine({
         newBoard[row][col].isError = false;
         playSound("tick");
 
-        // Check if complete
+        // Check if complete - pass current stats
         if (checkSolution(newBoard)) {
-          handleComplete(true);
+          setTimeout(() => {
+            handleCompleteWithStats(true, mistakes, hintsUsed);
+          }, 100);
+          return;
         }
       }
     }
@@ -415,21 +419,26 @@ export function SudokuEngine({
     newBoard[row][col].notes = [];
     newBoard[row][col].isError = false;
     setBoard(newBoard);
-    setHintsUsed((prev) => prev + 1);
+    
+    const newHintsUsed = hintsUsed + 1;
+    setHintsUsed(newHintsUsed);
     playSound("success");
 
     if (checkSolution(newBoard)) {
-      handleComplete(true);
+      // Pass the updated hints count directly
+      setTimeout(() => {
+        handleCompleteWithStats(true, mistakes, newHintsUsed);
+      }, 100);
     }
   };
 
-  const handleComplete = (success: boolean) => {
+  const handleCompleteWithStats = (success: boolean, finalMistakes: number, finalHintsUsed: number) => {
     setGameState("complete");
 
     // Calculate score: base 1000, -50 per mistake, -100 per hint, time bonus
     let score = 1000;
-    score -= mistakes * 50;
-    score -= hintsUsed * 100;
+    score -= finalMistakes * 50;
+    score -= finalHintsUsed * 100;
 
     if (success) {
       // Time bonus: up to 500 points for fast completion
@@ -446,7 +455,11 @@ export function SudokuEngine({
 
     playSound(success ? "success" : "error");
     // Pass stats along with score
-    onSubmit(score, timeElapsed, success, { mistakes, hintsUsed });
+    onSubmit(score, timeElapsed, success, { mistakes: finalMistakes, hintsUsed: finalHintsUsed });
+  };
+
+  const handleComplete = (success: boolean) => {
+    handleCompleteWithStats(success, mistakes, hintsUsed);
   };
 
   const handleReset = () => {
