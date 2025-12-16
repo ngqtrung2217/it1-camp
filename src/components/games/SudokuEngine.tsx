@@ -337,8 +337,20 @@ export function SudokuEngine({
       // Check if correct
       if (solution[row][col] !== num) {
         newBoard[row][col].isError = true;
-        setMistakes((prev) => prev + 1);
+        const newMistakes = mistakes + 1;
+        setMistakes(newMistakes);
         playSound("error");
+        
+        // Auto-submit with 0 score if mistakes exceed limit
+        if (newMistakes >= 3) {
+          setBoard(newBoard);
+          setTimeout(() => {
+            setGameState("complete");
+            onSubmit(0, timeElapsed, false, { mistakes: newMistakes, hintsUsed });
+            playSound("error");
+          }, 500);
+          return;
+        }
       } else {
         newBoard[row][col].isError = false;
         playSound("tick");
