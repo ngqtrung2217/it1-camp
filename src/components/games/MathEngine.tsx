@@ -242,8 +242,9 @@ export function MathEngine({
           if (feedbackTimeoutRef.current) {
             clearTimeout(feedbackTimeoutRef.current);
           }
-          // Call onSubmit with current results
-          onSubmit(prev + 1, correctCount);
+          // Call onSubmit with current results - only award points if correctCount >= 5
+          const finalCorrectCount = correctCount >= 5 ? correctCount : 0;
+          onSubmit(prev + 1, finalCorrectCount);
           onTimeUp?.();
           return prev + 1;
         }
@@ -346,7 +347,9 @@ export function MathEngine({
       clearTimeout(feedbackTimeoutRef.current);
     }
     setGameState("complete");
-    onSubmit(elapsedTime, correctCount);
+    // Only award points if correctCount >= 5
+    const finalCorrectCount = correctCount >= 5 ? correctCount : 0;
+    onSubmit(elapsedTime, finalCorrectCount);
   };
 
   // Calculate score - stricter scoring
