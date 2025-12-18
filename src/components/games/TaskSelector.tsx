@@ -381,10 +381,6 @@ function TaskCard({
               <Clock className="w-4 h-4" />
               <span>{Math.floor((task.time_limit || 300) / 60)}m</span>
             </div>
-            <div className="flex items-center gap-1">
-              <Trophy className="w-4 h-4" />
-              <span>100 max</span>
-            </div>
           </div>
 
           {/* Hover indicator */}
