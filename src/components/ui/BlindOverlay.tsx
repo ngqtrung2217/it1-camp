@@ -120,7 +120,7 @@ export function BlindOverlay({
           )}
         </AnimatePresence>
 
-        {/* Blind Overlay - FIXED positioning to cover entire screen, semi-transparent, allows interaction */}
+        {/* Blind Overlay - Only covers the children area (game), not entire screen */}
         <AnimatePresence>
           {isEnabled && isBlinded && (
             <motion.div
@@ -128,7 +128,7 @@ export function BlindOverlay({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.5 }}
-              className="fixed inset-0 z-[400] flex flex-col items-center justify-center pointer-events-none"
+              className="absolute inset-0 z-[400] flex flex-col items-center justify-center pointer-events-none"
               style={{ backgroundColor: "rgba(0, 0, 0, 0.92)" }}
             >
               <motion.div

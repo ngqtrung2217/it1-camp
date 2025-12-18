@@ -132,6 +132,10 @@ export default function MathTaskPage() {
       const result = await TeamService.addScoreForTask(currentTeamId, task.id, newTotal);
       setTotalPointsEarned(newTotal);
       console.log("Points awarded:", { points, level, streak, total: newTotal, added: result.added, isNewBest: result.isNewBest });
+      
+      if (result.isNewBest && result.previousBest > 0) {
+        toast.success(`🎉 Score improved! +${result.added} points (Previous: ${result.previousBest})`, { duration: 4000 });
+      }
     } catch (error) {
       console.error("Failed to add points:", error);
     }

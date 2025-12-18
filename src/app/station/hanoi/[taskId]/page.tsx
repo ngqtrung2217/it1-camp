@@ -173,6 +173,10 @@ export default function HanoiTaskPage() {
         try {
           const result = await TeamService.addScoreForTask(team.id, task.id, finalHanoiScore);
           console.log("Team score updated:", team.id, { score: finalHanoiScore, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
+          
+          if (result.isNewBest && result.previousBest > 0) {
+            toast.success(`🎉 Score improved! +${result.added} points (Previous: ${result.previousBest})`, { duration: 4000 });
+          }
 
           // Log activity
           await ActivityLogService.log({
