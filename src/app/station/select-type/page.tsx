@@ -102,7 +102,7 @@ function GameTypeCard({
 }: {
   game: (typeof GAME_TYPES)[number];
   taskCount: number;
-  score?: number;
+  score: number;
   index: number;
   onClick: () => void;
 }) {
@@ -489,6 +489,7 @@ export default function SelectTypePage() {
               key={game.type}
               game={game}
               taskCount={availableTasks[game.type].length}
+              score={teamScores[game.type] || 0}
               index={index}
               onClick={() => handleSelectType(game.type)}
             />
