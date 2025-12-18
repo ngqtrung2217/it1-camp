@@ -76,6 +76,8 @@ export function PatternEngine({
     currentStreak: number,
     patternLen: number
   ) => {
+    // Only award points if at least 3 correct patterns
+    if (level < 3) return 0;
     // Base points: 15 + (level - 1) * 10 (scales faster since patterns get harder)
     const basePoints = 15 + (level - 1) * 10;
     // Pattern length bonus: +5 per cell above base
@@ -188,10 +190,12 @@ export function PatternEngine({
       const isCorrect = pattern[newUserPattern.length - 1] === cellId;
 
       if (!isCorrect) {
-        // Wrong answer
+        // Wrong answer - reset to level 1
         playSound?.("error");
         setGameState("checking");
         setStreak(0);
+        setCurrentLevel(1);
+        setPatternLength(PATTERN_LENGTH_START);
         setTimeout(() => {
           setGameState("idle");
         }, 1500);
@@ -430,12 +434,18 @@ export function PatternEngine({
           {/* Controls */}
           <div className="flex items-center gap-3 mt-6">
             {gameState === "idle" && (
-              <NeonButton variant="primary" size="lg" onClick={handleStart}>
-                <Play className="w-5 h-5 mr-2" />
-                Start Game
-              </NeonButton>
+              <>
+                <NeonButton variant="primary" size="lg" onClick={handleStart}>
+                  <Play className="w-5 h-5 mr-2" />
+                  Start Game
+                </NeonButton>
+                <NeonButton variant="primary" onClick={handleComplete}>
+                  <Trophy className="w-5 h-5 mr-2" />
+                  Submit Score
+                </NeonButton>
+              </>
             )}
-            {(gameState === "showing" || gameState === "playing") && (
+            {(gameState === "showing" || gameState === "playing" || gameState === "checking") && (
               <>
                 <NeonButton variant="secondary" onClick={togglePause}>
                   {isPaused ? (
