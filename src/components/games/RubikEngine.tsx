@@ -239,11 +239,8 @@ export function RubikEngine({
             holdStartRef.current = Date.now();
           }
         } else if (gameState === "solving") {
-          // Start holding to stop
-          if (!holdingSpace) {
-            setHoldingSpace(true);
-            holdStartRef.current = Date.now();
-          }
+          // Single press to stop solving - no need to hold
+          stopSolving();
         }
       }
     };
@@ -256,14 +253,6 @@ export function RubikEngine({
           const holdDuration = Date.now() - holdStartRef.current;
           if (holdDuration >= 500) {
             startSolving();
-          }
-          setHoldingSpace(false);
-          setReadyToStart(false);
-        } else if (gameState === "solving" && holdingSpace) {
-          // Only stop if held long enough
-          const holdDuration = Date.now() - holdStartRef.current;
-          if (holdDuration >= 500) {
-            stopSolving();
           }
           setHoldingSpace(false);
           setReadyToStart(false);
@@ -280,9 +269,9 @@ export function RubikEngine({
     };
   }, [gameState, isPaused, holdingSpace, startSolving, stopSolving]);
 
-  // Check if holding long enough
+  // Check if holding long enough (only for inspection state)
   useEffect(() => {
-    if (holdingSpace && (gameState === "inspection" || gameState === "solving")) {
+    if (holdingSpace && gameState === "inspection") {
       const checkHold = setTimeout(() => {
         setReadyToStart(true);
         playSound("success");
@@ -335,6 +324,9 @@ export function RubikEngine({
     if (gameState === "inspection" && !isPaused) {
       setHoldingSpace(true);
       holdStartRef.current = Date.now();
+    } else if (gameState === "solving" && !isPaused) {
+      // Single tap to stop solving
+      stopSolving();
     }
   };
 
@@ -346,8 +338,6 @@ export function RubikEngine({
       }
       setHoldingSpace(false);
       setReadyToStart(false);
-    } else if (gameState === "solving" && !isPaused) {
-      stopSolving();
     }
   };
 
@@ -556,7 +546,7 @@ export function RubikEngine({
                   )}
                   <p className="text-foreground/60 mb-4">Solving...</p>
                   <div className="py-4 px-8 rounded-xl bg-neon-red/20 text-neon-red text-lg font-bold">
-                    Press Space to Stop
+                    Press Space Once to Finish
                   </div>
                 </motion.div>
               )}
@@ -619,7 +609,7 @@ export function RubikEngine({
               <kbd className="px-2 py-1 bg-black/50 rounded border border-border font-mono">
                 Space
               </kbd>
-              <span>Hold to start / Stop timer</span>
+              <span>Hold to start, Press once to stop</span>
             </div>
             <div className="flex items-center gap-2">
               <Timer className="w-4 h-4" />
