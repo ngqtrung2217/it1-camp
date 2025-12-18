@@ -126,17 +126,17 @@ export default function MinesweeperTaskPage() {
     try {
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       const timeLimit = task.time_limit || 600;
-      
+
       let score = 0;
-      
+
       if (won) {
         // Base score for winning: 500
         const baseScore = 500;
-        
+
         // Time bonus: up to 500 points based on time
         const timeRatio = Math.max(0, (timeLimit - elapsed) / timeLimit);
         const timeBonus = Math.round(timeRatio * 500);
-        
+
         score = Math.min(1000, baseScore + timeBonus);
       }
 
@@ -151,11 +151,23 @@ export default function MinesweeperTaskPage() {
       const team = await getCurrentTeam();
       if (team) {
         try {
-          const result = await TeamService.addScoreForTask(team.id, task.id, score);
-          console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
-          
+          const result = await TeamService.addScoreForTask(
+            team.id,
+            task.id,
+            score
+          );
+          console.log("Team score updated:", team.id, {
+            score,
+            added: result.added,
+            previousBest: result.previousBest,
+            isNewBest: result.isNewBest,
+          });
+
           if (result.isNewBest && result.previousBest > 0) {
-            toast.success(`🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`, { duration: 6000 });
+            toast.success(
+              `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`,
+              { duration: 6000 }
+            );
           }
 
           // Log activity

@@ -121,7 +121,9 @@ function evaluateRPN(rpn: Array<number | string>): number {
   return stack.length === 1 ? stack[0] : NaN;
 }
 
-function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion {
+function generateQuestion(
+  difficulty: "easy" | "medium" | "hard"
+): MathQuestion {
   const config = {
     easy: { maxNum: 50, maxOps: 1, allowMultiply: true, allowDivide: false },
     medium: { maxNum: 100, maxOps: 2, allowMultiply: true, allowDivide: true },
@@ -166,7 +168,9 @@ function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion 
     }
 
     // Build expression string for display
-    expression = tokens.map((t) => (typeof t === "number" ? String(t) : t)).join(" ");
+    expression = tokens
+      .map((t) => (typeof t === "number" ? String(t) : t))
+      .join(" ");
 
     // Evaluate using shunting-yard -> RPN -> evaluate
     const rpn = infixToRPN(tokens);
@@ -194,9 +198,16 @@ function generateQuestion(difficulty: "easy" | "medium" | "hard"): MathQuestion 
   options.add(answer);
 
   while (options.size < 4) {
-    const offset = generateNumber(1, Math.max(10, Math.abs(Math.floor(answer * 0.2))));
+    const offset = generateNumber(
+      1,
+      Math.max(10, Math.abs(Math.floor(answer * 0.2)))
+    );
     const wrongAnswer = answer + (Math.random() > 0.5 ? offset : -offset);
-    if (wrongAnswer > 0 && wrongAnswer !== answer && Number.isInteger(wrongAnswer)) {
+    if (
+      wrongAnswer > 0 &&
+      wrongAnswer !== answer &&
+      Number.isInteger(wrongAnswer)
+    ) {
       options.add(wrongAnswer);
     }
   }
@@ -218,9 +229,13 @@ export function MathEngine({
   onTimeUp,
   onCorrect,
 }: MathEngineProps) {
-  const [gameState, setGameState] = useState<"idle" | "playing" | "feedback" | "complete">("idle");
+  const [gameState, setGameState] = useState<
+    "idle" | "playing" | "feedback" | "complete"
+  >("idle");
   const [isPaused, setIsPaused] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState<MathQuestion | null>(null);
+  const [currentQuestion, setCurrentQuestion] = useState<MathQuestion | null>(
+    null
+  );
   const [questionNumber, setQuestionNumber] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -306,11 +321,11 @@ export function MathEngine({
         const newStreak = streak + 1;
         setStreak(newStreak);
         if (newStreak > bestStreak) setBestStreak(newStreak);
-        
+
         // Calculate and award points immediately
         const points = calculatePoints(currentLevel, newStreak);
         onCorrect?.(points, currentLevel, newStreak);
-        
+
         // Increase level every 3 correct answers
         if ((correctCount + 1) % 3 === 0) {
           setCurrentLevel((prev) => prev + 1);
@@ -329,7 +344,17 @@ export function MathEngine({
         generateNewQuestion();
       }, 1000);
     },
-    [gameState, selectedAnswer, currentQuestion, bestStreak, generateNewQuestion, streak, currentLevel, correctCount, onCorrect]
+    [
+      gameState,
+      selectedAnswer,
+      currentQuestion,
+      bestStreak,
+      generateNewQuestion,
+      streak,
+      currentLevel,
+      correctCount,
+      onCorrect,
+    ]
   );
 
   // Cleanup timeout on unmount
@@ -385,7 +410,10 @@ export function MathEngine({
     const wrongCount = totalQuestions - correctCount;
     const baseScore = correctCount * 100;
     const penalty = wrongCount * 20;
-    const timeBonus = Math.max(0, Math.floor((1 - elapsedTime / timeLimit) * 200));
+    const timeBonus = Math.max(
+      0,
+      Math.floor((1 - elapsedTime / timeLimit) * 200)
+    );
     const streakBonus = bestStreak * 10;
     return Math.max(0, baseScore - penalty + timeBonus + streakBonus);
   };
@@ -417,10 +445,14 @@ export function MathEngine({
                   <Brain className="w-4 h-4" />
                   Level
                 </span>
-                <span className={cn(
-                  "text-2xl font-bold",
-                  currentLevel >= 5 ? "text-neon-orange animate-pulse" : "text-neon-cyan"
-                )}>
+                <span
+                  className={cn(
+                    "text-2xl font-bold",
+                    currentLevel >= 5
+                      ? "text-neon-orange animate-pulse"
+                      : "text-neon-cyan"
+                  )}
+                >
                   {currentLevel}
                   {currentLevel >= 5 && " ⚡"}
                 </span>
@@ -493,10 +525,13 @@ export function MathEngine({
               <span
                 className={cn(
                   "text-2xl font-bold tabular-nums",
-                  remainingTime <= 30 ? "text-neon-red animate-pulse" : "text-neon-cyan"
+                  remainingTime <= 30
+                    ? "text-neon-red animate-pulse"
+                    : "text-neon-cyan"
                 )}
               >
-                {Math.floor(remainingTime / 60)}:{String(remainingTime % 60).padStart(2, "0")}
+                {Math.floor(remainingTime / 60)}:
+                {String(remainingTime % 60).padStart(2, "0")}
               </span>
             </div>
             <div className="mt-2 h-2 bg-foreground/10 rounded-full overflow-hidden">
@@ -522,7 +557,11 @@ export function MathEngine({
                   onClick={togglePause}
                   className="flex-1"
                 >
-                  {isPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+                  {isPaused ? (
+                    <Play className="w-4 h-4" />
+                  ) : (
+                    <Pause className="w-4 h-4" />
+                  )}
                   {isPaused ? "Resume" : "Pause"}
                 </NeonButton>
                 <NeonButton variant="outline" size="sm" onClick={handleReset}>
@@ -561,13 +600,23 @@ export function MathEngine({
                   </h3>
                   <div className="space-y-2 text-foreground/60">
                     <p>
-                      Correct: <span className="text-neon-green font-bold">{correctCount}</span> / {totalQuestions}
+                      Correct:{" "}
+                      <span className="text-neon-green font-bold">
+                        {correctCount}
+                      </span>{" "}
+                      / {totalQuestions}
                     </p>
                     <p>
-                      Best Streak: <span className="text-neon-purple font-bold">{bestStreak}</span>
+                      Best Streak:{" "}
+                      <span className="text-neon-purple font-bold">
+                        {bestStreak}
+                      </span>
                     </p>
                     <p>
-                      Time: <span className="text-neon-cyan font-bold">{elapsedTime}s</span>
+                      Time:{" "}
+                      <span className="text-neon-cyan font-bold">
+                        {elapsedTime}s
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -616,7 +665,9 @@ export function MathEngine({
                       <div className="grid grid-cols-2 gap-4 max-w-md mx-auto">
                         {currentQuestion?.options.map((option, index) => {
                           const isSelected = selectedAnswer === option;
-                          const showCorrect = selectedAnswer !== null && option === currentQuestion.answer;
+                          const showCorrect =
+                            selectedAnswer !== null &&
+                            option === currentQuestion.answer;
                           const showWrong = isSelected && !isCorrect;
 
                           return (
@@ -635,11 +686,17 @@ export function MathEngine({
                                   ? "bg-neon-red/20 border-neon-red text-neon-red"
                                   : "bg-foreground/5 border-foreground/20 opacity-50"
                               )}
-                              whileHover={selectedAnswer === null ? { scale: 1.05 } : {}}
-                              whileTap={selectedAnswer === null ? { scale: 0.95 } : {}}
+                              whileHover={
+                                selectedAnswer === null ? { scale: 1.05 } : {}
+                              }
+                              whileTap={
+                                selectedAnswer === null ? { scale: 0.95 } : {}
+                              }
                             >
                               <div className="flex items-center justify-center gap-2">
-                                {showCorrect && <CheckCircle className="w-6 h-6" />}
+                                {showCorrect && (
+                                  <CheckCircle className="w-6 h-6" />
+                                )}
                                 {showWrong && <XCircle className="w-6 h-6" />}
                                 {option}
                               </div>
@@ -668,7 +725,11 @@ export function MathEngine({
 
                 {/* Finish early button */}
                 <div className="mt-4 text-center">
-                  <NeonButton variant="outline" size="sm" onClick={handleComplete}>
+                  <NeonButton
+                    variant="outline"
+                    size="sm"
+                    onClick={handleComplete}
+                  >
                     Finish Early
                   </NeonButton>
                 </div>

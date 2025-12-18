@@ -17,9 +17,11 @@ import {
   Sparkles,
   Zap,
   ChevronRight,
+  Trophy,
 } from "lucide-react";
 import { GlitchText, NeonCard, NeonButton } from "@/components/ui";
-import { TaskService } from "@/lib/supabase-service";
+import { TaskService, TeamService } from "@/lib/supabase-service";
+import { getCurrentTeam } from "@/lib/team-helper";
 import type { TaskType, Task } from "@/types/database";
 
 // ================
@@ -94,11 +96,13 @@ function AnimatedBackground() {
 function GameTypeCard({
   game,
   taskCount,
+  score,
   index,
   onClick,
 }: {
   game: (typeof GAME_TYPES)[number];
   taskCount: number;
+  score?: number;
   index: number;
   onClick: () => void;
 }) {
@@ -128,9 +132,7 @@ function GameTypeCard({
     >
       <NeonCard
         className={`relative p-6 h-full transition-all duration-500 overflow-hidden group ${
-          isHovered
-            ? `bg-gradient-to-br ${game.gradient}`
-            : ""
+          isHovered ? `bg-gradient-to-br ${game.gradient}` : ""
         }`}
       >
         {/* Animated background gradient */}
@@ -217,6 +219,18 @@ function GameTypeCard({
           <p className="text-foreground/60 text-sm mb-4 line-clamp-2">
             {game.description}
           </p>
+
+          {/* Score display */}
+          <motion.div
+            className="flex items-center justify-center gap-2 mb-3"
+            animate={isHovered ? { scale: 1.1 } : { scale: 1 }}
+          >
+            <Trophy className={`w-5 h-5 text-neon-${game.color}`} />
+            <span className={`text-2xl font-bold text-neon-${game.color}`}>
+              {score}
+            </span>
+            <span className="text-sm text-foreground/50">pts</span>
+          </motion.div>
 
           {/* Task count badge */}
           <motion.div
@@ -356,9 +370,11 @@ export default function SelectTypePage() {
     math: [],
     minesweeper: [],
   });
+  const [teamScores, setTeamScores] = useState<Record<string, number>>({});
 
   useEffect(() => {
     loadTasks();
+    loadTeamScores();
   }, []);
 
   const loadTasks = async () => {
@@ -396,6 +412,18 @@ export default function SelectTypePage() {
       setAvailableTasks(grouped);
     } catch (error) {
       console.error("Failed to load tasks:", error);
+    }
+  };
+
+  const loadTeamScores = async () => {
+    try {
+      const team = await getCurrentTeam();
+      if (team) {
+        const scores = await TeamService.getScoreBreakdown(team.id, false);
+        setTeamScores(scores);
+      }
+    } catch (error) {
+      console.error("Failed to load team scores:", error);
     }
   };
 

@@ -195,7 +195,9 @@ export default function CodeTaskPage() {
       // Blind mode: double score if enabled
       if (blindMode.isEnabled) {
         score = score * 2;
-        toast.success("🎯 Blind Mode bonus: Score doubled!", { duration: 3000 });
+        toast.success("🎯 Blind Mode bonus: Score doubled!", {
+          duration: 3000,
+        });
       }
 
       // Save for later
@@ -213,15 +215,23 @@ export default function CodeTaskPage() {
       const currentTeam = await getCurrentTeam();
       if (currentTeam) {
         try {
-          const result = await TeamService.addScoreForTask(currentTeam.id, task.id, score);
-          console.log(
-            "Team score updated:",
+          const result = await TeamService.addScoreForTask(
             currentTeam.id,
-            { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest }
+            task.id,
+            score
           );
-          
+          console.log("Team score updated:", currentTeam.id, {
+            score,
+            added: result.added,
+            previousBest: result.previousBest,
+            isNewBest: result.isNewBest,
+          });
+
           if (result.isNewBest && result.previousBest > 0) {
-            toast.success(`🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`, { duration: 6000 });
+            toast.success(
+              `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`,
+              { duration: 6000 }
+            );
           }
 
           // Log activity

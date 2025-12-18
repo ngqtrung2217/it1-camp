@@ -117,11 +117,7 @@ function placeMines(
   return newGrid;
 }
 
-function revealCell(
-  grid: Cell[][],
-  row: number,
-  col: number
-): Cell[][] {
+function revealCell(grid: Cell[][], row: number, col: number): Cell[][] {
   const size = grid.length;
   if (
     row < 0 ||
@@ -501,9 +497,7 @@ export function MinesweeperEngine({
                       </h3>
                     </>
                   )}
-                  <p className="text-foreground/60">
-                    Time: {elapsedTime}s
-                  </p>
+                  <p className="text-foreground/60">Time: {elapsedTime}s</p>
                 </div>
                 <div className="flex gap-3">
                   <NeonButton variant="outline" onClick={handleReset}>

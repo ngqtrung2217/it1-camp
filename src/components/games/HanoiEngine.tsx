@@ -211,7 +211,7 @@ export function HanoiEngine({
     if (success) {
       // Base score for completion
       score = 500;
-      
+
       // Efficiency bonus - heavily penalize extra moves
       // Perfect (minMoves) = 400 bonus, every extra move loses 20 points
       const extraMoves = Math.max(0, moves - minMoves);

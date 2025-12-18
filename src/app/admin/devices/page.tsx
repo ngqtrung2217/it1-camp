@@ -33,11 +33,11 @@ const SignalWaves = () => (
       <motion.div
         key={i}
         className="absolute top-1/2 left-1/2 w-32 h-32 border border-neon-green/20 rounded-full"
-        style={{ transform: 'translate(-50%, -50%)' }}
+        style={{ transform: "translate(-50%, -50%)" }}
         initial={{ scale: 0.5, opacity: 0 }}
-        animate={{ 
-          scale: [0.5, 2, 3], 
-          opacity: [0, 0.3, 0] 
+        animate={{
+          scale: [0.5, 2, 3],
+          opacity: [0, 0.3, 0],
         }}
         transition={{
           duration: 3,
@@ -53,7 +53,9 @@ const SignalWaves = () => (
 // Online indicator with pulse
 const OnlineIndicator = ({ isOnline }: { isOnline: boolean }) => (
   <motion.div
-    className={`relative w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-neon-green' : 'bg-foreground/30'}`}
+    className={`relative w-2.5 h-2.5 rounded-full ${
+      isOnline ? "bg-neon-green" : "bg-foreground/30"
+    }`}
     animate={isOnline ? { scale: [1, 1.2, 1] } : {}}
     transition={{ duration: 2, repeat: Infinity }}
   >
@@ -272,8 +274,11 @@ export default function DeviceManagementPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
           >
-            <NeonCard className="p-4 text-center group relative overflow-hidden" hover>
-              <motion.p 
+            <NeonCard
+              className="p-4 text-center group relative overflow-hidden"
+              hover
+            >
+              <motion.p
                 className={`text-2xl font-bold text-${stat.color} font-[family-name:var(--font-orbitron)]`}
                 whileHover={{ scale: 1.1 }}
               >

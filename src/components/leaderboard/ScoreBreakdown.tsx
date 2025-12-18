@@ -56,9 +56,15 @@ const GAME_COLORS: Record<string, string> = {
   minesweeper: "text-neon-red",
 };
 
-export function ScoreBreakdown({ breakdown, totalScore, excludeRubik }: ScoreBreakdownProps) {
-  const gameTypes = Object.keys(breakdown).sort((a, b) => breakdown[b] - breakdown[a]);
-  
+export function ScoreBreakdown({
+  breakdown,
+  totalScore,
+  excludeRubik,
+}: ScoreBreakdownProps) {
+  const gameTypes = Object.keys(breakdown).sort(
+    (a, b) => breakdown[b] - breakdown[a]
+  );
+
   if (gameTypes.length === 0) {
     return (
       <div className="text-sm text-foreground/50 italic">
@@ -81,7 +87,9 @@ export function ScoreBreakdown({ breakdown, totalScore, excludeRubik }: ScoreBre
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: index * 0.05 }}
-            className={`flex items-center gap-3 ${isExcluded ? "opacity-50" : ""}`}
+            className={`flex items-center gap-3 ${
+              isExcluded ? "opacity-50" : ""
+            }`}
           >
             {/* Icon */}
             <div className={`${GAME_COLORS[gameType] || "text-foreground"}`}>
@@ -100,11 +108,14 @@ export function ScoreBreakdown({ breakdown, totalScore, excludeRubik }: ScoreBre
                   </span>
                 )}
               </div>
-              
+
               {/* Progress Bar */}
               <div className="mt-1 h-1.5 bg-foreground/10 rounded-full overflow-hidden">
                 <motion.div
-                  className={`h-full ${GAME_COLORS[gameType]?.replace("text-", "bg-") || "bg-neon-cyan"}`}
+                  className={`h-full ${
+                    GAME_COLORS[gameType]?.replace("text-", "bg-") ||
+                    "bg-neon-cyan"
+                  }`}
                   initial={{ width: 0 }}
                   animate={{ width: `${percentage}%` }}
                   transition={{ delay: index * 0.05 + 0.2, duration: 0.5 }}
@@ -114,7 +125,11 @@ export function ScoreBreakdown({ breakdown, totalScore, excludeRubik }: ScoreBre
 
             {/* Score */}
             <div className="text-right">
-              <div className={`text-sm font-bold font-[family-name:var(--font-orbitron)] ${GAME_COLORS[gameType] || "text-foreground"}`}>
+              <div
+                className={`text-sm font-bold font-[family-name:var(--font-orbitron)] ${
+                  GAME_COLORS[gameType] || "text-foreground"
+                }`}
+              >
                 {score}
               </div>
               <div className="text-xs text-foreground/50">

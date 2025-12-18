@@ -214,7 +214,7 @@ export default function ActivityLogPage() {
   return (
     <div className="space-y-6 relative">
       <DataStream />
-      
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
         <div>
@@ -238,7 +238,11 @@ export default function ActivityLogPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <NeonButton variant="outline" onClick={handleRefresh} className="gap-2">
+          <NeonButton
+            variant="outline"
+            onClick={handleRefresh}
+            className="gap-2"
+          >
             <RefreshCw className="w-4 h-4" />
             Refresh
           </NeonButton>

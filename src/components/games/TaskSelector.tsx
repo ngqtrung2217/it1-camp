@@ -26,7 +26,8 @@ import {
   Crown,
 } from "lucide-react";
 import { NeonCard, NeonButton, GlitchText } from "@/components/ui";
-import { TaskService } from "@/lib/supabase-service";
+import { TaskService, SessionService } from "@/lib/supabase-service";
+import { getCurrentTeam } from "@/lib/team-helper";
 import type { Task, TaskType } from "@/types/database";
 import toast from "react-hot-toast";
 import confetti from "canvas-confetti";
@@ -250,12 +251,14 @@ function TaskCard({
   onSelect,
   isSelected,
   accentColor,
+  score,
 }: {
   task: Task;
   index: number;
   onSelect: (task: Task) => void;
   isSelected: boolean;
   accentColor: string;
+  score?: number;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const x = useMotionValue(0);
@@ -318,7 +321,9 @@ function TaskCard({
     >
       <NeonCard
         className={`relative p-6 h-full transition-all duration-300 overflow-hidden group ${
-          isSelected ? "ring-2 ring-offset-2 ring-offset-background shadow-lg shadow-neon-cyan/30" : ""
+          isSelected
+            ? "ring-2 ring-offset-2 ring-offset-background shadow-lg shadow-neon-cyan/30"
+            : ""
         }`}
       >
         {/* Animated gradient background */}
@@ -361,7 +366,7 @@ function TaskCard({
             <div
               className={`px-3 py-1 rounded-full bg-gradient-to-r ${accentColor} text-white text-xs font-bold`}
             >
-              100 pts
+              {score ? `${score} pts` : "0 pts"}
             </div>
           </div>
 
@@ -422,6 +427,7 @@ function RandomSelectionModal({
   onTaskSelected,
   gameType,
   accentColor,
+  taskScores,
 }: {
   isOpen: boolean;
   onClose: () => void;
@@ -429,6 +435,7 @@ function RandomSelectionModal({
   onTaskSelected: (task: Task) => void;
   gameType: string;
   accentColor: string;
+  taskScores: Record<string, number>;
 }) {
   const [phase, setPhase] = useState<"ready" | "spinning" | "selected">(
     "ready"
@@ -571,7 +578,7 @@ function RandomSelectionModal({
                               </span>
                               <span className="flex items-center gap-1">
                                 <Trophy className="w-4 h-4" />
-                                100 pts
+                                {taskScores[selectedTask.id] ? `${taskScores[selectedTask.id]} pts` : '0 pts'}
                               </span>
                             </div>
                           </div>
@@ -641,6 +648,7 @@ export function TaskSelector({
   const [loading, setLoading] = useState(true);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [showRandomModal, setShowRandomModal] = useState(false);
+  const [taskScores, setTaskScores] = useState<Record<string, number>>({});
 
   useEffect(() => {
     loadTasks();
@@ -652,6 +660,41 @@ export function TaskSelector({
       const allTasks = await TaskService.getByType(gameType);
       const activeTasks = allTasks.filter((t) => t.active || t.is_active);
       setTasks(activeTasks);
+
+      // Load team's scores for each task
+      try {
+        const team = await getCurrentTeam();
+        if (team) {
+          const scores: Record<string, number> = {};
+
+          // Get all completed sessions for this team and game type
+          const sessions = await SessionService.getAllWithTasks();
+          const teamSessions = sessions.filter(
+            (s) =>
+              s.team_id === team.id &&
+              s.task_type === gameType &&
+              s.status === "completed"
+          );
+
+          // Get highest score for each task
+          for (const task of activeTasks) {
+            const taskSessions = teamSessions.filter(
+              (s) => s.task_id === task.id
+            );
+            if (taskSessions.length > 0) {
+              const highestScore = Math.max(
+                ...taskSessions.map((s) => s.final_score || 0)
+              );
+              scores[task.id] = highestScore;
+            }
+          }
+
+          setTaskScores(scores);
+        }
+      } catch (scoreError) {
+        console.error("Failed to load task scores:", scoreError);
+        // Don't show error toast, just continue without scores
+      }
     } catch (error) {
       console.error("Failed to load tasks:", error);
       toast.error("Failed to load tasks");
@@ -856,6 +899,7 @@ export function TaskSelector({
                   onSelect={handleTaskSelect}
                   isSelected={selectedTask?.id === task.id}
                   accentColor={accentColor}
+                  score={taskScores[task.id]}
                 />
               ))}
             </AnimatePresence>
@@ -870,6 +914,7 @@ export function TaskSelector({
           onTaskSelected={(task) => {}}
           gameType={gameType}
           accentColor={accentColor}
+          taskScores={taskScores}
         />
       </div>
     </main>

@@ -224,11 +224,11 @@ export default function LiveLeaderboardPage() {
       let scoreA, scoreB;
       if (activeTab === "overall") {
         // Apply rubik filter for overall tab
-        scoreA = includeRubikInOverall 
-          ? (a.total_score || 0) 
+        scoreA = includeRubikInOverall
+          ? a.total_score || 0
           : (a.total_score || 0) - (a.gameScores["rubik"] || 0);
-        scoreB = includeRubikInOverall 
-          ? (b.total_score || 0) 
+        scoreB = includeRubikInOverall
+          ? b.total_score || 0
           : (b.total_score || 0) - (b.gameScores["rubik"] || 0);
       } else {
         scoreA = a.gameScores[activeTab] || 0;
@@ -377,7 +377,9 @@ export default function LiveLeaderboardPage() {
             >
               <Grid3x3 className="w-5 h-5" />
               <span>
-                {includeRubikInOverall ? "✓ Rubik included in total" : "✗ Rubik excluded from total"}
+                {includeRubikInOverall
+                  ? "✓ Rubik included in total"
+                  : "✗ Rubik excluded from total"}
               </span>
             </button>
           </motion.div>

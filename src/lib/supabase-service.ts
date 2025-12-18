@@ -1115,8 +1115,16 @@ export const TeamService = {
    * Add score for a specific task - only updates if new score is higher than previous best
    * Returns the score delta (how much was actually added)
    */
-  async addScoreForTask(teamId: string, taskId: string, newScore: number): Promise<{ added: number; previousBest: number; isNewBest: boolean }> {
-    console.log("TeamService.addScoreForTask called:", { teamId, taskId, newScore });
+  async addScoreForTask(
+    teamId: string,
+    taskId: string,
+    newScore: number
+  ): Promise<{ added: number; previousBest: number; isNewBest: boolean }> {
+    console.log("TeamService.addScoreForTask called:", {
+      teamId,
+      taskId,
+      newScore,
+    });
 
     // Get team's best score for this task from completed sessions
     const { data: previousSessions, error: sessionError } = await supabase
@@ -1136,14 +1144,20 @@ export const TeamService = {
 
     // The most recent session is the current one, so we look at the second best
     // Find the best score excluding sessions with the exact same score (current one)
-    const previousBest = previousSessions && previousSessions.length > 1 
-      ? Math.max(...previousSessions.slice(1).map(s => s.final_score || 0))
-      : 0;
+    const previousBest =
+      previousSessions && previousSessions.length > 1
+        ? Math.max(...previousSessions.slice(1).map((s) => s.final_score || 0))
+        : 0;
 
     const isNewBest = newScore > previousBest;
     const scoreDelta = isNewBest ? newScore - previousBest : 0;
 
-    console.log("Score comparison:", { newScore, previousBest, isNewBest, scoreDelta });
+    console.log("Score comparison:", {
+      newScore,
+      previousBest,
+      isNewBest,
+      scoreDelta,
+    });
 
     if (scoreDelta > 0) {
       // Get current team total score
@@ -1165,9 +1179,15 @@ export const TeamService = {
         throw updateError;
       }
 
-      console.log("Team score updated:", { currentTotal, scoreDelta, newTotal });
+      console.log("Team score updated:", {
+        currentTotal,
+        scoreDelta,
+        newTotal,
+      });
     } else {
-      console.log("Score not higher than previous best, not updating team total");
+      console.log(
+        "Score not higher than previous best, not updating team total"
+      );
     }
 
     return { added: scoreDelta, previousBest, isNewBest };
@@ -1195,7 +1215,10 @@ export const TeamService = {
    * Get score breakdown by game type for a team
    * Excludes rubik scores if excludeRubik is true
    */
-  async getScoreBreakdown(teamId: string, excludeRubik: boolean = false): Promise<Record<string, number>> {
+  async getScoreBreakdown(
+    teamId: string,
+    excludeRubik: boolean = false
+  ): Promise<Record<string, number>> {
     const { data: sessions, error } = await supabase
       .from("sessions")
       .select("task_id, final_score, tasks(type)")
@@ -1209,14 +1232,14 @@ export const TeamService = {
     }
 
     const breakdown: Record<string, number> = {};
-    
+
     for (const session of sessions || []) {
       const taskType = (session as any).tasks?.type;
       if (!taskType) continue;
-      
+
       // Skip rubik if excludeRubik is true
       if (excludeRubik && taskType === "rubik") continue;
-      
+
       if (!breakdown[taskType]) {
         breakdown[taskType] = 0;
       }
@@ -1229,14 +1252,19 @@ export const TeamService = {
   /**
    * Get detailed game history for a team (best scores per task)
    */
-  async getGameHistory(teamId: string, excludeRubik: boolean = false): Promise<Array<{
-    taskId: string;
-    taskType: string;
-    taskTitle: string;
-    bestScore: number;
-    attempts: number;
-    lastPlayed: string;
-  }>> {
+  async getGameHistory(
+    teamId: string,
+    excludeRubik: boolean = false
+  ): Promise<
+    Array<{
+      taskId: string;
+      taskType: string;
+      taskTitle: string;
+      bestScore: number;
+      attempts: number;
+      lastPlayed: string;
+    }>
+  > {
     const { data: sessions, error } = await supabase
       .from("sessions")
       .select("task_id, final_score, end_time, tasks(type, title)")
@@ -1251,20 +1279,23 @@ export const TeamService = {
     }
 
     // Group by task_id
-    const taskMap = new Map<string, {
-      taskType: string;
-      taskTitle: string;
-      scores: number[];
-      lastPlayed: string;
-    }>();
+    const taskMap = new Map<
+      string,
+      {
+        taskType: string;
+        taskTitle: string;
+        scores: number[];
+        lastPlayed: string;
+      }
+    >();
 
     for (const session of sessions || []) {
       const taskType = (session as any).tasks?.type;
       const taskTitle = (session as any).tasks?.title || "Unknown Task";
-      
+
       // Skip rubik if excludeRubik is true
       if (excludeRubik && taskType === "rubik") continue;
-      
+
       if (!taskType) continue;
 
       if (!taskMap.has(session.task_id)) {
@@ -1298,7 +1329,10 @@ export const TeamService = {
    * Recalculate team total score based on sessions
    * Useful for fixing score discrepancies or applying exclude rubik setting
    */
-  async recalculateTotalScore(teamId: string, excludeRubik: boolean = false): Promise<number> {
+  async recalculateTotalScore(
+    teamId: string,
+    excludeRubik: boolean = false
+  ): Promise<number> {
     const { data: sessions, error } = await supabase
       .from("sessions")
       .select("task_id, final_score, tasks(type)")
@@ -1316,20 +1350,23 @@ export const TeamService = {
 
     for (const session of sessions || []) {
       const taskType = (session as any).tasks?.type;
-      
+
       // Skip rubik if excludeRubik is true
       if (excludeRubik && taskType === "rubik") continue;
 
       const currentBest = taskBestScores.get(session.task_id) || 0;
       const sessionScore = session.final_score || 0;
-      
+
       if (sessionScore > currentBest) {
         taskBestScores.set(session.task_id, sessionScore);
       }
     }
 
     // Sum up all best scores
-    const totalScore = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+    const totalScore = Array.from(taskBestScores.values()).reduce(
+      (sum, score) => sum + score,
+      0
+    );
 
     // Update team's total_score
     await TeamService.updateScore(teamId, totalScore);
@@ -1581,7 +1618,7 @@ export const SessionService = {
       .order("start_time", { ascending: false })
       .limit(1)
       .single();
-    
+
     if (error) {
       // No active session found
       if (error.code === "PGRST116") return null;
@@ -1722,10 +1759,10 @@ export const ActivityLogService = {
   }): Promise<ActivityLogType | null> {
     try {
       // Convert details to description (string) and metadata (object)
-      const description = entry.details 
+      const description = entry.details
         ? `${entry.action}: ${JSON.stringify(entry.details).substring(0, 200)}`
         : entry.action;
-      
+
       const { data, error } = await supabase
         .from("activity_logs")
         .insert({

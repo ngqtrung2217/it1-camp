@@ -71,7 +71,11 @@ export function PatternEngine({
   );
 
   // Calculate points for current level with streak bonus
-  const calculatePoints = (level: number, currentStreak: number, patternLen: number) => {
+  const calculatePoints = (
+    level: number,
+    currentStreak: number,
+    patternLen: number
+  ) => {
     // Base points: 15 + (level - 1) * 10 (scales faster since patterns get harder)
     const basePoints = 15 + (level - 1) * 10;
     // Pattern length bonus: +5 per cell above base
@@ -314,7 +318,8 @@ export function PatternEngine({
                   <Zap className="w-5 h-5" /> Next Pattern
                 </span>
                 <span className="text-lg font-bold text-neon-yellow">
-                  +{calculatePoints(currentLevel, streak + 1, patternLength)} pts
+                  +{calculatePoints(currentLevel, streak + 1, patternLength)}{" "}
+                  pts
                 </span>
               </div>
             </div>

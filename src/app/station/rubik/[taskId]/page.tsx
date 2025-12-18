@@ -135,10 +135,10 @@ export default function RubikTaskPage() {
       // Check if this is a timeout submission (time >= limit means time ran out)
       const timeLimit = task.time_limit || 1800;
       const isTimeout = time >= timeLimit;
-      
+
       // If timeout, they didn't actually solve it completely
       const actualSolved = isTimeout ? false : solved;
-      
+
       // Score: Based on time and efficiency
       // Base score: 800 if solved, else 0
       // Time bonus: up to 200 points
@@ -159,11 +159,23 @@ export default function RubikTaskPage() {
       const team = await getCurrentTeam();
       if (team) {
         try {
-          const result = await TeamService.addScoreForTask(team.id, task.id, score);
-          console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
-          
+          const result = await TeamService.addScoreForTask(
+            team.id,
+            task.id,
+            score
+          );
+          console.log("Team score updated:", team.id, {
+            score,
+            added: result.added,
+            previousBest: result.previousBest,
+            isNewBest: result.isNewBest,
+          });
+
           if (result.isNewBest && result.previousBest > 0) {
-            toast.success(`🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`, { duration: 6000 });
+            toast.success(
+              `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`,
+              { duration: 6000 }
+            );
           }
 
           // Log activity

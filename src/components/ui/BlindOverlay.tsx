@@ -38,7 +38,14 @@ export function BlindOverlay({
     }
     setHasStarted(true);
     setCountdown(countdownSeconds);
-  }, [isEnabled, countdownSeconds, isLoading, gameStarted, hasStarted, gameEnded]);
+  }, [
+    isEnabled,
+    countdownSeconds,
+    isLoading,
+    gameStarted,
+    hasStarted,
+    gameEnded,
+  ]);
 
   // Countdown timer - runs when hasStarted becomes true
   useEffect(() => {
@@ -101,27 +108,31 @@ export function BlindOverlay({
 
         {/* Countdown Warning - Only show when game not ended */}
         <AnimatePresence>
-          {isEnabled && hasStarted && !isBlinded && !gameEnded && countdown > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[500]"
-            >
-              <div className="flex items-center gap-3 px-6 py-3 bg-neon-orange/20 border border-neon-orange rounded-lg backdrop-blur-sm">
-                <AlertTriangle className="w-5 h-5 text-neon-orange animate-pulse" />
-                <div className="text-center">
-                  <div className="text-sm text-neon-orange font-medium">
-                    BLIND MODE ACTIVATING
+          {isEnabled &&
+            hasStarted &&
+            !isBlinded &&
+            !gameEnded &&
+            countdown > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[500]"
+              >
+                <div className="flex items-center gap-3 px-6 py-3 bg-neon-orange/20 border border-neon-orange rounded-lg backdrop-blur-sm">
+                  <AlertTriangle className="w-5 h-5 text-neon-orange animate-pulse" />
+                  <div className="text-center">
+                    <div className="text-sm text-neon-orange font-medium">
+                      BLIND MODE ACTIVATING
+                    </div>
+                    <div className="text-2xl font-bold text-white tabular-nums">
+                      {countdown}s
+                    </div>
                   </div>
-                  <div className="text-2xl font-bold text-white tabular-nums">
-                    {countdown}s
-                  </div>
+                  <Clock className="w-5 h-5 text-neon-orange animate-pulse" />
                 </div>
-                <Clock className="w-5 h-5 text-neon-orange animate-pulse" />
-              </div>
-            </motion.div>
-          )}
+              </motion.div>
+            )}
         </AnimatePresence>
 
         {/* Blind Overlay - Only covers the children area (game), not entire screen */}

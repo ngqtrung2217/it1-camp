@@ -23,13 +23,16 @@ import {
 // Animated background grid
 const GridBackground = () => (
   <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-30">
-    <div className="absolute inset-0" style={{
-      backgroundImage: `
+    <div
+      className="absolute inset-0"
+      style={{
+        backgroundImage: `
         linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
         linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px)
       `,
-      backgroundSize: '40px 40px',
-    }} />
+        backgroundSize: "40px 40px",
+      }}
+    />
   </div>
 );
 
@@ -75,7 +78,9 @@ const FloatingParticles = () => {
 // Pulse ring animation for live indicator
 const PulseRing = ({ color = "neon-green" }: { color?: string }) => (
   <span className="relative flex h-3 w-3">
-    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full bg-${color} opacity-75`} />
+    <span
+      className={`animate-ping absolute inline-flex h-full w-full rounded-full bg-${color} opacity-75`}
+    />
     <span className={`relative inline-flex rounded-full h-3 w-3 bg-${color}`} />
   </span>
 );
@@ -339,14 +344,20 @@ export default function AdminDashboard() {
       {/* Subtle Background Effects */}
       <GridBackground />
       <FloatingParticles />
-      
+
       {/* Header */}
       <div className="flex items-center justify-between relative z-10">
         <div>
           <div className="flex items-center gap-3">
             <motion.div
               className="p-2 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30"
-              animate={{ boxShadow: ['0 0 10px rgba(0,255,255,0.2)', '0 0 20px rgba(0,255,255,0.4)', '0 0 10px rgba(0,255,255,0.2)'] }}
+              animate={{
+                boxShadow: [
+                  "0 0 10px rgba(0,255,255,0.2)",
+                  "0 0 20px rgba(0,255,255,0.4)",
+                  "0 0 10px rgba(0,255,255,0.2)",
+                ],
+              }}
               transition={{ duration: 2, repeat: Infinity }}
             >
               <Zap className="w-6 h-6 text-neon-cyan" />

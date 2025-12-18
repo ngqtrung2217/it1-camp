@@ -44,7 +44,14 @@ const NAV_ITEMS = [
 const SidebarCircuit = () => (
   <svg className="absolute inset-0 w-full h-full opacity-5 pointer-events-none">
     <defs>
-      <pattern id="sidebarCircuit" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
+      <pattern
+        id="sidebarCircuit"
+        x="0"
+        y="0"
+        width="60"
+        height="60"
+        patternUnits="userSpaceOnUse"
+      >
         <path
           d="M 5 30 L 20 30 L 25 25 L 35 25 M 30 5 L 30 15 L 35 20 M 45 55 L 45 40 L 55 30"
           fill="none"
@@ -59,12 +66,13 @@ const SidebarCircuit = () => (
   </svg>
 );
 
-
-
 // Status indicator component
 const StatusIndicator = ({ online = true }: { online?: boolean }) => (
   <motion.div
-    className={cn("w-2 h-2 rounded-full", online ? "bg-neon-green" : "bg-neon-red")}
+    className={cn(
+      "w-2 h-2 rounded-full",
+      online ? "bg-neon-green" : "bg-neon-red"
+    )}
     animate={{ opacity: [1, 0.4, 1] }}
     transition={{ duration: 2, repeat: Infinity }}
   />
@@ -72,7 +80,7 @@ const StatusIndicator = ({ online = true }: { online?: boolean }) => (
 
 // Notification badge with animation
 const NotificationBadge = () => (
-  <motion.span 
+  <motion.span
     className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-neon-red"
     animate={{ scale: [1, 1.2, 1] }}
     transition={{ duration: 2, repeat: Infinity }}
@@ -80,14 +88,14 @@ const NotificationBadge = () => (
 );
 
 // Enhanced nav item component
-const NavItem = ({ 
-  item, 
-  isActive, 
-  sidebarOpen, 
-  onClick 
-}: { 
-  item: typeof NAV_ITEMS[0]; 
-  isActive: boolean; 
+const NavItem = ({
+  item,
+  isActive,
+  sidebarOpen,
+  onClick,
+}: {
+  item: (typeof NAV_ITEMS)[0];
+  isActive: boolean;
   sidebarOpen: boolean;
   onClick?: () => void;
 }) => (
@@ -96,9 +104,7 @@ const NavItem = ({
     onClick={onClick}
     className={cn(
       "relative flex items-center gap-3 px-4 py-3 rounded-lg transition-all group overflow-hidden",
-      isActive
-        ? "text-neon-cyan"
-        : "hover:text-neon-cyan text-foreground/70",
+      isActive ? "text-neon-cyan" : "hover:text-neon-cyan text-foreground/70",
       !sidebarOpen && "justify-center px-2"
     )}
     title={!sidebarOpen ? item.label : undefined}
@@ -107,7 +113,9 @@ const NavItem = ({
     <motion.div
       className={cn(
         "absolute inset-0 rounded-lg",
-        isActive ? "bg-neon-cyan/10" : "bg-transparent group-hover:bg-neon-cyan/5"
+        isActive
+          ? "bg-neon-cyan/10"
+          : "bg-transparent group-hover:bg-neon-cyan/5"
       )}
       layoutId={isActive ? "activeNavBg" : undefined}
     />
@@ -123,15 +131,19 @@ const NavItem = ({
 
     {/* Icon with glow effect */}
     <div className="relative z-10">
-      <item.icon className={cn(
-        "w-5 h-5 flex-shrink-0 transition-all",
-        isActive && "drop-shadow-[0_0_8px_var(--neon-cyan)]"
-      )} />
+      <item.icon
+        className={cn(
+          "w-5 h-5 flex-shrink-0 transition-all",
+          isActive && "drop-shadow-[0_0_8px_var(--neon-cyan)]"
+        )}
+      />
     </div>
 
     {/* Label */}
     {sidebarOpen && (
-      <span className="truncate relative z-10 text-sm font-medium">{item.label}</span>
+      <span className="truncate relative z-10 text-sm font-medium">
+        {item.label}
+      </span>
     )}
 
     {/* Hover scan effect */}
@@ -204,12 +216,12 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <motion.div 
+          <motion.div
             className="w-16 h-16 border-4 border-neon-cyan/30 border-t-neon-cyan rounded-full mx-auto mb-4"
             animate={{ rotate: 360 }}
             transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
           />
-          <motion.p 
+          <motion.p
             className="text-foreground/50 font-mono text-sm"
             animate={{ opacity: [0.5, 1, 0.5] }}
             transition={{ duration: 1.5, repeat: Infinity }}
@@ -235,10 +247,13 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     <div className="min-h-screen bg-background relative">
       {/* Subtle background pattern */}
       <div className="fixed inset-0 opacity-[0.02] pointer-events-none">
-        <div className="absolute inset-0" style={{
-          backgroundImage: `radial-gradient(circle at 1px 1px, var(--neon-cyan) 1px, transparent 0)`,
-          backgroundSize: "40px 40px"
-        }} />
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `radial-gradient(circle at 1px 1px, var(--neon-cyan) 1px, transparent 0)`,
+            backgroundSize: "40px 40px",
+          }}
+        />
       </div>
 
       {/* Mobile Header */}
@@ -365,7 +380,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 {currentTime.toLocaleTimeString("en-US", { hour12: false })}
               </span>
               <span className="text-foreground/40">
-                {currentTime.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                {currentTime.toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                })}
               </span>
             </div>
           </motion.div>
@@ -430,13 +448,15 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
                 placeholder="Search..."
                 className="w-72 pl-10 pr-4 py-2 rounded-lg border border-border bg-background text-sm placeholder:text-foreground/30 focus:border-neon-cyan focus:ring-1 focus:ring-neon-cyan/50 transition-all"
               />
-              <kbd className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-foreground/30 font-mono hidden lg:block">⌘K</kbd>
+              <kbd className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-foreground/30 font-mono hidden lg:block">
+                ⌘K
+              </kbd>
             </div>
           </div>
 
           <div className="flex items-center gap-4">
             {/* Notifications */}
-            <motion.button 
+            <motion.button
               className="p-2 rounded-lg hover:bg-neon-cyan/10 transition-colors relative"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
@@ -447,7 +467,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
 
             {/* Admin badge */}
             <div className="flex items-center gap-3 pl-4 border-l border-border">
-              <motion.div 
+              <motion.div
                 className="w-9 h-9 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30 flex items-center justify-center"
                 whileHover={{ borderColor: "var(--neon-cyan)" }}
               >
@@ -455,7 +475,9 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
               </motion.div>
               <div className="text-sm">
                 <p className="font-medium">Admin</p>
-                <p className="text-xs text-foreground/40 font-mono">root@it1camp</p>
+                <p className="text-xs text-foreground/40 font-mono">
+                  root@it1camp
+                </p>
               </div>
             </div>
           </div>

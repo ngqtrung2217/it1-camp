@@ -137,10 +137,10 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
       // WPM: up to 400 points (max 200 WPM = 400 points, scaled proportionally)
       // Accuracy: up to 400 points BUT penalized heavily for low accuracy
       // Time bonus: up to 200 points for completing quickly
-      
+
       // WPM score (max typing speed 200 WPM = 400 points, proportional)
       const wpmScore = Math.min(400, Math.round((wpm / 200) * 400));
-      
+
       // Accuracy score with stricter penalty
       // Below 90% accuracy: heavily penalized
       // 100% = 400, 90% = 200, 80% = 50, below 80% = 0
@@ -154,12 +154,12 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
       } else {
         accuracyScore = Math.max(0, Math.round((accuracy / 80) * 50));
       }
-      
+
       // Time bonus: faster completion = more bonus (up to 200)
       const timeLimit = task.time_limit || 300;
       const timeRatio = Math.max(0, (timeLimit - time) / timeLimit);
       const timeBonus = Math.round(timeRatio * 200);
-      
+
       const score = wpmScore + accuracyScore + timeBonus;
 
       await SessionService.update(session.id, {
@@ -173,11 +173,23 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
       const team = await getCurrentTeam();
       if (team) {
         try {
-          const result = await TeamService.addScoreForTask(team.id, task.id, score);
-          console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
-          
+          const result = await TeamService.addScoreForTask(
+            team.id,
+            task.id,
+            score
+          );
+          console.log("Team score updated:", team.id, {
+            score,
+            added: result.added,
+            previousBest: result.previousBest,
+            isNewBest: result.isNewBest,
+          });
+
           if (result.isNewBest && result.previousBest > 0) {
-            toast.success(`🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`, { duration: 6000 });
+            toast.success(
+              `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`,
+              { duration: 6000 }
+            );
           }
 
           // Log activity

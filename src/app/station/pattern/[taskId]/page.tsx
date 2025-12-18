@@ -124,17 +124,35 @@ export default function PatternTaskPage() {
   };
 
   // Handle correct pattern - add points immediately (only if improves task score)
-  const handleCorrect = async (points: number, level: number, streak: number) => {
+  const handleCorrect = async (
+    points: number,
+    level: number,
+    streak: number
+  ) => {
     if (!currentTeamId || !task) return;
-    
+
     try {
       const newTotal = totalPointsEarned + points;
-      const result = await TeamService.addScoreForTask(currentTeamId, task.id, newTotal);
+      const result = await TeamService.addScoreForTask(
+        currentTeamId,
+        task.id,
+        newTotal
+      );
       setTotalPointsEarned(newTotal);
-      console.log("Points awarded:", { points, level, streak, total: newTotal, added: result.added, isNewBest: result.isNewBest });
-      
+      console.log("Points awarded:", {
+        points,
+        level,
+        streak,
+        total: newTotal,
+        added: result.added,
+        isNewBest: result.isNewBest,
+      });
+
       if (result.isNewBest && result.previousBest > 0) {
-        toast.success(`🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${newTotal})`, { duration: 6000 });
+        toast.success(
+          `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${newTotal})`,
+          { duration: 6000 }
+        );
       }
     } catch (error) {
       console.error("Failed to add points:", error);
@@ -156,7 +174,12 @@ export default function PatternTaskPage() {
         end_time: new Date().toISOString(),
         status: "completed",
         final_score: score,
-        submission_data: JSON.stringify({ time, correctCount, totalPatterns, totalPointsEarned: score }),
+        submission_data: JSON.stringify({
+          time,
+          correctCount,
+          totalPatterns,
+          totalPointsEarned: score,
+        }),
       });
 
       // Log activity (score already added via onCorrect)
@@ -190,7 +213,9 @@ export default function PatternTaskPage() {
           origin: { y: 0.6 },
           colors: ["#FF1493", "#00E5FF", "#FFD700"],
         });
-        toast.success(`🎉 Amazing! You earned ${score} points!`, { duration: 4000 });
+        toast.success(`🎉 Amazing! You earned ${score} points!`, {
+          duration: 4000,
+        });
       } else {
         toast.success(`Challenge completed! ${score} points earned`);
       }

@@ -187,7 +187,7 @@ export default function GalleryPage() {
   return (
     <div className="min-h-screen bg-background-primary p-6 relative">
       <SparkleEffect />
-      
+
       <div className="max-w-7xl mx-auto relative z-10">
         {/* Header */}
         <div className="mb-8">
@@ -267,9 +267,7 @@ export default function GalleryPage() {
                     <NeonCard variant="cyan" className="p-4 group">
                       {/* Image */}
                       <div className="relative aspect-square rounded-lg overflow-hidden mb-3 bg-background-secondary">
-                        <motion.div
-                          className="absolute inset-0 bg-neon-cyan/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center"
-                        >
+                        <motion.div className="absolute inset-0 bg-neon-cyan/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center">
                           <Eye className="w-8 h-8 text-white" />
                         </motion.div>
                         <img

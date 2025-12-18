@@ -220,7 +220,7 @@ export default function TeamManagementPage() {
   return (
     <div className="space-y-6 relative">
       <FloatingDots />
-      
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
         <div>
@@ -257,9 +257,24 @@ export default function TeamManagementPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
         {[
           { value: teams.length, label: "Total Teams", color: "neon-cyan" },
-          { value: teams.reduce((sum, t) => sum + (t.members?.length || 0), 0), label: "Total Members", color: "neon-green" },
-          { value: teams.reduce((sum, t) => sum + (t.total_score || 0), 0), label: "Total Points", color: "neon-purple" },
-          { value: Math.round(teams.reduce((sum, t) => sum + (t.total_score || 0), 0) / Math.max(teams.length, 1)), label: "Avg Score", color: "neon-orange" },
+          {
+            value: teams.reduce((sum, t) => sum + (t.members?.length || 0), 0),
+            label: "Total Members",
+            color: "neon-green",
+          },
+          {
+            value: teams.reduce((sum, t) => sum + (t.total_score || 0), 0),
+            label: "Total Points",
+            color: "neon-purple",
+          },
+          {
+            value: Math.round(
+              teams.reduce((sum, t) => sum + (t.total_score || 0), 0) /
+                Math.max(teams.length, 1)
+            ),
+            label: "Avg Score",
+            color: "neon-orange",
+          },
         ].map((stat, index) => (
           <motion.div
             key={stat.label}
@@ -268,7 +283,7 @@ export default function TeamManagementPage() {
             transition={{ delay: index * 0.1 }}
           >
             <NeonCard className="p-4 text-center group" hover>
-              <motion.p 
+              <motion.p
                 className={`text-2xl font-bold text-${stat.color} font-[family-name:var(--font-orbitron)]`}
                 whileHover={{ scale: 1.1 }}
               >
@@ -340,7 +355,10 @@ export default function TeamManagementPage() {
                     <button
                       onClick={async () => {
                         try {
-                          const breakdown = await TeamService.getScoreBreakdown(team.id, false);
+                          const breakdown = await TeamService.getScoreBreakdown(
+                            team.id,
+                            false
+                          );
                           setViewingBreakdown({
                             teamId: team.id,
                             teamName: team.name,
@@ -720,7 +738,9 @@ export default function TeamManagementPage() {
                   <div className="space-y-6">
                     <ScoreBreakdown
                       breakdown={viewingBreakdown.breakdown}
-                      totalScore={Object.values(viewingBreakdown.breakdown).reduce((sum, score) => sum + score, 0)}
+                      totalScore={Object.values(
+                        viewingBreakdown.breakdown
+                      ).reduce((sum, score) => sum + score, 0)}
                       excludeRubik={false}
                     />
 
@@ -728,7 +748,10 @@ export default function TeamManagementPage() {
                       <div className="flex items-center justify-between text-lg font-bold">
                         <span>Total Score</span>
                         <span className="text-neon-cyan font-[family-name:var(--font-orbitron)]">
-                          {Object.values(viewingBreakdown.breakdown).reduce((sum, score) => sum + score, 0)}
+                          {Object.values(viewingBreakdown.breakdown).reduce(
+                            (sum, score) => sum + score,
+                            0
+                          )}
                         </span>
                       </div>
                     </div>

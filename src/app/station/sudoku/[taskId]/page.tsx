@@ -148,11 +148,23 @@ export default function SudokuTaskPage() {
       const team = await getCurrentTeam();
       if (team) {
         try {
-          const result = await TeamService.addScoreForTask(team.id, task.id, score);
-          console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
-          
+          const result = await TeamService.addScoreForTask(
+            team.id,
+            task.id,
+            score
+          );
+          console.log("Team score updated:", team.id, {
+            score,
+            added: result.added,
+            previousBest: result.previousBest,
+            isNewBest: result.isNewBest,
+          });
+
           if (result.isNewBest && result.previousBest > 0) {
-            toast.success(`🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`, { duration: 6000 });
+            toast.success(
+              `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`,
+              { duration: 6000 }
+            );
           }
 
           // Log activity

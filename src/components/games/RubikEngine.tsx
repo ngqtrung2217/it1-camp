@@ -106,13 +106,15 @@ export function RubikEngine({
         if (newTime >= timeLimit) {
           // Stop all timers
           if (solveTimerRef.current) clearInterval(solveTimerRef.current);
-          if (inspectionTimerRef.current) clearInterval(inspectionTimerRef.current);
+          if (inspectionTimerRef.current)
+            clearInterval(inspectionTimerRef.current);
           setGameState("complete");
           playSound("error");
           // Auto-submit with current results
-          const avgTime = solveTimes.length > 0
-            ? solveTimes.reduce((a, b) => a + b, 0) / solveTimes.length
-            : 0;
+          const avgTime =
+            solveTimes.length > 0
+              ? solveTimes.reduce((a, b) => a + b, 0) / solveTimes.length
+              : 0;
           onSubmit(newTime, avgTime);
           if (onTimeUp) {
             onTimeUp();

@@ -48,24 +48,29 @@ export function GameFrame({
   };
 
   return (
-    <div className={cn(
-      "relative rounded-xl border-2 bg-background/80 backdrop-blur-sm overflow-hidden",
-      colorClasses[variant],
-      className
-    )}>
+    <div
+      className={cn(
+        "relative rounded-xl border-2 bg-background/80 backdrop-blur-sm overflow-hidden",
+        colorClasses[variant],
+        className
+      )}
+    >
       {/* Tech corner accents */}
       <div className="absolute top-0 left-0 w-8 h-8 border-l-2 border-t-2 border-current opacity-50" />
       <div className="absolute top-0 right-0 w-8 h-8 border-r-2 border-t-2 border-current opacity-50" />
       <div className="absolute bottom-0 left-0 w-8 h-8 border-l-2 border-b-2 border-current opacity-50" />
       <div className="absolute bottom-0 right-0 w-8 h-8 border-r-2 border-b-2 border-current opacity-50" />
-      
+
       {/* Animated scan line */}
       <motion.div
-        className={cn("absolute top-0 left-0 right-0 h-[2px] opacity-30", accentColor[variant])}
+        className={cn(
+          "absolute top-0 left-0 right-0 h-[2px] opacity-30",
+          accentColor[variant]
+        )}
         animate={{ top: ["0%", "100%", "0%"] }}
         transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
       />
-      
+
       {/* Title bar */}
       {title && (
         <div className="flex items-center justify-between px-4 py-2 border-b border-current/20 bg-black/20">
@@ -75,7 +80,9 @@ export function GameFrame({
               animate={{ opacity: [1, 0.3, 1] }}
               transition={{ duration: 1.5, repeat: Infinity }}
             />
-            <span className="text-xs font-mono text-foreground/60 tracking-widest uppercase">{title}</span>
+            <span className="text-xs font-mono text-foreground/60 tracking-widest uppercase">
+              {title}
+            </span>
           </div>
           <div className="flex items-center gap-1">
             {[1, 2, 3].map((i) => (
@@ -89,10 +96,8 @@ export function GameFrame({
           </div>
         </div>
       )}
-      
-      <div className="relative z-10">
-        {children}
-      </div>
+
+      <div className="relative z-10">{children}</div>
     </div>
   );
 }
@@ -108,7 +113,13 @@ interface StatItemProps {
   animate?: boolean;
 }
 
-export function GameStat({ icon: Icon, label, value, color = "cyan", animate = false }: StatItemProps) {
+export function GameStat({
+  icon: Icon,
+  label,
+  value,
+  color = "cyan",
+  animate = false,
+}: StatItemProps) {
   const colorClasses = {
     cyan: "text-neon-cyan border-neon-cyan/30 bg-neon-cyan/5",
     green: "text-neon-green border-neon-green/30 bg-neon-green/5",
@@ -158,50 +169,72 @@ export function CyberTimer({
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+    return `${mins.toString().padStart(2, "0")}:${secs
+      .toString()
+      .padStart(2, "0")}`;
   };
 
   return (
     <motion.div
       className={cn(
         "relative p-4 rounded-xl border-2 bg-black/30 backdrop-blur-sm overflow-hidden",
-        isCritical ? "border-neon-red/50" : isWarning ? "border-neon-yellow/50" : "border-neon-cyan/30"
+        isCritical
+          ? "border-neon-red/50"
+          : isWarning
+          ? "border-neon-yellow/50"
+          : "border-neon-cyan/30"
       )}
       animate={isCritical ? { scale: [1, 1.02, 1] } : {}}
       transition={{ duration: 0.5, repeat: isCritical ? Infinity : 0 }}
     >
       {/* Progress bar background */}
       <div className="absolute inset-0 bg-black/50" />
-      
+
       {/* Animated progress fill */}
       <motion.div
         className={cn(
           "absolute inset-y-0 left-0",
-          isCritical ? "bg-neon-red/20" : isWarning ? "bg-neon-yellow/20" : "bg-neon-cyan/20"
+          isCritical
+            ? "bg-neon-red/20"
+            : isWarning
+            ? "bg-neon-yellow/20"
+            : "bg-neon-cyan/20"
         )}
         initial={{ width: "100%" }}
         animate={{ width: `${percentage}%` }}
         transition={{ duration: 0.3 }}
       />
-      
+
       {/* Content */}
       <div className="relative z-10 flex items-center gap-4">
         <motion.div
           animate={!isPaused ? { rotate: 360 } : {}}
           transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
         >
-          <Timer className={cn(
-            "w-8 h-8",
-            isCritical ? "text-neon-red" : isWarning ? "text-neon-yellow" : "text-neon-cyan"
-          )} />
+          <Timer
+            className={cn(
+              "w-8 h-8",
+              isCritical
+                ? "text-neon-red"
+                : isWarning
+                ? "text-neon-yellow"
+                : "text-neon-cyan"
+            )}
+          />
         </motion.div>
-        
+
         <div className="flex-1">
-          <p className="text-xs uppercase tracking-wider text-foreground/50">Time Remaining</p>
+          <p className="text-xs uppercase tracking-wider text-foreground/50">
+            Time Remaining
+          </p>
           <motion.p
             className={cn(
               "text-3xl font-bold font-mono",
-              isCritical ? "text-neon-red" : isWarning ? "text-neon-yellow" : "text-neon-cyan"
+              isCritical
+                ? "text-neon-red"
+                : isWarning
+                ? "text-neon-yellow"
+                : "text-neon-cyan"
             )}
             animate={isCritical ? { opacity: [1, 0.5, 1] } : {}}
             transition={{ duration: 0.5, repeat: Infinity }}
@@ -209,7 +242,7 @@ export function CyberTimer({
             {formatTime(timeRemaining)}
           </motion.p>
         </div>
-        
+
         {isPaused && (
           <motion.div
             className="px-3 py-1 rounded bg-neon-yellow/20 border border-neon-yellow/50"
@@ -220,7 +253,7 @@ export function CyberTimer({
           </motion.div>
         )}
       </div>
-      
+
       {/* Scan line effect */}
       <motion.div
         className="absolute inset-x-0 h-[1px] bg-white/10"
@@ -260,9 +293,9 @@ export function ScoreDisplay({
         const elapsed = Date.now() - startTime;
         const progress = Math.min(elapsed / duration, 1);
         const eased = 1 - Math.pow(1 - progress, 3); // Ease out cubic
-        
+
         setDisplayScore(Math.round(startScore + diff * eased));
-        
+
         if (progress < 1) {
           requestAnimationFrame(animate);
         } else {
@@ -301,26 +334,55 @@ export function ScoreDisplay({
       {/* Tech pattern overlay */}
       <div className="absolute inset-0 opacity-5">
         <svg className="w-full h-full">
-          <pattern id="scoreGrid" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
-            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="currentColor" strokeWidth="0.5" />
+          <pattern
+            id="scoreGrid"
+            x="0"
+            y="0"
+            width="20"
+            height="20"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M 20 0 L 0 0 0 20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="0.5"
+            />
           </pattern>
           <rect width="100%" height="100%" fill="url(#scoreGrid)" />
         </svg>
       </div>
-      
-      <div className={cn("relative z-10 text-center", size === "large" ? "p-6" : "p-4")}>
-        <p className="text-xs font-mono uppercase tracking-widest opacity-60 mb-1">{label}</p>
+
+      <div
+        className={cn(
+          "relative z-10 text-center",
+          size === "large" ? "p-6" : "p-4"
+        )}
+      >
+        <p className="text-xs font-mono uppercase tracking-widest opacity-60 mb-1">
+          {label}
+        </p>
         <motion.p
           className={cn(
             "font-bold font-mono",
             size === "large" ? "text-5xl" : "text-3xl"
           )}
-          animate={isAnimating ? { textShadow: ["0 0 20px currentColor", "0 0 40px currentColor", "0 0 20px currentColor"] } : {}}
+          animate={
+            isAnimating
+              ? {
+                  textShadow: [
+                    "0 0 20px currentColor",
+                    "0 0 40px currentColor",
+                    "0 0 20px currentColor",
+                  ],
+                }
+              : {}
+          }
         >
           {displayScore.toLocaleString()}
         </motion.p>
       </div>
-      
+
       {/* Glow effect */}
       {isAnimating && (
         <motion.div
@@ -345,7 +407,7 @@ export function StreakCounter({
   bestStreak: number;
 }) {
   const isOnFire = streak >= 3;
-  
+
   return (
     <div className="flex items-center gap-4">
       <motion.div
@@ -375,7 +437,7 @@ export function StreakCounter({
           </motion.span>
         )}
       </motion.div>
-      
+
       {bestStreak > 0 && (
         <div className="flex items-center gap-1 text-xs text-foreground/40">
           <Trophy className="w-4 h-4 text-neon-yellow" />
@@ -434,7 +496,7 @@ export function AnswerFeedback({
               </>
             )}
           </motion.div>
-          
+
           {/* Burst effect */}
           {isCorrect && (
             <>
@@ -473,13 +535,15 @@ export function GameProgressBar({
   label?: string;
 }) {
   const percentage = (current / total) * 100;
-  
+
   return (
     <div className="space-y-2">
       {label && (
         <div className="flex items-center justify-between text-xs">
           <span className="text-foreground/60">{label}</span>
-          <span className="font-mono text-neon-cyan">{current}/{total}</span>
+          <span className="font-mono text-neon-cyan">
+            {current}/{total}
+          </span>
         </div>
       )}
       <div className="h-3 bg-black/30 rounded-full overflow-hidden border border-neon-cyan/20">
@@ -522,12 +586,15 @@ export function GameActionButton({
   icon?: React.ElementType;
 }) {
   const variantClasses = {
-    primary: "bg-neon-cyan/10 border-neon-cyan text-neon-cyan hover:bg-neon-cyan/20",
-    secondary: "bg-foreground/5 border-foreground/30 text-foreground/70 hover:bg-foreground/10",
-    success: "bg-neon-green/10 border-neon-green text-neon-green hover:bg-neon-green/20",
+    primary:
+      "bg-neon-cyan/10 border-neon-cyan text-neon-cyan hover:bg-neon-cyan/20",
+    secondary:
+      "bg-foreground/5 border-foreground/30 text-foreground/70 hover:bg-foreground/10",
+    success:
+      "bg-neon-green/10 border-neon-green text-neon-green hover:bg-neon-green/20",
     danger: "bg-neon-red/10 border-neon-red text-neon-red hover:bg-neon-red/20",
   };
-  
+
   const sizeClasses = {
     small: "px-3 py-1.5 text-sm",
     normal: "px-5 py-2.5",
@@ -553,7 +620,7 @@ export function GameActionButton({
         whileHover={{ opacity: 0.1 }}
         style={{ background: "currentColor" }}
       />
-      
+
       <span className="relative z-10 flex items-center justify-center gap-2">
         {loading ? (
           <motion.div
@@ -588,8 +655,9 @@ export function OptionButton({
   onClick: () => void;
   disabled?: boolean;
 }) {
-  let stateClasses = "bg-black/30 border-foreground/20 text-foreground hover:bg-neon-cyan/10 hover:border-neon-cyan/50";
-  
+  let stateClasses =
+    "bg-black/30 border-foreground/20 text-foreground hover:bg-neon-cyan/10 hover:border-neon-cyan/50";
+
   if (correct) {
     stateClasses = "bg-neon-green/20 border-neon-green text-neon-green";
   } else if (incorrect) {
@@ -609,7 +677,13 @@ export function OptionButton({
       )}
       whileHover={{ scale: disabled ? 1 : 1.02 }}
       whileTap={{ scale: disabled ? 1 : 0.98 }}
-      animate={correct ? { scale: [1, 1.1, 1] } : incorrect ? { x: [0, -5, 5, -5, 5, 0] } : {}}
+      animate={
+        correct
+          ? { scale: [1, 1.1, 1] }
+          : incorrect
+          ? { x: [0, -5, 5, -5, 5, 0] }
+          : {}
+      }
       transition={{ duration: 0.3 }}
     >
       {/* Corner accents */}
@@ -617,9 +691,9 @@ export function OptionButton({
       <div className="absolute top-0 right-0 w-3 h-3 border-r border-t border-current opacity-50" />
       <div className="absolute bottom-0 left-0 w-3 h-3 border-l border-b border-current opacity-50" />
       <div className="absolute bottom-0 right-0 w-3 h-3 border-r border-b border-current opacity-50" />
-      
+
       {value}
-      
+
       {correct && (
         <motion.div
           className="absolute right-3 top-1/2 -translate-y-1/2"
@@ -657,8 +731,16 @@ export function GameHeader({
   const statusConfig = {
     idle: { label: "READY", color: "text-neon-yellow", bg: "bg-neon-yellow" },
     playing: { label: "ACTIVE", color: "text-neon-green", bg: "bg-neon-green" },
-    paused: { label: "PAUSED", color: "text-neon-orange", bg: "bg-neon-orange" },
-    complete: { label: "COMPLETE", color: "text-neon-cyan", bg: "bg-neon-cyan" },
+    paused: {
+      label: "PAUSED",
+      color: "text-neon-orange",
+      bg: "bg-neon-orange",
+    },
+    complete: {
+      label: "COMPLETE",
+      color: "text-neon-cyan",
+      bg: "bg-neon-cyan",
+    },
   };
 
   const currentStatus = status ? statusConfig[status] : null;
@@ -676,7 +758,7 @@ export function GameHeader({
           {subtitle && <p className="text-sm text-foreground/50">{subtitle}</p>}
         </div>
       </div>
-      
+
       {currentStatus && (
         <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-black/30 border border-foreground/10">
           <motion.div

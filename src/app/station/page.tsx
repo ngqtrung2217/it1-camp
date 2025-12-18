@@ -671,7 +671,10 @@ export default function StationPage() {
         if (updatedTeam && updatedTeam.total_score !== team.total_score) {
           setTeam(updatedTeam);
           // Update localStorage as well
-          localStorage.setItem("selected_team_data", JSON.stringify(updatedTeam));
+          localStorage.setItem(
+            "selected_team_data",
+            JSON.stringify(updatedTeam)
+          );
         }
       } catch (error) {
         console.error("Failed to refresh team score:", error);
