@@ -26,6 +26,7 @@ export default function HanoiTaskPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [, setFinalScore] = useState(0);
+  const [gameEnded, setGameEnded] = useState(false);
 
   const taskId = (params?.taskId as string) || searchParams?.get("taskId");
 
@@ -215,6 +216,7 @@ export default function HanoiTaskPage() {
       }
 
       setFinalScore(finalHanoiScore);
+      setGameEnded(true);
 
       // Redirect to scoring page
       router.push(`/scoring?sessionId=${session.id}`);
@@ -268,7 +270,7 @@ export default function HanoiTaskPage() {
             countdownSeconds={blindMode.countdownSeconds}
             isLoading={blindMode.isLoading}
             gameStarted={true}
-            gameEnded={false}
+            gameEnded={gameEnded}
           >
             <HanoiEngine
               taskId={task.id}

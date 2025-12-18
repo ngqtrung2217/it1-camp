@@ -36,6 +36,7 @@ export default function DrawTaskPage() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [gameStarted, setGameStarted] = useState(true); // Set true because game starts immediately
+  const [gameEnded, setGameEnded] = useState(false);
 
   // Result state
   const [showResult, setShowResult] = useState(false);
@@ -302,6 +303,8 @@ export default function DrawTaskPage() {
         console.warn("No team data found");
       }
 
+      setGameEnded(true);
+      
       // Wait for AI scoring animation to complete
       // Then redirect to scoring page with sessionId only (data fetched from DB)
       setTimeout(() => {
@@ -421,7 +424,7 @@ export default function DrawTaskPage() {
           countdownSeconds={blindMode.countdownSeconds}
           isLoading={blindMode.isLoading}
           gameStarted={gameStarted}
-          gameEnded={false}
+          gameEnded={gameEnded}
         >
           <motion.div
             initial={{ opacity: 0, y: 20 }}

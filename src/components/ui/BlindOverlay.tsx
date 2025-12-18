@@ -33,12 +33,12 @@ export function BlindOverlay({
 
   // Start countdown when enabled AND not loading AND game started - triggers timer
   useEffect(() => {
-    if (isLoading || !gameStarted || !isEnabled || hasStarted) {
+    if (isLoading || !gameStarted || !isEnabled || hasStarted || gameEnded) {
       return;
     }
     setHasStarted(true);
     setCountdown(countdownSeconds);
-  }, [isEnabled, countdownSeconds, isLoading, gameStarted, hasStarted]);
+  }, [isEnabled, countdownSeconds, isLoading, gameStarted, hasStarted, gameEnded]);
 
   // Countdown timer - runs when hasStarted becomes true
   useEffect(() => {
@@ -48,12 +48,14 @@ export function BlindOverlay({
       timerRef.current = null;
     }
 
-    if (!hasStarted || isBlinded) {
+    if (!hasStarted || isBlinded || gameEnded) {
       console.log(
         "[BlindOverlay] Timer NOT running - hasStarted:",
         hasStarted,
         "isBlinded:",
-        isBlinded
+        isBlinded,
+        "gameEnded:",
+        gameEnded
       );
       return;
     }
@@ -81,7 +83,7 @@ export function BlindOverlay({
         timerRef.current = null;
       }
     };
-  }, [hasStarted, isBlinded, onBlindStart]);
+  }, [hasStarted, isBlinded, gameEnded, onBlindStart]);
 
   // Reset when disabled or game ended
   useEffect(() => {
@@ -97,9 +99,9 @@ export function BlindOverlay({
       <div className={`relative ${className}`}>
         {children}
 
-        {/* Countdown Warning - FIXED positioning to appear above everything */}
+        {/* Countdown Warning - Only show when game not ended */}
         <AnimatePresence>
-          {isEnabled && hasStarted && !isBlinded && countdown > 0 && (
+          {isEnabled && hasStarted && !isBlinded && !gameEnded && countdown > 0 && (
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -124,7 +126,7 @@ export function BlindOverlay({
 
         {/* Blind Overlay - Only covers the children area (game), not entire screen */}
         <AnimatePresence>
-          {isEnabled && isBlinded && (
+          {isEnabled && isBlinded && !gameEnded && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
