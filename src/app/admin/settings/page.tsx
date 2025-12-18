@@ -78,6 +78,8 @@ export default function SettingsPage() {
     // Blind Mode
     single_player_blind: false,
     blind_countdown_seconds: 10,
+    // Scoring Options
+    exclude_rubik_from_total: false,
   });
 
   const loadSettings = useCallback(async () => {
@@ -114,6 +116,7 @@ export default function SettingsPage() {
           allow_multiple_sessions: eventData.allow_multiple_sessions ?? false,
           single_player_blind: eventData.single_player_blind ?? false,
           blind_countdown_seconds: eventData.blind_countdown_seconds ?? 10,
+          exclude_rubik_from_total: eventData.exclude_rubik_from_total ?? false,
         });
       }
     } catch (error) {
@@ -207,6 +210,7 @@ export default function SettingsPage() {
       allow_multiple_sessions: settings.allow_multiple_sessions ?? false,
       single_player_blind: settings.single_player_blind ?? false,
       blind_countdown_seconds: settings.blind_countdown_seconds ?? 10,
+      exclude_rubik_from_total: settings.exclude_rubik_from_total ?? false,
     });
     toast.success("Settings reset to saved values");
   };
@@ -711,6 +715,33 @@ export default function SettingsPage() {
                 onChange={(v) => setFormData({ ...formData, hanoi_enabled: v })}
               />
             </div>
+          </div>
+        </div>
+      </NeonCard>
+
+      {/* Scoring Options */}
+      <NeonCard className="p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="p-2 rounded-lg bg-neon-yellow/10 border border-neon-yellow/30">
+            <Database className="w-5 h-5 text-neon-yellow" />
+          </div>
+          <h2 className="text-lg font-medium">Scoring Options</h2>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex items-center justify-between p-4 rounded-lg bg-background-secondary">
+            <div>
+              <p className="font-medium">Exclude Rubik from Total Score</p>
+              <p className="text-sm text-foreground/50">
+                Don't count Rubik scores in leaderboard (self-graded game)
+              </p>
+            </div>
+            <Toggle
+              checked={formData.exclude_rubik_from_total}
+              onChange={(v) =>
+                setFormData({ ...formData, exclude_rubik_from_total: v })
+              }
+            />
           </div>
         </div>
       </NeonCard>

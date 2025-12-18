@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
+import { ScoreBreakdown } from "@/components/leaderboard";
 import {
   TeamService,
   SessionService,
@@ -82,6 +83,11 @@ export default function TeamManagementPage() {
     reason: string;
   } | null>(null);
   const [viewingSessions, setViewingSessions] = useState<string | null>(null);
+  const [viewingBreakdown, setViewingBreakdown] = useState<{
+    teamId: string;
+    teamName: string;
+    breakdown: Record<string, number>;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -331,15 +337,32 @@ export default function TeamManagementPage() {
 
                   {/* Score */}
                   <div className="flex items-center gap-4">
-                    <div className="text-center px-6 py-3 rounded-lg bg-background-secondary border border-border">
+                    <button
+                      onClick={async () => {
+                        try {
+                          const breakdown = await TeamService.getScoreBreakdown(team.id, false);
+                          setViewingBreakdown({
+                            teamId: team.id,
+                            teamName: team.name,
+                            breakdown,
+                          });
+                        } catch (error) {
+                          console.error("Failed to load breakdown:", error);
+                          toast.error("Failed to load score breakdown");
+                        }
+                      }}
+                      className="group text-center px-6 py-3 rounded-lg bg-background-secondary border border-border hover:border-neon-cyan transition-all cursor-pointer"
+                    >
                       <div className="flex items-center gap-2 text-neon-cyan">
-                        <Trophy className="w-5 h-5" />
+                        <Trophy className="w-5 h-5 group-hover:scale-110 transition-transform" />
                         <span className="text-2xl font-bold">
                           {team.total_score || 0}
                         </span>
                       </div>
-                      <p className="text-xs text-foreground/40">points</p>
-                    </div>
+                      <p className="text-xs text-foreground/40 group-hover:text-neon-cyan/70 transition-colors">
+                        click for breakdown
+                      </p>
+                    </button>
 
                     {/* Actions */}
                     <div className="flex items-center gap-2">
@@ -648,6 +671,69 @@ export default function TeamManagementPage() {
                   Apply {scoreAdjust.amount > 0 ? "+" : ""}
                   {scoreAdjust.amount}
                 </NeonButton>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Score Breakdown Modal */}
+      <AnimatePresence>
+        {viewingBreakdown && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setViewingBreakdown(null)}
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50"
+            />
+
+            {/* Modal */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+            >
+              <div className="w-full max-w-2xl pointer-events-auto">
+                <NeonCard className="p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <div>
+                      <h3 className="text-xl font-bold flex items-center gap-2">
+                        <Trophy className="w-6 h-6 text-neon-cyan" />
+                        Score Breakdown
+                      </h3>
+                      <p className="text-sm text-foreground/50 mt-1">
+                        {viewingBreakdown.teamName}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setViewingBreakdown(null)}
+                      className="p-2 hover:bg-foreground/10 rounded-lg transition-colors"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-6">
+                    <ScoreBreakdown
+                      breakdown={viewingBreakdown.breakdown}
+                      totalScore={Object.values(viewingBreakdown.breakdown).reduce((sum, score) => sum + score, 0)}
+                      excludeRubik={false}
+                    />
+
+                    <div className="pt-4 border-t border-border">
+                      <div className="flex items-center justify-between text-lg font-bold">
+                        <span>Total Score</span>
+                        <span className="text-neon-cyan font-[family-name:var(--font-orbitron)]">
+                          {Object.values(viewingBreakdown.breakdown).reduce((sum, score) => sum + score, 0)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </NeonCard>
               </div>
             </motion.div>
           </>

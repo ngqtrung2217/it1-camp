@@ -212,6 +212,7 @@ export interface EventSettings {
   allow_multiple_sessions: boolean;
   single_player_blind: boolean;
   blind_countdown_seconds: number;
+  exclude_rubik_from_total: boolean; // Exclude rubik scores from leaderboard (self-graded)
   created_at: string;
   updated_at: string;
 }

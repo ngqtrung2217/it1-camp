@@ -1190,6 +1190,152 @@ export const TeamService = {
       supabase.removeChannel(channel);
     };
   },
+
+  /**
+   * Get score breakdown by game type for a team
+   * Excludes rubik scores if excludeRubik is true
+   */
+  async getScoreBreakdown(teamId: string, excludeRubik: boolean = false): Promise<Record<string, number>> {
+    const { data: sessions, error } = await supabase
+      .from("sessions")
+      .select("task_id, final_score, tasks(type)")
+      .eq("team_id", teamId)
+      .eq("status", "completed")
+      .not("final_score", "is", null);
+
+    if (error) {
+      console.error("Failed to get score breakdown:", error);
+      throw error;
+    }
+
+    const breakdown: Record<string, number> = {};
+    
+    for (const session of sessions || []) {
+      const taskType = (session as any).tasks?.type;
+      if (!taskType) continue;
+      
+      // Skip rubik if excludeRubik is true
+      if (excludeRubik && taskType === "rubik") continue;
+      
+      if (!breakdown[taskType]) {
+        breakdown[taskType] = 0;
+      }
+      breakdown[taskType] += session.final_score || 0;
+    }
+
+    return breakdown;
+  },
+
+  /**
+   * Get detailed game history for a team (best scores per task)
+   */
+  async getGameHistory(teamId: string, excludeRubik: boolean = false): Promise<Array<{
+    taskId: string;
+    taskType: string;
+    taskTitle: string;
+    bestScore: number;
+    attempts: number;
+    lastPlayed: string;
+  }>> {
+    const { data: sessions, error } = await supabase
+      .from("sessions")
+      .select("task_id, final_score, end_time, tasks(type, title)")
+      .eq("team_id", teamId)
+      .eq("status", "completed")
+      .not("final_score", "is", null)
+      .order("end_time", { ascending: false });
+
+    if (error) {
+      console.error("Failed to get game history:", error);
+      throw error;
+    }
+
+    // Group by task_id
+    const taskMap = new Map<string, {
+      taskType: string;
+      taskTitle: string;
+      scores: number[];
+      lastPlayed: string;
+    }>();
+
+    for (const session of sessions || []) {
+      const taskType = (session as any).tasks?.type;
+      const taskTitle = (session as any).tasks?.title || "Unknown Task";
+      
+      // Skip rubik if excludeRubik is true
+      if (excludeRubik && taskType === "rubik") continue;
+      
+      if (!taskType) continue;
+
+      if (!taskMap.has(session.task_id)) {
+        taskMap.set(session.task_id, {
+          taskType,
+          taskTitle,
+          scores: [],
+          lastPlayed: session.end_time || new Date().toISOString(),
+        });
+      }
+
+      const entry = taskMap.get(session.task_id)!;
+      entry.scores.push(session.final_score || 0);
+      if (session.end_time && session.end_time > entry.lastPlayed) {
+        entry.lastPlayed = session.end_time;
+      }
+    }
+
+    // Convert to array and calculate stats
+    return Array.from(taskMap.entries()).map(([taskId, data]) => ({
+      taskId,
+      taskType: data.taskType,
+      taskTitle: data.taskTitle,
+      bestScore: Math.max(...data.scores),
+      attempts: data.scores.length,
+      lastPlayed: data.lastPlayed,
+    }));
+  },
+
+  /**
+   * Recalculate team total score based on sessions
+   * Useful for fixing score discrepancies or applying exclude rubik setting
+   */
+  async recalculateTotalScore(teamId: string, excludeRubik: boolean = false): Promise<number> {
+    const { data: sessions, error } = await supabase
+      .from("sessions")
+      .select("task_id, final_score, tasks(type)")
+      .eq("team_id", teamId)
+      .eq("status", "completed")
+      .not("final_score", "is", null);
+
+    if (error) {
+      console.error("Failed to recalculate score:", error);
+      throw error;
+    }
+
+    // Group by task to get best score per task
+    const taskBestScores = new Map<string, number>();
+
+    for (const session of sessions || []) {
+      const taskType = (session as any).tasks?.type;
+      
+      // Skip rubik if excludeRubik is true
+      if (excludeRubik && taskType === "rubik") continue;
+
+      const currentBest = taskBestScores.get(session.task_id) || 0;
+      const sessionScore = session.final_score || 0;
+      
+      if (sessionScore > currentBest) {
+        taskBestScores.set(session.task_id, sessionScore);
+      }
+    }
+
+    // Sum up all best scores
+    const totalScore = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+
+    // Update team's total_score
+    await TeamService.updateScore(teamId, totalScore);
+
+    return totalScore;
+  },
 };
 
 // Device Service
@@ -1444,25 +1590,6 @@ export const SessionService = {
     }
     return data;
   },
-
-  async checkTaskAvailable(taskId: string, currentTeamId: string): Promise<{
-    available: boolean;
-    activeSession?: SessionType & { teams?: { name: string } };
-  }> {
-    const activeSession = await this.getActiveSessionByTask(taskId);
-    
-    if (!activeSession) {
-      return { available: true };
-    }
-    
-    // If the active session belongs to the current team, allow them to continue
-    if (activeSession.team_id === currentTeamId) {
-      return { available: true, activeSession };
-    }
-    
-    // Task is occupied by another team
-    return { available: false, activeSession };
-  },
 };
 
 // Activity Service
@@ -1534,6 +1661,7 @@ export const EventSettingsService = {
       openai_model: "gpt-4-vision-preview",
       require_device_approval: true,
       allow_multiple_sessions: false,
+      exclude_rubik_from_total: false, // By default, include rubik scores
     };
 
     const { data, error } = await supabase

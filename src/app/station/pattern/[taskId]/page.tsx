@@ -85,22 +85,6 @@ export default function PatternTaskPage() {
         return;
       }
 
-      // Check if task is available (not being played by another team)
-      const availability = await SessionService.checkTaskAvailable(
-        taskData.id.trim(),
-        team.id.trim()
-      );
-
-      if (!availability.available) {
-        const occupyingTeam = (availability.activeSession as any)?.teams?.name || "another team";
-        toast.error(
-          `This game is currently being played by ${occupyingTeam}. Please wait for them to finish.`,
-          { duration: 5000 }
-        );
-        router.push("/station/select-type");
-        return;
-      }
-
       // Create session
       const newSession = await SessionService.create({
         team_id: team.id.trim(),

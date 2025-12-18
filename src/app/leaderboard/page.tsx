@@ -113,6 +113,8 @@ export default function LiveLeaderboardPage() {
         SessionService.getAllWithTasks(),
       ]);
 
+      const excludeRubik = settingsData?.exclude_rubik_from_total ?? false;
+
       // Calculate game scores per team
       const teamGameScores = new Map<string, Record<string, number>>();
       for (const team of teams) {
@@ -121,6 +123,9 @@ export default function LiveLeaderboardPage() {
 
       for (const session of sessions) {
         if (session.final_score && session.task_type) {
+          // Skip rubik scores if exclude_rubik_from_total is enabled
+          if (excludeRubik && session.task_type === "rubik") continue;
+          
           const teamScores = teamGameScores.get(session.team_id) || {};
           teamScores[session.task_type] =
             (teamScores[session.task_type] || 0) + session.final_score;
