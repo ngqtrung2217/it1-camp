@@ -140,6 +140,27 @@ export default function CodeTaskPage() {
     }
   };
 
+  const handleTimeUp = async () => {
+    if (!session) return;
+
+    toast.error("Time is up! Submitting current progress...");
+
+    const currentScore = finalScore || 0;
+    await SessionService.update(session.id, {
+      submission_data: JSON.stringify({
+        code: "",
+        completed: false,
+        timeUp: true,
+      }),
+      status: "completed",
+      end_time: new Date().toISOString(),
+      final_score: currentScore,
+    });
+
+    setFinalScore(currentScore);
+    router.push(`/scoring?sessionId=${session.id}`);
+  };
+
   const handleSubmit = async (code: string, results: TestResult[]) => {
     if (!session || !task) return;
 
@@ -169,7 +190,13 @@ export default function CodeTaskPage() {
       // Completion bonus: 200 for 100%
       const completionBonus = passedCount === totalTests ? 200 : 0;
 
-      const score = baseScore + timeBonus + completionBonus;
+      let score = baseScore + timeBonus + completionBonus;
+
+      // Blind mode: double score if enabled
+      if (blindMode.isEnabled) {
+        score = score * 2;
+        toast.success("🎯 Blind Mode bonus: Score doubled!", { duration: 3000 });
+      }
 
       // Save for later
       setFinalScore(score);
@@ -182,15 +209,15 @@ export default function CodeTaskPage() {
         final_score: score,
       });
 
-      // Update team score - handle errors separately
+      // Update team score - only adds if higher than previous best
       const currentTeam = await getCurrentTeam();
       if (currentTeam) {
         try {
-          await TeamService.addScore(currentTeam.id, score);
+          const result = await TeamService.addScoreForTask(currentTeam.id, task.id, score);
           console.log(
-            "Team score updated successfully:",
+            "Team score updated:",
             currentTeam.id,
-            score
+            { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest }
           );
 
           // Log activity
@@ -231,30 +258,6 @@ export default function CodeTaskPage() {
       setShowScoring(false);
       toast.error("Failed to submit code");
     }
-  };
-
-  const handleTimeUp = async () => {
-    if (!session) return;
-
-    toast.error("Time is up!");
-
-    // Save session with 0 score
-    await SessionService.update(session.id, {
-      submission_data: JSON.stringify({
-        results: [],
-        time: task?.time_limit || 1800,
-        completed: false,
-      }),
-      status: "completed",
-      end_time: new Date().toISOString(),
-      final_score: 0,
-    });
-
-    setFinalScore(0);
-    setTimeSpent(task?.time_limit || 1800);
-
-    // Redirect to scoring page
-    router.push(`/scoring?sessionId=${session.id}`);
   };
 
   if (loading) {

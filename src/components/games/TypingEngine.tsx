@@ -311,7 +311,7 @@ export function TypingEngine({
         <NeonCard className="p-3 text-center">
           <div className="text-xs text-foreground/50 mb-1">Progress</div>
           <div className="text-2xl font-bold text-neon-yellow">
-            {Math.round((currentCharIndex / textContent.length) * 100)}%
+            {Math.round((userInput.length / textContent.length) * 100)}%
           </div>
         </NeonCard>
         <NeonCard className="p-3 text-center">

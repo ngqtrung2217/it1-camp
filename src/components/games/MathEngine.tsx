@@ -28,6 +28,7 @@ interface MathEngineProps {
   difficulty?: "easy" | "medium" | "hard";
   onSubmit: (time: number, correctCount: number) => void;
   onTimeUp?: () => void;
+  onCorrect?: (points: number, level: number, streak: number) => void;
 }
 
 interface MathQuestion {
@@ -148,6 +149,7 @@ export function MathEngine({
   difficulty = "medium",
   onSubmit,
   onTimeUp,
+  onCorrect,
 }: MathEngineProps) {
   const [gameState, setGameState] = useState<"idle" | "playing" | "feedback" | "complete">("idle");
   const [isPaused, setIsPaused] = useState(false);
@@ -160,7 +162,17 @@ export function MathEngine({
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [totalQuestions, setTotalQuestions] = useState(0);
+  const [currentLevel, setCurrentLevel] = useState(1);
   const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Calculate points for current level with streak bonus
+  const calculatePoints = (level: number, currentStreak: number) => {
+    // Base points: 10 + (level - 1) * 5 (so level 1 = 10, level 2 = 15, level 3 = 20, etc.)
+    const basePoints = 10 + (level - 1) * 5;
+    // Streak bonus: +2 per streak (max 20)
+    const streakBonus = Math.min(currentStreak * 2, 20);
+    return basePoints + streakBonus;
+  };
 
   // Track elapsed time - auto submit when time is up
   useEffect(() => {
@@ -206,6 +218,7 @@ export function MathEngine({
     setElapsedTime(0);
     setQuestionNumber(0);
     setTotalQuestions(0);
+    setCurrentLevel(1);
     playSound?.("start");
     generateNewQuestion();
   }, [generateNewQuestion]);
@@ -222,14 +235,23 @@ export function MathEngine({
       if (correct) {
         playSound?.("success");
         setCorrectCount((prev) => prev + 1);
-        setStreak((prev) => {
-          const newStreak = prev + 1;
-          if (newStreak > bestStreak) setBestStreak(newStreak);
-          return newStreak;
-        });
+        const newStreak = streak + 1;
+        setStreak(newStreak);
+        if (newStreak > bestStreak) setBestStreak(newStreak);
+        
+        // Calculate and award points immediately
+        const points = calculatePoints(currentLevel, newStreak);
+        onCorrect?.(points, currentLevel, newStreak);
+        
+        // Increase level every 3 correct answers
+        if ((correctCount + 1) % 3 === 0) {
+          setCurrentLevel((prev) => prev + 1);
+        }
       } else {
         playSound?.("error");
         setStreak(0);
+        // Reset level on wrong answer (but keep minimum at 1)
+        setCurrentLevel((prev) => Math.max(1, prev - 1));
       }
 
       setGameState("feedback");
@@ -239,7 +261,7 @@ export function MathEngine({
         generateNewQuestion();
       }, 1000);
     },
-    [gameState, selectedAnswer, currentQuestion, bestStreak, generateNewQuestion]
+    [gameState, selectedAnswer, currentQuestion, bestStreak, generateNewQuestion, streak, currentLevel, correctCount, onCorrect]
   );
 
   // Cleanup timeout on unmount
@@ -271,6 +293,7 @@ export function MathEngine({
     setTotalQuestions(0);
     setSelectedAnswer(null);
     setIsCorrect(null);
+    setCurrentLevel(1);
   };
 
   // Handle complete
@@ -320,8 +343,22 @@ export function MathEngine({
           <NeonCard className="p-4">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
+                <span className="text-foreground/60 text-sm flex items-center gap-1">
+                  <Brain className="w-4 h-4" />
+                  Level
+                </span>
+                <span className={cn(
+                  "text-2xl font-bold",
+                  currentLevel >= 5 ? "text-neon-orange animate-pulse" : "text-neon-cyan"
+                )}>
+                  {currentLevel}
+                  {currentLevel >= 5 && " ⚡"}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between">
                 <span className="text-foreground/60 text-sm">Question</span>
-                <span className="text-3xl font-bold text-neon-cyan">
+                <span className="text-2xl font-bold text-foreground">
                   {questionNumber}
                 </span>
               </div>
@@ -361,6 +398,16 @@ export function MathEngine({
                 </span>
                 <span className="text-xl font-bold text-neon-purple">
                   {bestStreak}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-neon-cyan/20 pt-2">
+                <span className="text-foreground/60 text-sm flex items-center gap-1">
+                  <Zap className="w-4 h-4" />
+                  Next Correct
+                </span>
+                <span className="text-lg font-bold text-neon-yellow">
+                  +{calculatePoints(currentLevel, streak + 1)} pts
                 </span>
               </div>
             </div>

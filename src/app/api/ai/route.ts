@@ -77,9 +77,17 @@ async function gradeDrawing(data: GradeDrawingRequest) {
 
   try {
     // Build the system prompt
-    let systemPrompt = `Bạn là một giám khảo nghệ thuật chuyên nghiệp cho cuộc thi game. 
-Đánh giá bức vẽ của người chơi dựa trên đề bài và tiêu chí.
-Cho điểm từng tiêu chí từ 0-100 và đưa ra nhận xét ngắn gọn.
+    let systemPrompt = `Bạn là một giám khảo nghệ thuật chuyên nghiệp và khách quan cho cuộc thi game.
+
+QUY TẮC CHẤM ĐIỂM QUAN TRỌNG:
+- HÃY PHÂN BIỆT RÕ RÀNG: Vẽ đẹp → điểm CAO (70-100), vẽ trung bình → 40-70, vẽ kém → 0-40
+- Nếu bức vẽ XUẤT SẮC, giống mẫu, đẹp, chỉn chu → KHÔNG NGẠI cho 90-100 điểm
+- Nếu bức vẽ KÉM, sai đề, vẽ nguệch ngoạc → cho điểm THẤP thật (0-30)
+- Nếu vẽ ổn nhưng chưa tốt → 50-70 điểm
+- ĐỪNG DÈM ĐIỂM: Nếu đáng 95 thì cho 95, đừng chỉ cho 75
+- ĐỪNG QUÁ KHOAN DUNG: Nếu vẽ tệ thì cho điểm thấp thật
+
+Nhận xét phải THÚ VỊ, SINH ĐỘNG, có tính cách - không nhàm chán!
 QUAN TRỌNG: Phản hồi hoàn toàn bằng TIẾNG VIỆT.`;
 
     if (referenceImageUrl) {

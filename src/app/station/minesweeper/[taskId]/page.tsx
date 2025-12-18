@@ -146,11 +146,12 @@ export default function MinesweeperTaskPage() {
         submission_data: JSON.stringify({ time, won }),
       });
 
-      // Update team score
+      // Update team score - only adds if higher than previous best
       const team = await getCurrentTeam();
       if (team) {
         try {
-          await TeamService.addScore(team.id, score);
+          const result = await TeamService.addScoreForTask(team.id, task.id, score);
+          console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
 
           // Log activity
           await ActivityLogService.log({

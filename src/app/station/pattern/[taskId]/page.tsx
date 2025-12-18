@@ -26,6 +26,8 @@ export default function PatternTaskPage() {
   const [loading, setLoading] = useState(true);
   const [, setFinalScore] = useState(0);
   const [startTime] = useState(Date.now());
+  const [totalPointsEarned, setTotalPointsEarned] = useState(0);
+  const [currentTeamId, setCurrentTeamId] = useState<string | null>(null);
 
   const taskId = (params?.taskId as string) || searchParams?.get("taskId");
 
@@ -70,6 +72,8 @@ export default function PatternTaskPage() {
         router.push("/station");
         return;
       }
+
+      setCurrentTeamId(team.id);
 
       if (
         !taskData?.id ||
@@ -119,6 +123,20 @@ export default function PatternTaskPage() {
     }
   };
 
+  // Handle correct pattern - add points immediately (only if improves task score)
+  const handleCorrect = async (points: number, level: number, streak: number) => {
+    if (!currentTeamId || !task) return;
+    
+    try {
+      const newTotal = totalPointsEarned + points;
+      const result = await TeamService.addScoreForTask(currentTeamId, task.id, newTotal);
+      setTotalPointsEarned(newTotal);
+      console.log("Points awarded:", { points, level, streak, total: newTotal, added: result.added, isNewBest: result.isNewBest });
+    } catch (error) {
+      console.error("Failed to add points:", error);
+    }
+  };
+
   const handleSubmit = async (
     time: number,
     correctCount: number,
@@ -127,50 +145,21 @@ export default function PatternTaskPage() {
     if (!session || !task) return;
 
     try {
-      // Stricter score calculation:
-      // Base score from correctCount: 50 points per correct pattern
-      // Accuracy bonus: extra points for high accuracy
-      // Time bonus: up to 200 points for fast completion
-      
-      const accuracy = correctCount / totalPatterns;
-      
-      // Base score: 50 per correct pattern (max 500)
-      const baseScore = correctCount * 50;
-      
-      // Accuracy bonus: only if above 70%
-      // 100% = 300 bonus, 80% = 100 bonus, 70% = 0 bonus
-      let accuracyBonus = 0;
-      if (accuracy >= 1.0) {
-        accuracyBonus = 300;
-      } else if (accuracy >= 0.8) {
-        accuracyBonus = Math.round(100 + ((accuracy - 0.8) / 0.2) * 200);
-      } else if (accuracy >= 0.7) {
-        accuracyBonus = Math.round(((accuracy - 0.7) / 0.1) * 100);
-      }
-
-      // Time bonus: up to 200 points for fast completion
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
-      const timeLimit = task.time_limit || 1800;
-      const timeRatio = Math.max(0, (timeLimit - elapsed) / timeLimit);
-      const timeBonus = Math.round(timeRatio * 200);
-
-      const score = baseScore + accuracyBonus + timeBonus;
+      // For unlimited mode, final score is the total points already awarded
+      const score = totalPointsEarned;
 
       await SessionService.update(session.id, {
         end_time: new Date().toISOString(),
         status: "completed",
         final_score: score,
-        submission_data: JSON.stringify({ time, correctCount, totalPatterns }),
+        submission_data: JSON.stringify({ time, correctCount, totalPatterns, totalPointsEarned: score }),
       });
 
-      // Update team score - handle errors separately
+      // Log activity (score already added via onCorrect)
       const team = await getCurrentTeam();
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
       if (team) {
         try {
-          await TeamService.addScore(team.id, score);
-          console.log("Team score updated successfully:", team.id, score);
-
-          // Log activity
           await ActivityLogService.log({
             action: "game_completed",
             details: {
@@ -180,29 +169,26 @@ export default function PatternTaskPage() {
               score,
               correct_count: correctCount,
               total_patterns: totalPatterns,
-              accuracy: Math.round((correctCount / totalPatterns) * 100),
               time_spent: elapsed,
             },
             team_id: team.id,
           });
-        } catch (scoreError) {
-          console.error("Failed to update team score:", scoreError);
+        } catch (logError) {
+          console.error("Failed to log activity:", logError);
         }
-      } else {
-        console.warn("No team data found in localStorage");
       }
 
-      // Celebration for perfect score!
-      if (correctCount === totalPatterns) {
+      // Celebration for high scores!
+      if (score >= 200) {
         confetti({
           particleCount: 150,
           spread: 100,
           origin: { y: 0.6 },
           colors: ["#FF1493", "#00E5FF", "#FFD700"],
         });
-        toast.success("🎉 Perfect! All patterns matched!", { duration: 4000 });
+        toast.success(`🎉 Amazing! You earned ${score} points!`, { duration: 4000 });
       } else {
-        toast.success("Challenge completed!");
+        toast.success(`Challenge completed! ${score} points earned`);
       }
 
       setFinalScore(score);
@@ -256,25 +242,27 @@ export default function PatternTaskPage() {
             taskId={task.id}
             timeLimit={task.time_limit || 1800}
             onSubmit={handleSubmit}
+            onCorrect={handleCorrect}
             onTimeUp={async () => {
               if (!session) return;
 
               toast.error("Time is up!");
 
-              // Save session with 0 score
+              // Save session with points earned so far
               await SessionService.update(session.id, {
                 submission_data: JSON.stringify({
                   correctCount: 0,
                   totalPatterns: 10,
                   time: task.time_limit || 1800,
                   completed: false,
+                  totalPointsEarned,
                 }),
                 status: "completed",
                 end_time: new Date().toISOString(),
-                final_score: 0,
+                final_score: totalPointsEarned,
               });
 
-              setFinalScore(0);
+              setFinalScore(totalPointsEarned);
               router.push(`/scoring?sessionId=${session.id}`);
             }}
           />

@@ -144,12 +144,12 @@ export default function SudokuTaskPage() {
         final_score: score,
       });
 
-      // Update team score - handle errors separately
+      // Update team score - only adds if higher than previous best
       const team = await getCurrentTeam();
       if (team) {
         try {
-          await TeamService.addScore(team.id, score);
-          console.log("Team score updated successfully:", team.id, score);
+          const result = await TeamService.addScoreForTask(team.id, task.id, score);
+          console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
 
           // Log activity
           await ActivityLogService.log({

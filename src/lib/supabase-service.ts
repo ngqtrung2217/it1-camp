@@ -1111,6 +1111,68 @@ export const TeamService = {
     console.log("Team score updated successfully:", data);
   },
 
+  /**
+   * Add score for a specific task - only updates if new score is higher than previous best
+   * Returns the score delta (how much was actually added)
+   */
+  async addScoreForTask(teamId: string, taskId: string, newScore: number): Promise<{ added: number; previousBest: number; isNewBest: boolean }> {
+    console.log("TeamService.addScoreForTask called:", { teamId, taskId, newScore });
+
+    // Get team's best score for this task from completed sessions
+    const { data: previousSessions, error: sessionError } = await supabase
+      .from("sessions")
+      .select("final_score")
+      .eq("team_id", teamId)
+      .eq("task_id", taskId)
+      .eq("status", "completed")
+      .not("final_score", "is", null)
+      .order("final_score", { ascending: false })
+      .limit(10); // Get recent sessions, we'll skip the most recent one
+
+    if (sessionError) {
+      console.error("Failed to get previous sessions:", sessionError);
+      throw sessionError;
+    }
+
+    // The most recent session is the current one, so we look at the second best
+    // Find the best score excluding sessions with the exact same score (current one)
+    const previousBest = previousSessions && previousSessions.length > 1 
+      ? Math.max(...previousSessions.slice(1).map(s => s.final_score || 0))
+      : 0;
+
+    const isNewBest = newScore > previousBest;
+    const scoreDelta = isNewBest ? newScore - previousBest : 0;
+
+    console.log("Score comparison:", { newScore, previousBest, isNewBest, scoreDelta });
+
+    if (scoreDelta > 0) {
+      // Get current team total score
+      const team = await TeamService.getById(teamId);
+      if (!team) {
+        throw new Error("Team not found");
+      }
+
+      const currentTotal = team.total_score || 0;
+      const newTotal = currentTotal + scoreDelta;
+
+      const { error: updateError } = await supabase
+        .from("teams")
+        .update({ total_score: newTotal })
+        .eq("id", teamId);
+
+      if (updateError) {
+        console.error("Failed to update team score:", updateError);
+        throw updateError;
+      }
+
+      console.log("Team score updated:", { currentTotal, scoreDelta, newTotal });
+    } else {
+      console.log("Score not higher than previous best, not updating team total");
+    }
+
+    return { added: scoreDelta, previousBest, isNewBest };
+  },
+
   subscribeToAll(callback: (teams: TeamType[]) => void): () => void {
     const channel = supabase
       .channel("teams_realtime")

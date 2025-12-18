@@ -26,6 +26,8 @@ export default function MathTaskPage() {
   const [loading, setLoading] = useState(true);
   const [, setFinalScore] = useState(0);
   const [startTime] = useState(Date.now());
+  const [totalPointsEarned, setTotalPointsEarned] = useState(0);
+  const [currentTeamId, setCurrentTeamId] = useState<string | null>(null);
 
   const taskId = (params?.taskId as string) || searchParams?.get("taskId");
 
@@ -70,6 +72,8 @@ export default function MathTaskPage() {
         router.push("/station");
         return;
       }
+
+      setCurrentTeamId(team.id);
 
       if (
         !taskData?.id ||
@@ -119,37 +123,38 @@ export default function MathTaskPage() {
     }
   };
 
+  // Handle correct answer - add points immediately (only if improves task score)
+  const handleCorrect = async (points: number, level: number, streak: number) => {
+    if (!currentTeamId || !task) return;
+    
+    try {
+      const newTotal = totalPointsEarned + points;
+      const result = await TeamService.addScoreForTask(currentTeamId, task.id, newTotal);
+      setTotalPointsEarned(newTotal);
+      console.log("Points awarded:", { points, level, streak, total: newTotal, added: result.added, isNewBest: result.isNewBest });
+    } catch (error) {
+      console.error("Failed to add points:", error);
+    }
+  };
+
   const handleSubmit = async (time: number, correctCount: number) => {
     if (!session || !task) return;
 
     try {
-      // Score calculation based on correct answers and time
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
-      const timeLimit = task.time_limit || 300;
-      
-      // Base score: 50 points per correct answer
-      const baseScore = correctCount * 50;
-      
-      // Time bonus: up to 200 points
-      const timeRatio = Math.max(0, (timeLimit - elapsed) / timeLimit);
-      const timeBonus = Math.round(timeRatio * 200);
-
-      const score = Math.min(1000, baseScore + timeBonus);
+      // For unlimited mode, final score is the total points already awarded
+      const score = totalPointsEarned;
 
       await SessionService.update(session.id, {
         end_time: new Date().toISOString(),
         status: "completed",
         final_score: score,
-        submission_data: JSON.stringify({ time, correctCount }),
+        submission_data: JSON.stringify({ time, correctCount, totalPointsEarned: score }),
       });
 
-      // Update team score
+      // Log activity (score already added via onCorrect)
       const team = await getCurrentTeam();
       if (team) {
         try {
-          await TeamService.addScore(team.id, score);
-
-          // Log activity
           await ActivityLogService.log({
             action: "game_completed",
             details: {
@@ -158,26 +163,26 @@ export default function MathTaskPage() {
               task_title: task.title,
               score,
               correct_count: correctCount,
-              time_spent: elapsed,
+              time_spent: Math.floor((Date.now() - startTime) / 1000),
             },
             team_id: team.id,
           });
-        } catch (scoreError) {
-          console.error("Failed to update team score:", scoreError);
+        } catch (logError) {
+          console.error("Failed to log activity:", logError);
         }
       }
 
       // Celebration for high scores!
-      if (correctCount >= 10) {
+      if (score >= 200) {
         confetti({
           particleCount: 150,
           spread: 100,
           origin: { y: 0.6 },
           colors: ["#FF1493", "#00E5FF", "#FFD700"],
         });
-        toast.success("🎉 Amazing math skills!", { duration: 4000 });
+        toast.success(`🎉 Amazing! You earned ${score} points!`, { duration: 4000 });
       } else {
-        toast.success("Challenge completed!");
+        toast.success(`Challenge completed! ${score} points earned`);
       }
 
       setFinalScore(score);
@@ -232,6 +237,7 @@ export default function MathTaskPage() {
             timeLimit={task.time_limit || 300}
             difficulty={task.difficulty || "medium"}
             onSubmit={handleSubmit}
+            onCorrect={handleCorrect}
             onTimeUp={async () => {
               if (!session) return;
 
@@ -242,13 +248,14 @@ export default function MathTaskPage() {
                   correctCount: 0,
                   time: task.time_limit || 300,
                   completed: false,
+                  totalPointsEarned,
                 }),
                 status: "completed",
                 end_time: new Date().toISOString(),
-                final_score: 0,
+                final_score: totalPointsEarned,
               });
 
-              setFinalScore(0);
+              setFinalScore(totalPointsEarned);
               router.push(`/scoring?sessionId=${session.id}`);
             }}
           />

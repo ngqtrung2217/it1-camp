@@ -132,29 +132,35 @@ export default function RubikTaskPage() {
     if (!session || !task) return;
 
     try {
+      // Check if this is a timeout submission (time >= limit means time ran out)
+      const timeLimit = task.time_limit || 1800;
+      const isTimeout = time >= timeLimit;
+      
+      // If timeout, they didn't actually solve it completely
+      const actualSolved = isTimeout ? false : solved;
+      
       // Score: Based on time and efficiency
       // Base score: 800 if solved, else 0
       // Time bonus: up to 200 points
-      const timeLimit = task.time_limit || 1800;
       const timeRatio = Math.max(0, (timeLimit - time) / timeLimit);
 
-      const baseScore = solved ? 800 : 0;
-      const timeBonus = solved ? Math.round(timeRatio * 200) : 0;
+      const baseScore = actualSolved ? 800 : 0;
+      const timeBonus = actualSolved ? Math.round(timeRatio * 200) : 0;
       const score = baseScore + timeBonus;
 
       await SessionService.update(session.id, {
-        submission_data: JSON.stringify({ time, moves, solved }),
+        submission_data: JSON.stringify({ time, moves, solved: actualSolved }),
         status: "completed",
         end_time: new Date().toISOString(),
         final_score: score,
       });
 
-      // Update team score - handle errors separately
+      // Update team score - only adds if higher than previous best
       const team = await getCurrentTeam();
       if (team) {
         try {
-          await TeamService.addScore(team.id, score);
-          console.log("Team score updated successfully:", team.id, score);
+          const result = await TeamService.addScoreForTask(team.id, task.id, score);
+          console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
 
           // Log activity
           await ActivityLogService.log({
@@ -166,7 +172,7 @@ export default function RubikTaskPage() {
               score,
               time_spent: time,
               moves,
-              solved,
+              solved: actualSolved,
             },
             team_id: team.id,
           });
@@ -178,7 +184,7 @@ export default function RubikTaskPage() {
       }
 
       // Celebration for solving!
-      if (solved) {
+      if (actualSolved) {
         confetti({
           particleCount: 200,
           spread: 120,
@@ -239,25 +245,10 @@ export default function RubikTaskPage() {
             taskId={task.id}
             timeLimit={task.time_limit || 1800}
             onSubmit={handleSubmit}
-            onTimeUp={async () => {
-              if (!session) return;
-
+            onTimeUp={() => {
+              // Note: RubikEngine already calls handleSubmit before calling this
+              // So we just show a toast
               toast.error("Time is up!");
-
-              // Save session with 0 score
-              await SessionService.update(session.id, {
-                submission_data: JSON.stringify({
-                  moves: 0,
-                  time: task.time_limit || 1800,
-                  solved: false,
-                }),
-                status: "completed",
-                end_time: new Date().toISOString(),
-                final_score: 0,
-              });
-
-              setFinalScore(0);
-              router.push(`/scoring?sessionId=${session.id}`);
             }}
           />
         </motion.div>

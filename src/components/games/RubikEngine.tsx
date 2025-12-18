@@ -239,7 +239,11 @@ export function RubikEngine({
             holdStartRef.current = Date.now();
           }
         } else if (gameState === "solving") {
-          stopSolving();
+          // Start holding to stop
+          if (!holdingSpace) {
+            setHoldingSpace(true);
+            holdStartRef.current = Date.now();
+          }
         }
       }
     };
@@ -252,6 +256,14 @@ export function RubikEngine({
           const holdDuration = Date.now() - holdStartRef.current;
           if (holdDuration >= 500) {
             startSolving();
+          }
+          setHoldingSpace(false);
+          setReadyToStart(false);
+        } else if (gameState === "solving" && holdingSpace) {
+          // Only stop if held long enough
+          const holdDuration = Date.now() - holdStartRef.current;
+          if (holdDuration >= 500) {
+            stopSolving();
           }
           setHoldingSpace(false);
           setReadyToStart(false);
@@ -270,7 +282,7 @@ export function RubikEngine({
 
   // Check if holding long enough
   useEffect(() => {
-    if (holdingSpace && gameState === "inspection") {
+    if (holdingSpace && (gameState === "inspection" || gameState === "solving")) {
       const checkHold = setTimeout(() => {
         setReadyToStart(true);
         playSound("success");

@@ -140,6 +140,26 @@ export default function DrawTaskPage() {
     }
   };
 
+  const handleTimeUp = async () => {
+    if (!session) return;
+
+    toast.error("Time is up! Submitting current progress...");
+
+    const currentScore = finalScore || 0;
+    await SessionService.update(session.id, {
+      submission_data: JSON.stringify({
+        completed: false,
+        timeUp: true,
+      }),
+      status: "completed",
+      end_time: new Date().toISOString(),
+      final_score: currentScore,
+    });
+
+    setFinalScore(currentScore);
+    router.push(`/scoring?sessionId=${session.id}`);
+  };
+
   const handleSubmit = async (imageData: string) => {
     console.log("=== DRAW SUBMIT START ===");
     console.log("Session:", session?.id);
@@ -220,7 +240,13 @@ export default function DrawTaskPage() {
       const timeRatio = Math.max(0, (timeLimit - elapsed) / timeLimit);
       const timeBonus = Math.round(timeRatio * 300); // 30% time bonus (max 300)
 
-      const score = Math.min(1000, baseScore + timeBonus);
+      let score = Math.min(1000, baseScore + timeBonus);
+
+      // Blind mode: double score if enabled
+      if (blindMode.isEnabled) {
+        score = score * 2;
+        toast.success("🎯 Blind Mode bonus: Score doubled!", { duration: 3000 });
+      }
 
       // Update session
       await SessionService.update(session.id, {
@@ -240,15 +266,15 @@ export default function DrawTaskPage() {
         },
       });
 
-      // Update team score - handle errors separately
+      // Update team score - only adds if higher than previous best
       const currentTeam = await getCurrentTeam();
       if (currentTeam) {
         try {
-          await TeamService.addScore(currentTeam.id, score);
+          const result = await TeamService.addScoreForTask(currentTeam.id, task.id, score);
           console.log(
-            "Team score updated successfully:",
+            "Team score updated:",
             currentTeam.id,
-            score
+            { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest }
           );
 
           // Log activity
@@ -293,49 +319,6 @@ export default function DrawTaskPage() {
       toast.error("Failed to submit drawing");
     }
     console.log("=== DRAW SUBMIT END ===");
-  };
-
-  const handleTimeUp = async () => {
-    if (!session || !task) {
-      toast.error("Time is up!");
-      return;
-    }
-
-    toast.error("Time is up! Auto-submitting...");
-
-    try {
-      // Calculate elapsed time
-      const elapsed = task.time_limit || 1800;
-      setTimeSpent(elapsed);
-
-      // Save session with penalty score (no time bonus, lower AI score weight)
-      await SessionService.update(session.id, {
-        submission_data: null,
-        status: "completed",
-        end_time: new Date().toISOString(),
-        final_score: 0, // No score for timeout without submission
-        ai_feedback: {
-          score: 0,
-          comment: "Time expired before submission",
-          details: {
-            scores: {},
-            strengths: [],
-            improvements: ["Submit your work before time runs out"],
-          },
-        },
-      });
-
-      setFinalScore(0);
-      setShowResult(true);
-
-      // Redirect after delay
-      setTimeout(() => {
-        router.push(`/scoring?sessionId=${session.id}`);
-      }, 2000);
-    } catch (error) {
-      console.error("Failed to handle time up:", error);
-      toast.error("Failed to save session");
-    }
   };
 
   if (loading) {

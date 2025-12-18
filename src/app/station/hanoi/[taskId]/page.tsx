@@ -127,6 +127,12 @@ export default function HanoiTaskPage() {
     }
   };
 
+  const handleTimeUp = async () => {
+    // Note: HanoiEngine already calls handleComplete with partial score before calling this
+    // So we don't need to update the session again - just show toast
+    toast.error("Time is up!");
+  };
+
   const handleComplete = async (
     score: number,
     moves: number,
@@ -140,6 +146,13 @@ export default function HanoiTaskPage() {
     const efficiency =
       completed && moves > 0 ? Math.round((minMoves / moves) * 100) : 0;
 
+    // Blind mode: double score if enabled
+    let finalHanoiScore = score;
+    if (blindMode.isEnabled) {
+      finalHanoiScore = score * 2;
+      toast.success("🎯 Blind Mode bonus: Score doubled!", { duration: 3000 });
+    }
+
     try {
       await SessionService.update(session.id, {
         submission_data: JSON.stringify({
@@ -151,15 +164,15 @@ export default function HanoiTaskPage() {
         }),
         status: "completed",
         end_time: new Date().toISOString(),
-        final_score: score,
+        final_score: finalHanoiScore,
       });
 
-      // Update team score - handle errors separately
+      // Update team score - only adds if higher than previous best
       const team = await getCurrentTeam();
       if (team) {
         try {
-          await TeamService.addScore(team.id, score);
-          console.log("Team score updated successfully:", team.id, score);
+          const result = await TeamService.addScoreForTask(team.id, task.id, finalHanoiScore);
+          console.log("Team score updated:", team.id, { score: finalHanoiScore, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
 
           // Log activity
           await ActivityLogService.log({
@@ -168,7 +181,7 @@ export default function HanoiTaskPage() {
               game_type: "hanoi",
               task_id: task.id,
               task_title: task.title,
-              score,
+              score: finalHanoiScore,
               moves,
               min_moves: minMoves,
               efficiency,
@@ -194,10 +207,10 @@ export default function HanoiTaskPage() {
         });
         toast.success("🎉 Perfect! Minimum moves!", { duration: 4000 });
       } else if (completed) {
-        toast.success(`Tower completed! Score: ${score}`);
+        toast.success(`Tower completed! Score: ${finalHanoiScore}`);
       }
 
-      setFinalScore(score);
+      setFinalScore(finalHanoiScore);
 
       // Redirect to scoring page
       router.push(`/scoring?sessionId=${session.id}`);
@@ -205,29 +218,6 @@ export default function HanoiTaskPage() {
       console.error("Failed to save session:", error);
       toast.error("Failed to save session");
     }
-  };
-
-  const handleTimeUp = async () => {
-    if (!session || !task) return;
-
-    toast.error("Time is up!");
-    const disks = task?.assets?.num_disks || 4;
-    const minMoves = Math.pow(2, disks) - 1;
-
-    // Save session with 0 score
-    await SessionService.update(session.id, {
-      submission_data: JSON.stringify({
-        moves: 0,
-        time: task.time_limit || 1200,
-        completed: false,
-      }),
-      status: "completed",
-      end_time: new Date().toISOString(),
-      final_score: 0,
-    });
-
-    setFinalScore(0);
-    router.push(`/scoring?sessionId=${session.id}`);
   };
 
   if (loading) {

@@ -26,6 +26,7 @@ interface PatternEngineProps {
   targetTime?: number;
   onSubmit: (time: number, correctCount: number) => void;
   onTimeUp?: () => void;
+  onCorrect?: (points: number, level: number, streak: number) => void;
 }
 
 interface Cell {
@@ -51,6 +52,7 @@ export function PatternEngine({
   targetTime = 60,
   onSubmit,
   onTimeUp,
+  onCorrect,
 }: PatternEngineProps) {
   const [gameState, setGameState] = useState<
     "idle" | "showing" | "playing" | "checking" | "complete"
@@ -67,6 +69,17 @@ export function PatternEngine({
   const [grid, setGrid] = useState<Cell[]>(
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
+
+  // Calculate points for current level with streak bonus
+  const calculatePoints = (level: number, currentStreak: number, patternLen: number) => {
+    // Base points: 15 + (level - 1) * 10 (scales faster since patterns get harder)
+    const basePoints = 15 + (level - 1) * 10;
+    // Pattern length bonus: +5 per cell above base
+    const lengthBonus = Math.max(0, (patternLen - PATTERN_LENGTH_START) * 5);
+    // Streak bonus: +3 per streak (max 30)
+    const streakBonus = Math.min(currentStreak * 3, 30);
+    return basePoints + lengthBonus + streakBonus;
+  };
 
   // Track elapsed time and check time limit
   useEffect(() => {
@@ -183,9 +196,14 @@ export function PatternEngine({
       if (newUserPattern.length === pattern.length) {
         // Correct!
         playSound?.("success");
+        const newStreak = streak + 1;
         setCorrectCount((prev) => prev + 1);
-        setStreak((prev) => prev + 1);
+        setStreak(newStreak);
         setGameState("checking");
+
+        // Calculate and award points immediately
+        const points = calculatePoints(currentLevel, newStreak, patternLength);
+        onCorrect?.(points, currentLevel, newStreak);
 
         setTimeout(() => {
           // Next level
@@ -205,6 +223,9 @@ export function PatternEngine({
       playSound,
       currentLevel,
       handleStart,
+      streak,
+      patternLength,
+      onCorrect,
     ]
   );
 
@@ -282,6 +303,14 @@ export function PatternEngine({
                 </span>
                 <span className="text-xl font-bold text-neon-red">
                   {streak}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t border-neon-cyan/20 pt-2 mt-2">
+                <span className="text-foreground/60 text-sm flex items-center gap-1">
+                  <Zap className="w-5 h-5" /> Next Pattern
+                </span>
+                <span className="text-lg font-bold text-neon-yellow">
+                  +{calculatePoints(currentLevel, streak + 1, patternLength)} pts
                 </span>
               </div>
             </div>
