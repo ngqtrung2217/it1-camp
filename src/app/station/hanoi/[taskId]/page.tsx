@@ -268,6 +268,7 @@ export default function HanoiTaskPage() {
             countdownSeconds={blindMode.countdownSeconds}
             isLoading={blindMode.isLoading}
             gameStarted={true}
+            gameEnded={false}
           >
             <HanoiEngine
               taskId={task.id}

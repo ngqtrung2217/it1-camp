@@ -10,6 +10,7 @@ interface BlindOverlayProps {
   countdownSeconds?: number;
   isLoading?: boolean;
   gameStarted?: boolean;
+  gameEnded?: boolean;
   onBlindStart?: () => void;
   children: React.ReactNode;
   className?: string;
@@ -20,6 +21,7 @@ export function BlindOverlay({
   countdownSeconds = 10,
   isLoading = false,
   gameStarted = false,
+  gameEnded = false,
   onBlindStart,
   children,
   className = "",
@@ -81,14 +83,14 @@ export function BlindOverlay({
     };
   }, [hasStarted, isBlinded, onBlindStart]);
 
-  // Reset when disabled
+  // Reset when disabled or game ended
   useEffect(() => {
-    if (!isEnabled) {
+    if (!isEnabled || gameEnded) {
       setIsBlinded(false);
       setHasStarted(false);
       setCountdown(countdownSeconds);
     }
-  }, [isEnabled, countdownSeconds]);
+  }, [isEnabled, gameEnded, countdownSeconds]);
 
   return (
     <>

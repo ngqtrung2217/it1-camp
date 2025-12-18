@@ -421,6 +421,7 @@ export default function DrawTaskPage() {
           countdownSeconds={blindMode.countdownSeconds}
           isLoading={blindMode.isLoading}
           gameStarted={gameStarted}
+          gameEnded={false}
         >
           <motion.div
             initial={{ opacity: 0, y: 20 }}

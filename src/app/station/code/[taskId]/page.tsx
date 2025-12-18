@@ -328,6 +328,7 @@ export default function CodeTaskPage() {
             countdownSeconds={blindMode.countdownSeconds}
             isLoading={blindMode.isLoading}
             gameStarted={true}
+            gameEnded={showScoring}
           >
             <CodeEngine
               taskId={task.id}
