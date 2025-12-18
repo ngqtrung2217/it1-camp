@@ -89,6 +89,19 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
           return;
         }
 
+        // Check if task is available
+        const availability = await SessionService.checkTaskAvailable(
+          taskData.id.trim(),
+          team.id.trim()
+        );
+
+        if (!availability.available) {
+          const occupyingTeam = (availability.activeSession as any)?.teams?.name || "another team";
+          setError(`This game is currently being played by ${occupyingTeam}. Please wait for them to finish.`);
+          setTimeout(() => router.push("/station/select-type"), 3000);
+          return;
+        }
+
         const newSession = await SessionService.create({
           team_id: team.id.trim(),
           device_id: null,

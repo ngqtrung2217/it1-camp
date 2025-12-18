@@ -92,7 +92,9 @@ export function PatternEngine({
         if (newTime >= timeLimit) {
           setGameState("complete");
           playSound?.("error");
-          onSubmit(newTime, correctCount);
+          // Only award points if correctCount >= 3
+          const finalCorrectCount = correctCount >= 3 ? correctCount : 0;
+          onSubmit(newTime, finalCorrectCount);
           if (onTimeUp) {
             onTimeUp();
           }
@@ -252,7 +254,9 @@ export function PatternEngine({
   // Handle complete
   const handleComplete = () => {
     setGameState("complete");
-    onSubmit(elapsedTime, correctCount);
+    // Only award points if correctCount >= 3
+    const finalCorrectCount = correctCount >= 3 ? correctCount : 0;
+    onSubmit(elapsedTime, finalCorrectCount);
   };
 
   return (

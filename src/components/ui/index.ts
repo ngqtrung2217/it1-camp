@@ -29,3 +29,22 @@ export {
   PulseRing,
   BinaryBackground,
 } from "./TechEffects";
+export {
+  GameFrame,
+  GameStat,
+  CyberTimer,
+  ScoreDisplay,
+  StreakCounter,
+  AnswerFeedback,
+  GameProgressBar,
+  GameActionButton,
+  OptionButton,
+  GameHeader,
+} from "./GameUI";
+export {
+  GameBackground,
+  CyberPanel,
+  HolographicDisplay,
+  TechOrb,
+  CyberLoading,
+} from "./CyberUI";

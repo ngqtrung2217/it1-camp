@@ -18,11 +18,36 @@ import {
   Gamepad2,
   Settings,
   Trophy,
+  Radio,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
 import { ActivityService } from "@/lib/supabase-service";
 import type { ActivityLog } from "@/types/database";
+
+// Data stream animation
+const DataStream = () => {
+  const lines = Array.from({ length: 5 }, (_, i) => i);
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-30">
+      {lines.map((i) => (
+        <motion.div
+          key={i}
+          className="absolute h-px bg-neon-cyan/40"
+          style={{ top: `${15 + i * 18}%`, left: 0, right: 0 }}
+          initial={{ scaleX: 0, originX: 0 }}
+          animate={{ scaleX: [0, 1, 0], originX: [0, 0, 1] }}
+          transition={{
+            duration: 4,
+            delay: i * 0.5,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+};
 
 const activityIcons: Record<string, React.ReactNode> = {
   team_created: <Users className="w-4 h-4 text-neon-cyan" />,
@@ -187,25 +212,37 @@ export default function ActivityLogPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      <DataStream />
+      
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
         <div>
-          <GlitchText
-            text="ACTIVITY LOG"
-            as="h1"
-            className="text-2xl md:text-3xl text-neon-cyan"
-          />
-          <p className="text-foreground/50 text-sm mt-1">
+          <div className="flex items-center gap-3">
+            <motion.div
+              className="p-2 rounded-lg bg-neon-purple/10 border border-neon-purple/30"
+              whileHover={{ scale: 1.1 }}
+              animate={{ rotate: [0, 5, -5, 0] }}
+              transition={{ duration: 4, repeat: Infinity }}
+            >
+              <Activity className="w-6 h-6 text-neon-purple" />
+            </motion.div>
+            <GlitchText
+              text="ACTIVITY LOG"
+              as="h1"
+              className="text-2xl md:text-3xl text-neon-cyan"
+            />
+          </div>
+          <p className="text-foreground/50 text-sm mt-1 ml-14">
             {activities.length} activities recorded
           </p>
         </div>
         <div className="flex gap-2">
-          <NeonButton variant="outline" onClick={handleRefresh}>
+          <NeonButton variant="outline" onClick={handleRefresh} className="gap-2">
             <RefreshCw className="w-4 h-4" />
             Refresh
           </NeonButton>
-          <NeonButton variant="red" onClick={handleClearAll}>
+          <NeonButton variant="red" onClick={handleClearAll} className="gap-2">
             <Trash2 className="w-4 h-4" />
             Clear All
           </NeonButton>
@@ -213,7 +250,7 @@ export default function ActivityLogPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
+      <div className="flex flex-col sm:flex-row gap-4 relative z-10">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/30" />
           <input

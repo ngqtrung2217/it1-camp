@@ -12,6 +12,7 @@
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.0.1",
     "@supabase/supabase-js": "^2.87.1",
+    "@vercel/analytics": "^1.6.1",
     "canvas-confetti": "^1.9.4",
     "cloudinary": "^2.8.0",
     "clsx": "^2.1.1",

@@ -16,7 +16,69 @@ import {
   Code,
   Palette,
   Box,
+  Sparkles,
+  Zap,
 } from "lucide-react";
+
+// Animated background grid
+const GridBackground = () => (
+  <div className="absolute inset-0 pointer-events-none overflow-hidden opacity-30">
+    <div className="absolute inset-0" style={{
+      backgroundImage: `
+        linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px)
+      `,
+      backgroundSize: '40px 40px',
+    }} />
+  </div>
+);
+
+// Floating particles
+const FloatingParticles = () => {
+  const particles = Array.from({ length: 15 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: 2 + Math.random() * 3,
+    duration: 10 + Math.random() * 20,
+    delay: Math.random() * 5,
+  }));
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {particles.map((p) => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full bg-neon-cyan/20"
+          style={{
+            width: p.size,
+            height: p.size,
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+          }}
+          animate={{
+            y: [0, -30, 0],
+            opacity: [0.2, 0.6, 0.2],
+          }}
+          transition={{
+            duration: p.duration,
+            delay: p.delay,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        />
+      ))}
+    </div>
+  );
+};
+
+// Pulse ring animation for live indicator
+const PulseRing = ({ color = "neon-green" }: { color?: string }) => (
+  <span className="relative flex h-3 w-3">
+    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full bg-${color} opacity-75`} />
+    <span className={`relative inline-flex rounded-full h-3 w-3 bg-${color}`} />
+  </span>
+);
 import {
   NeonCard,
   GlitchText,
@@ -273,16 +335,29 @@ export default function AdminDashboard() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
+      {/* Subtle Background Effects */}
+      <GridBackground />
+      <FloatingParticles />
+      
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between relative z-10">
         <div>
-          <GlitchText
-            text="COMMAND CENTER"
-            as="h1"
-            className="text-2xl md:text-3xl text-neon-cyan"
-          />
-          <p className="text-foreground/50 text-sm mt-1">
+          <div className="flex items-center gap-3">
+            <motion.div
+              className="p-2 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30"
+              animate={{ boxShadow: ['0 0 10px rgba(0,255,255,0.2)', '0 0 20px rgba(0,255,255,0.4)', '0 0 10px rgba(0,255,255,0.2)'] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
+              <Zap className="w-6 h-6 text-neon-cyan" />
+            </motion.div>
+            <GlitchText
+              text="COMMAND CENTER"
+              as="h1"
+              className="text-2xl md:text-3xl text-neon-cyan"
+            />
+          </div>
+          <p className="text-foreground/50 text-sm mt-1 ml-14">
             {settings?.event_name || "IT1-CAMP"} • Real-time control
           </p>
         </div>
@@ -305,12 +380,15 @@ export default function AdminDashboard() {
             <Settings className="w-4 h-4" />
             Password
           </NeonButton>
-          <StatusBadge status="System Online" variant="success" pulse />
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-neon-green/10 border border-neon-green/30">
+            <PulseRing color="neon-green" />
+            <span className="text-neon-green text-sm font-medium">LIVE</span>
+          </div>
         </div>
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 relative z-10">
         {statsCards.map((stat, index) => (
           <motion.div
             key={stat.label}
@@ -318,13 +396,19 @@ export default function AdminDashboard() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
           >
-            <NeonCard className="p-4" hover>
-              <div className="flex items-center gap-3">
-                <div
+            <NeonCard className="p-4 group relative overflow-hidden" hover>
+              {/* Hover glow effect */}
+              <motion.div
+                className={`absolute inset-0 ${stat.bgColor} opacity-0 group-hover:opacity-100 transition-opacity duration-300`}
+              />
+              <div className="relative flex items-center gap-3">
+                <motion.div
                   className={`p-2 rounded-lg ${stat.bgColor} border ${stat.borderColor}`}
+                  whileHover={{ scale: 1.1, rotate: 5 }}
+                  transition={{ type: "spring", stiffness: 400 }}
                 >
                   <stat.icon className={`w-5 h-5 ${stat.color}`} />
-                </div>
+                </motion.div>
                 <div>
                   <div
                     className={`text-2xl font-bold font-[family-name:var(--font-orbitron)] ${stat.color}`}
@@ -345,7 +429,7 @@ export default function AdminDashboard() {
       </div>
 
       {/* Main Grid */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid lg:grid-cols-3 gap-6 relative z-10">
         {/* Left Column - Master Control */}
         <div className="lg:col-span-1 space-y-4">
           <NeonCard className="p-6">

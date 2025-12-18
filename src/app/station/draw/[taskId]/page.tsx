@@ -104,6 +104,22 @@ export default function DrawTaskPage() {
 
       setTask(taskData);
 
+      // Check if task is available
+      const availability = await SessionService.checkTaskAvailable(
+        taskData.id,
+        team.id
+      );
+
+      if (!availability.available) {
+        const occupyingTeam = (availability.activeSession as any)?.teams?.name || "another team";
+        toast.error(
+          `This game is currently being played by ${occupyingTeam}. Please wait for them to finish.`,
+          { duration: 5000 }
+        );
+        router.push("/station/select-type");
+        return;
+      }
+
       const newSession = await SessionService.create({
         team_id: team.id,
         device_id: null,

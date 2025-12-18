@@ -18,6 +18,15 @@ import {
   Pin,
   EyeOff,
   Eye,
+  Zap,
+  Target,
+  Gamepad2,
+  Cpu,
+  Wifi,
+  Server,
+  Activity,
+  Shield,
+  Rocket,
 } from "lucide-react";
 import FingerprintJS from "@fingerprintjs/fingerprintjs";
 import { clearTeamData } from "@/lib/team-helper";
@@ -28,6 +37,11 @@ import {
   GlitchText,
   NeonCard,
   NeonButton,
+  TechGrid,
+  DataStream,
+  Vignette,
+  CornerDecorations,
+  CircuitPattern,
 } from "@/components/ui";
 import { Team, TeamMember, EventSettings } from "@/types/database";
 import {
@@ -46,6 +60,464 @@ type StationState =
   | "blocked"
   | "paused";
 
+// ================
+// Animated System Lines
+// ================
+function SystemLines() {
+  return (
+    <div className="fixed inset-0 pointer-events-none overflow-hidden">
+      {/* Horizontal animated lines */}
+      {[0.2, 0.4, 0.6, 0.8].map((pos, i) => (
+        <motion.div
+          key={`h-${i}`}
+          className="absolute left-0 right-0 h-px"
+          style={{ top: `${pos * 100}%` }}
+          initial={{ scaleX: 0, opacity: 0 }}
+          animate={{
+            scaleX: [0, 1, 1, 0],
+            opacity: [0, 0.1, 0.1, 0],
+          }}
+          transition={{
+            duration: 8,
+            delay: i * 2,
+            repeat: Infinity,
+            ease: "linear",
+          }}
+        >
+          <div className="w-full h-full bg-neon-cyan" />
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+// ================
+// Hexagon Background Pattern
+// ================
+function HexPattern() {
+  return (
+    <div className="fixed inset-0 pointer-events-none opacity-[0.03]">
+      <svg className="w-full h-full">
+        <defs>
+          <pattern
+            id="stationHex"
+            x="0"
+            y="0"
+            width="60"
+            height="104"
+            patternUnits="userSpaceOnUse"
+          >
+            <path
+              d="M30 0 L60 17 L60 52 L30 69 L0 52 L0 17 Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="0.5"
+              className="text-neon-green"
+            />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#stationHex)" />
+      </svg>
+    </div>
+  );
+}
+
+// ================
+// Animated Corner Brackets
+// ================
+function AnimatedCornerBrackets() {
+  return (
+    <>
+      {/* Top Left */}
+      <motion.div
+        className="fixed top-4 left-4 w-16 h-16 pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+      >
+        <motion.div
+          className="absolute top-0 left-0 w-full h-0.5 bg-neon-green origin-left"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+        />
+        <motion.div
+          className="absolute top-0 left-0 w-0.5 h-full bg-neon-green origin-top"
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ delay: 0.7, duration: 0.5 }}
+        />
+      </motion.div>
+
+      {/* Top Right */}
+      <motion.div
+        className="fixed top-4 right-4 w-16 h-16 pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+      >
+        <motion.div
+          className="absolute top-0 right-0 w-full h-0.5 bg-neon-green origin-right"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+        />
+        <motion.div
+          className="absolute top-0 right-0 w-0.5 h-full bg-neon-green origin-top"
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ delay: 0.7, duration: 0.5 }}
+        />
+      </motion.div>
+
+      {/* Bottom Left */}
+      <motion.div
+        className="fixed bottom-4 left-4 w-16 h-16 pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+      >
+        <motion.div
+          className="absolute bottom-0 left-0 w-full h-0.5 bg-neon-green origin-left"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+        />
+        <motion.div
+          className="absolute bottom-0 left-0 w-0.5 h-full bg-neon-green origin-bottom"
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ delay: 0.7, duration: 0.5 }}
+        />
+      </motion.div>
+
+      {/* Bottom Right */}
+      <motion.div
+        className="fixed bottom-4 right-4 w-16 h-16 pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 0.5 }}
+      >
+        <motion.div
+          className="absolute bottom-0 right-0 w-full h-0.5 bg-neon-green origin-right"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+        />
+        <motion.div
+          className="absolute bottom-0 right-0 w-0.5 h-full bg-neon-green origin-bottom"
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: 1 }}
+          transition={{ delay: 0.7, duration: 0.5 }}
+        />
+      </motion.div>
+    </>
+  );
+}
+
+// ================
+// Status Badge Component
+// ================
+function StatusBadge({ deviceName }: { deviceName: string }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="relative inline-flex items-center gap-3 px-5 py-2.5 rounded-lg border border-neon-green/30 bg-black/60 backdrop-blur-md"
+    >
+      {/* Glow effect */}
+      <div className="absolute inset-0 rounded-lg bg-neon-green/5" />
+
+      {/* Status indicator */}
+      <div className="relative flex items-center gap-2">
+        <motion.span
+          className="w-2.5 h-2.5 rounded-full bg-neon-green"
+          animate={{
+            scale: [1, 1.3, 1],
+            opacity: [1, 0.5, 1],
+          }}
+          transition={{ duration: 1.5, repeat: Infinity }}
+        />
+        <span className="text-sm text-neon-green font-mono uppercase tracking-wider">
+          Online
+        </span>
+      </div>
+
+      <div className="w-px h-4 bg-neon-green/30" />
+
+      <div className="flex items-center gap-2">
+        <Cpu className="w-4 h-4 text-neon-cyan" />
+        <span className="text-sm text-foreground/70 font-mono">
+          {deviceName}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
+// ================
+// Team Card Component
+// ================
+function TeamCard({ team }: { team: Team }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="relative overflow-hidden rounded-xl border-2 border-neon-green/40 bg-black/40 backdrop-blur-md"
+    >
+      {/* Corner accents */}
+      <div className="absolute top-0 left-0 w-6 h-6 border-l-2 border-t-2 border-neon-green" />
+      <div className="absolute top-0 right-0 w-6 h-6 border-r-2 border-t-2 border-neon-green" />
+      <div className="absolute bottom-0 left-0 w-6 h-6 border-l-2 border-b-2 border-neon-green" />
+      <div className="absolute bottom-0 right-0 w-6 h-6 border-r-2 border-b-2 border-neon-green" />
+
+      <div className="relative p-6 text-center">
+        {/* Team icon */}
+        <motion.div
+          className="mx-auto w-16 h-16 rounded-full bg-neon-green/10 border border-neon-green/30 flex items-center justify-center mb-4"
+          animate={{ rotate: [0, 5, -5, 0] }}
+          transition={{ duration: 4, repeat: Infinity }}
+        >
+          <Users className="w-8 h-8 text-neon-green" />
+        </motion.div>
+
+        {/* Team name */}
+        <h2 className="text-2xl font-bold text-neon-green font-[family-name:var(--font-orbitron)] mb-2">
+          {team.name}
+        </h2>
+
+        {/* Members */}
+        <p className="text-foreground/50 text-sm mb-4">
+          {team.members.map((m) => m.name).join(" • ")}
+        </p>
+
+        {/* Score display */}
+        <motion.div
+          className="relative py-4 px-6 rounded-lg bg-black/40 border border-neon-cyan/30"
+          whileHover={{ scale: 1.02 }}
+        >
+          <div className="text-xs text-neon-cyan/70 font-mono uppercase tracking-wider mb-1">
+            Total Score
+          </div>
+          <motion.div
+            className="text-4xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]"
+            key={team.total_score}
+            initial={{ scale: 1.2 }}
+            animate={{ scale: 1 }}
+          >
+            {team.total_score}
+            <span className="text-lg ml-1 text-neon-cyan/60">pts</span>
+          </motion.div>
+
+          {/* Decorative corners */}
+          <div className="absolute top-0 left-0 w-3 h-3 border-l border-t border-neon-cyan/50" />
+          <div className="absolute top-0 right-0 w-3 h-3 border-r border-t border-neon-cyan/50" />
+          <div className="absolute bottom-0 left-0 w-3 h-3 border-l border-b border-neon-cyan/50" />
+          <div className="absolute bottom-0 right-0 w-3 h-3 border-r border-b border-neon-cyan/50" />
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ================
+// Blind Mode Toggle
+// ================
+function BlindModeToggle({
+  enabled,
+  onToggle,
+}: {
+  enabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      whileHover={{ scale: 1.01 }}
+      whileTap={{ scale: 0.99 }}
+      className={`
+        relative overflow-hidden p-4 rounded-xl border-2 cursor-pointer transition-all
+        ${
+          enabled
+            ? "bg-neon-red/10 border-neon-red/50 hover:border-neon-red/70"
+            : "bg-foreground/5 border-foreground/20 hover:border-foreground/40"
+        }
+      `}
+      onClick={onToggle}
+    >
+      {/* Animated warning stripes for danger mode */}
+      {enabled && (
+        <motion.div
+          className="absolute inset-0 opacity-5"
+          style={{
+            backgroundImage: `repeating-linear-gradient(
+              45deg,
+              transparent,
+              transparent 10px,
+              currentColor 10px,
+              currentColor 20px
+            )`,
+          }}
+          animate={{ backgroundPositionX: [0, 40] }}
+          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+        />
+      )}
+
+      <div className="relative flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <motion.div
+            className={`
+              p-3 rounded-lg
+              ${enabled ? "bg-neon-red/20" : "bg-foreground/10"}
+            `}
+            animate={enabled ? { scale: [1, 1.1, 1] } : {}}
+            transition={{ duration: 1.5, repeat: Infinity }}
+          >
+            {enabled ? (
+              <EyeOff className="w-6 h-6 text-neon-red" />
+            ) : (
+              <Eye className="w-6 h-6 text-foreground/50" />
+            )}
+          </motion.div>
+          <div>
+            <div
+              className={`font-bold ${
+                enabled ? "text-neon-red" : "text-foreground/70"
+              }`}
+            >
+              Blind Mode
+            </div>
+            <div className="text-xs text-foreground/50">
+              {enabled
+                ? "⚠️ Screen hidden after 10 seconds"
+                : "Challenge yourself - play without seeing!"}
+            </div>
+          </div>
+        </div>
+
+        {/* Toggle switch */}
+        <div
+          className={`
+            w-14 h-7 rounded-full p-1 transition-all
+            ${enabled ? "bg-neon-red" : "bg-foreground/20"}
+          `}
+        >
+          <motion.div
+            className="w-5 h-5 rounded-full bg-white shadow-lg"
+            animate={{ x: enabled ? 28 : 0 }}
+            transition={{ type: "spring", stiffness: 500, damping: 30 }}
+          />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ================
+// Action Button
+// ================
+function ActionButton({
+  variant = "primary",
+  icon: Icon,
+  children,
+  onClick,
+  className = "",
+}: {
+  variant?: "primary" | "secondary" | "outline";
+  icon: React.ElementType;
+  children: React.ReactNode;
+  onClick: () => void;
+  className?: string;
+}) {
+  const variants = {
+    primary:
+      "bg-neon-green/10 border-neon-green text-neon-green hover:bg-neon-green/20",
+    secondary:
+      "bg-neon-cyan/10 border-neon-cyan text-neon-cyan hover:bg-neon-cyan/20",
+    outline:
+      "bg-transparent border-foreground/30 text-foreground/70 hover:border-foreground/50 hover:bg-foreground/5",
+  };
+
+  return (
+    <motion.button
+      whileHover={{ scale: 1.02, y: -2 }}
+      whileTap={{ scale: 0.98 }}
+      onClick={onClick}
+      className={`
+        relative overflow-hidden w-full p-4 rounded-xl border-2 
+        flex items-center justify-center gap-3 font-medium
+        transition-all ${variants[variant]} ${className}
+      `}
+    >
+      {/* Hover glow */}
+      <motion.div
+        className="absolute inset-0 opacity-0 group-hover:opacity-100"
+        style={{
+          boxShadow:
+            variant === "primary"
+              ? "inset 0 0 20px rgba(57,255,20,0.2)"
+              : variant === "secondary"
+              ? "inset 0 0 20px rgba(0,229,255,0.2)"
+              : "none",
+        }}
+      />
+
+      <Icon className="w-5 h-5" />
+      <span className="font-[family-name:var(--font-orbitron)] tracking-wide">
+        {children}
+      </span>
+    </motion.button>
+  );
+}
+
+// ================
+// Info Card
+// ================
+function InfoCard() {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="relative overflow-hidden bg-neon-cyan/5 border border-neon-cyan/20 rounded-xl p-5"
+    >
+      {/* Corner accents */}
+      <div className="absolute top-0 left-0 w-4 h-4 border-l border-t border-neon-cyan/40" />
+      <div className="absolute top-0 right-0 w-4 h-4 border-r border-t border-neon-cyan/40" />
+      <div className="absolute bottom-0 left-0 w-4 h-4 border-l border-b border-neon-cyan/40" />
+      <div className="absolute bottom-0 right-0 w-4 h-4 border-r border-b border-neon-cyan/40" />
+
+      <div className="flex items-start gap-3">
+        <div className="p-2 rounded-lg bg-neon-cyan/10 border border-neon-cyan/30">
+          <Pin className="w-5 h-5 text-neon-cyan" />
+        </div>
+        <div>
+          <p className="font-bold text-neon-cyan mb-2">Multi-Team Station</p>
+          <ul className="space-y-1.5 text-sm text-foreground/60">
+            <li className="flex items-center gap-2">
+              <span className="w-1 h-1 rounded-full bg-neon-cyan" />
+              This station can register{" "}
+              <strong className="text-foreground/80">multiple teams</strong>
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-1 h-1 rounded-full bg-neon-cyan" />
+              Each team gets a{" "}
+              <strong className="text-foreground/80">6-digit PIN code</strong>
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="w-1 h-1 rounded-full bg-neon-cyan" />
+              Use PIN to access your team from any station
+            </li>
+          </ul>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ================
+// Main Station Page
+// ================
 export default function StationPage() {
   const router = useRouter();
   const [state, setState] = React.useState<StationState>("connecting");
@@ -61,7 +533,6 @@ export default function StationPage() {
   // Load blind mode preference from localStorage
   React.useEffect(() => {
     const blindModeEnabled = localStorage.getItem("blind_mode_enabled");
-    // Default is DISABLED unless explicitly enabled
     setBlindModeEnabled(blindModeEnabled === "true");
   }, []);
 
@@ -69,16 +540,14 @@ export default function StationPage() {
   const toggleBlindMode = () => {
     const newValue = !blindModeEnabled;
     setBlindModeEnabled(newValue);
-    // Store whether it's ENABLED (direct logic)
     localStorage.setItem("blind_mode_enabled", String(newValue));
 
-    // Dispatch custom event to notify other components
     if (typeof window !== "undefined") {
       window.dispatchEvent(new Event("blindModeChanged"));
     }
 
     toast.success(
-      newValue ? "Blind Mode ON - Challenge yourself!" : "Blind Mode OFF"
+      newValue ? "⚠️ Blind Mode ON - Challenge yourself!" : "Blind Mode OFF"
     );
   };
 
@@ -86,15 +555,12 @@ export default function StationPage() {
   React.useEffect(() => {
     const initDevice = async () => {
       try {
-        // Check if team was selected from team-access page
         const selectedTeamData = localStorage.getItem("selected_team_data");
         if (selectedTeamData) {
           const teamData = JSON.parse(selectedTeamData);
           setTeam(teamData);
-          // Keep team data in localStorage for game pages to use
         }
 
-        // Check if there's a saved access code for quick access
         const savedAccessCode = localStorage.getItem("last_access_code");
         if (savedAccessCode && !selectedTeamData) {
           try {
@@ -105,25 +571,19 @@ export default function StationPage() {
               setTeam(savedTeam);
             }
           } catch (error) {
-            // Access code might be invalid, remove it
             localStorage.removeItem("last_access_code");
           }
         }
 
-        // Get device fingerprint
         const fp = await FingerprintJS.load();
         const result = await fp.get();
         const fingerprint = result.visitorId;
 
-        // Check if device exists
         let device = await DeviceService.getByFingerprint(fingerprint);
-
-        // Load settings to check approval requirement
         const settings = await EventSettingsService.get();
         const requireApproval = settings?.require_device_approval ?? true;
 
         if (!device) {
-          // Register new device - start as guest
           device = await DeviceService.create({
             fingerprint,
             name: null,
@@ -137,7 +597,6 @@ export default function StationPage() {
             `New device connected: ${fingerprint.slice(0, 8)}...`
           );
 
-          // If approval not required, go to lobby immediately
           if (!requireApproval) {
             setDeviceName(
               device.name || `Guest ${device.fingerprint.slice(0, 6)}`
@@ -148,7 +607,6 @@ export default function StationPage() {
             setState("pending");
           }
         } else {
-          // Update last seen
           await DeviceService.update(device.id, {
             last_seen: new Date().toISOString(),
             is_online: true,
@@ -163,7 +621,6 @@ export default function StationPage() {
             setState("approved");
             setTimeout(() => setState("lobby"), 1500);
           } else if (device.status === "guest" || device.status === "pending") {
-            // Guest and pending can proceed if approval not required
             if (!requireApproval) {
               setDeviceName(
                 device.name || `Device ${device.fingerprint.slice(0, 6)}`
@@ -186,11 +643,6 @@ export default function StationPage() {
     };
 
     initDevice();
-
-    // Cleanup: set offline when leaving
-    return () => {
-      // This would ideally be handled by a Socket.io disconnect event
-    };
   }, []);
 
   // Load event settings
@@ -208,6 +660,32 @@ export default function StationPage() {
 
     loadEventSettings();
   }, []);
+
+  // Subscribe to realtime team score updates
+  React.useEffect(() => {
+    if (!team?.id) return;
+
+    const refreshTeamScore = async () => {
+      try {
+        const updatedTeam = await TeamService.getById(team.id);
+        if (updatedTeam && updatedTeam.total_score !== team.total_score) {
+          setTeam(updatedTeam);
+          // Update localStorage as well
+          localStorage.setItem("selected_team_data", JSON.stringify(updatedTeam));
+        }
+      } catch (error) {
+        console.error("Failed to refresh team score:", error);
+      }
+    };
+
+    // Refresh immediately on mount
+    refreshTeamScore();
+
+    // Poll every 2 seconds for score updates
+    const interval = setInterval(refreshTeamScore, 2000);
+
+    return () => clearInterval(interval);
+  }, [team?.id, team?.total_score]);
 
   // Subscribe to device status changes
   React.useEffect(() => {
@@ -243,7 +721,6 @@ export default function StationPage() {
     notes: string;
   }) => {
     try {
-      // Create team in database with access code
       const { team: newTeam, accessCode } = await TeamService.create({
         name: data.name,
         members: data.members,
@@ -255,7 +732,6 @@ export default function StationPage() {
         `Team "${data.name}" registered with code ${accessCode}`
       );
 
-      // Don't save to localStorage - let user enter code again for verification
       setTeam(newTeam);
       setNewAccessCode(accessCode);
       setShowAccessCodeModal(true);
@@ -290,214 +766,179 @@ export default function StationPage() {
   }
 
   return (
-    <main className="min-h-screen p-4 md:p-8 grid-background">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-neon-cyan/30 bg-neon-cyan/5 mb-4">
-            <span className="w-2 h-2 rounded-full bg-neon-green animate-pulse" />
-            <span className="text-xs text-neon-cyan font-mono">
-              {deviceName}
-            </span>
-          </div>
+    <main className="min-h-screen relative overflow-hidden bg-background">
+      {/* Background Effects */}
+      <div className="fixed inset-0 pointer-events-none">
+        <TechGrid />
+        <HexPattern />
+        <CircuitPattern />
+        <DataStream count={10} />
+        <SystemLines />
+      </div>
+      <Vignette />
+      <AnimatedCornerBrackets />
 
-          {team && state !== "lobby" && (
-            <div className="text-sm text-foreground/50">
-              Team: <span className="text-neon-green">{team.name}</span>
-            </div>
-          )}
-        </div>
+      {/* Content */}
+      <div className="relative z-10 min-h-screen flex flex-col p-4 md:p-8">
+        <div className="max-w-2xl mx-auto w-full flex-1">
+          {/* Header */}
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-center mb-8"
+          >
+            <StatusBadge deviceName={deviceName} />
 
-        {/* Content */}
-        <AnimatePresence mode="wait">
-          {state === "lobby" && (
-            <motion.div
-              key="lobby"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              className="space-y-8"
-            >
-              <div className="text-center">
-                <GlitchText
-                  text="WELCOME"
-                  as="h1"
-                  className="text-4xl md:text-5xl text-neon-cyan mb-4"
-                />
-                <p className="text-foreground/60">
-                  {team
-                    ? "Ready to start your next challenge?"
-                    : "Register your team to begin"}
-                </p>
-              </div>
+            {team && state !== "lobby" && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="mt-4 text-sm text-foreground/50"
+              >
+                Team:{" "}
+                <span className="text-neon-green font-medium">{team.name}</span>
+              </motion.div>
+            )}
+          </motion.div>
 
-              {!team && (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="bg-neon-cyan/5 border border-neon-cyan/20 rounded-xl p-4 text-sm text-foreground/70"
-                >
-                  <p className="font-medium text-neon-cyan mb-2 flex items-center gap-2">
-                    <Pin className="w-4 h-4" />
-                    Multi-Team Station
+          {/* Main Content */}
+          <AnimatePresence mode="wait">
+            {state === "lobby" && (
+              <motion.div
+                key="lobby"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+                className="space-y-6"
+              >
+                {/* Title */}
+                <div className="text-center mb-8">
+                  <GlitchText
+                    text="WELCOME"
+                    as="h1"
+                    className="text-5xl md:text-6xl text-neon-green mb-3"
+                    glitchOnHover
+                  />
+                  <p className="text-foreground/50">
+                    {team
+                      ? "Ready to start your next challenge?"
+                      : "Register your team to begin"}
                   </p>
-                  <ul className="space-y-1 text-xs">
-                    <li>
-                      • This station can register{" "}
-                      <strong>multiple teams</strong>
-                    </li>
-                    <li>
-                      • Each team gets a <strong>6-digit PIN code</strong>
-                    </li>
-                    <li>• Use PIN to access your team from any station</li>
-                  </ul>
-                </motion.div>
-              )}
+                </div>
 
-              {team ? (
-                <div className="space-y-6">
-                  <NeonCard variant="green" className="p-6 text-center">
-                    <h2 className="text-2xl font-bold text-neon-green font-[family-name:var(--font-orbitron)] mb-2">
-                      {team.name}
-                    </h2>
-                    <p className="text-foreground/50 text-sm">
-                      {team.members.map((m) => m.name).join(", ")}
-                    </p>
-                    <div className="mt-4 text-3xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]">
-                      {team.total_score} pts
-                    </div>
-                  </NeonCard>
+                {!team && <InfoCard />}
 
-                  {/* Blind Mode Toggle */}
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className={`p-4 rounded-xl border transition-all cursor-pointer ${
-                      blindModeEnabled
-                        ? "bg-neon-red/10 border-neon-red/50"
-                        : "bg-foreground/5 border-foreground/20 hover:border-foreground/40"
-                    }`}
-                    onClick={toggleBlindMode}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        {blindModeEnabled ? (
-                          <EyeOff className="w-5 h-5 text-neon-red" />
-                        ) : (
-                          <Eye className="w-5 h-5 text-foreground/50" />
-                        )}
-                        <div>
-                          <div
-                            className={`font-medium ${
-                              blindModeEnabled
-                                ? "text-neon-red"
-                                : "text-foreground/70"
-                            }`}
-                          >
-                            Blind Mode
-                          </div>
-                          <div className="text-xs text-foreground/50">
-                            {blindModeEnabled
-                              ? "Screen will be hidden after 10s"
-                              : "Challenge yourself - play without seeing!"}
-                          </div>
-                        </div>
-                      </div>
-                      <div
-                        className={`w-12 h-6 rounded-full p-1 transition-all ${
-                          blindModeEnabled ? "bg-neon-red" : "bg-foreground/20"
-                        }`}
+                {team ? (
+                  <div className="space-y-5">
+                    <TeamCard team={team} />
+
+                    <BlindModeToggle
+                      enabled={blindModeEnabled}
+                      onToggle={toggleBlindMode}
+                    />
+
+                    <div className="grid grid-cols-1 gap-3">
+                      <ActionButton
+                        variant="primary"
+                        icon={Play}
+                        onClick={() => router.push("/station/select-type")}
                       >
-                        <motion.div
-                          className="w-4 h-4 rounded-full bg-white"
-                          animate={{ x: blindModeEnabled ? 24 : 0 }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 500,
-                            damping: 30,
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </motion.div>
+                        Choose Game Type
+                      </ActionButton>
 
-                  <div className="grid grid-cols-1 gap-3">
-                    <NeonButton
-                      variant="cyan"
-                      size="lg"
-                      className="w-full"
-                      onClick={() => router.push("/station/select-type")}
-                    >
-                      <Play className="w-5 h-5" />
-                      <span>Choose Game Type</span>
-                    </NeonButton>
-
-                    {eventSettings?.random_task_mode && (
-                      <NeonButton
-                        variant="green"
-                        size="lg"
-                        className="w-full"
+                      <ActionButton
+                        variant="secondary"
+                        icon={Zap}
                         onClick={() => router.push("/station/random")}
                       >
-                        <Palette className="w-5 h-5" />
-                        <span>Random Challenge</span>
-                      </NeonButton>
-                    )}
+                        Random Challenge
+                      </ActionButton>
 
-                    <NeonButton
-                      variant="outline"
-                      size="md"
-                      className="w-full"
-                      onClick={() => {
-                        setTeam(null);
-                        clearTeamData();
-                        setState("lobby");
-                      }}
-                    >
-                      <Users className="w-5 h-5" />
-                      <span>Switch Team</span>
-                    </NeonButton>
+                      <ActionButton
+                        variant="outline"
+                        icon={Users}
+                        onClick={() => {
+                          setTeam(null);
+                          clearTeamData();
+                          setState("lobby");
+                        }}
+                      >
+                        Switch Team
+                      </ActionButton>
+                    </div>
                   </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <NeonButton
-                    variant="cyan"
-                    size="lg"
-                    className="w-full"
-                    onClick={() => setState("registration")}
-                  >
-                    <UserPlus className="w-5 h-5" />
-                    <span>Register New Team</span>
-                  </NeonButton>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <ActionButton
+                      variant="primary"
+                      icon={UserPlus}
+                      onClick={() => setState("registration")}
+                    >
+                      Register Team
+                    </ActionButton>
 
-                  <NeonButton
-                    variant="outline"
-                    size="lg"
-                    className="w-full"
-                    onClick={() => router.push("/team-access")}
-                  >
-                    <Lock className="w-5 h-5" />
-                    <span>Access with PIN</span>
-                  </NeonButton>
-                </div>
-              )}
-            </motion.div>
-          )}
+                    <ActionButton
+                      variant="secondary"
+                      icon={Lock}
+                      onClick={() => router.push("/team-access")}
+                    >
+                      Access with PIN
+                    </ActionButton>
+                  </div>
+                )}
+              </motion.div>
+            )}
 
-          {state === "registration" && (
+            {state === "registration" && (
+              <motion.div
+                key="registration"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -20 }}
+              >
+                {/* Back button */}
+                <motion.button
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  onClick={() => setState("lobby")}
+                  className="flex items-center gap-2 text-foreground/50 hover:text-neon-cyan transition-colors mb-6"
+                >
+                  <ArrowRight className="w-4 h-4 rotate-180" />
+                  <span className="text-sm">Back to lobby</span>
+                </motion.button>
+
+                <NeonCard variant="cyan" className="p-6 md:p-8">
+                  <RegistrationForm onSubmit={handleRegister} />
+                </NeonCard>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Footer Status */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1 }}
+          className="flex items-center justify-center gap-6 mt-8 text-xs text-foreground/40 font-mono"
+        >
+          {[
+            { icon: Server, label: "Server Online", color: "text-neon-green" },
+            { icon: Wifi, label: "Connected", color: "text-neon-cyan" },
+            { icon: Activity, label: "Ready", color: "text-neon-green" },
+          ].map((item, i) => (
             <motion.div
-              key="registration"
-              initial={{ opacity: 0, y: 20 }}
+              key={item.label}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
+              transition={{ delay: 1.1 + i * 0.1 }}
+              className="flex items-center gap-2"
             >
-              <NeonCard variant="cyan" className="p-6 md:p-8">
-                <RegistrationForm onSubmit={handleRegister} />
-              </NeonCard>
+              <item.icon className={`w-3 h-3 ${item.color}`} />
+              <span>{item.label}</span>
             </motion.div>
-          )}
-        </AnimatePresence>
+          ))}
+        </motion.div>
       </div>
 
       {/* Access Code Modal */}
@@ -507,7 +948,6 @@ export default function StationPage() {
         teamName={team?.name || ""}
         onClose={() => {
           setShowAccessCodeModal(false);
-          // Reload page so user needs to enter access code again
           window.location.reload();
         }}
       />

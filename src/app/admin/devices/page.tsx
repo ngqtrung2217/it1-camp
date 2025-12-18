@@ -19,11 +19,49 @@ import {
   Power,
   Clock,
   MapPin,
+  Radio,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { GlitchText, NeonButton, NeonCard, StatusBadge } from "@/components/ui";
 import { DeviceService, logActivity } from "@/lib/supabase-service";
 import type { Device } from "@/types/database";
+
+// Signal wave animation for devices
+const SignalWaves = () => (
+  <div className="absolute inset-0 pointer-events-none overflow-hidden">
+    {[...Array(3)].map((_, i) => (
+      <motion.div
+        key={i}
+        className="absolute top-1/2 left-1/2 w-32 h-32 border border-neon-green/20 rounded-full"
+        style={{ transform: 'translate(-50%, -50%)' }}
+        initial={{ scale: 0.5, opacity: 0 }}
+        animate={{ 
+          scale: [0.5, 2, 3], 
+          opacity: [0, 0.3, 0] 
+        }}
+        transition={{
+          duration: 3,
+          delay: i * 1,
+          repeat: Infinity,
+          ease: "easeOut",
+        }}
+      />
+    ))}
+  </div>
+);
+
+// Online indicator with pulse
+const OnlineIndicator = ({ isOnline }: { isOnline: boolean }) => (
+  <motion.div
+    className={`relative w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-neon-green' : 'bg-foreground/30'}`}
+    animate={isOnline ? { scale: [1, 1.2, 1] } : {}}
+    transition={{ duration: 2, repeat: Infinity }}
+  >
+    {isOnline && (
+      <span className="absolute inset-0 rounded-full bg-neon-green animate-ping opacity-50" />
+    )}
+  </motion.div>
+);
 
 export default function DeviceManagementPage() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -192,51 +230,63 @@ export default function DeviceManagementPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
         <div>
-          <GlitchText
-            text="DEVICE MANAGEMENT"
-            as="h1"
-            className="text-2xl md:text-3xl text-neon-cyan"
-          />
-          <p className="text-foreground/50 text-sm mt-1">
+          <div className="flex items-center gap-3">
+            <motion.div
+              className="p-2 rounded-lg bg-neon-green/10 border border-neon-green/30"
+              whileHover={{ scale: 1.1 }}
+            >
+              <Monitor className="w-6 h-6 text-neon-green" />
+            </motion.div>
+            <GlitchText
+              text="DEVICE MANAGEMENT"
+              as="h1"
+              className="text-2xl md:text-3xl text-neon-cyan"
+            />
+          </div>
+          <p className="text-foreground/50 text-sm mt-1 ml-14">
             Manage station devices and access
           </p>
         </div>
-        <NeonButton variant="outline" onClick={loadDevices}>
+        <NeonButton variant="outline" onClick={loadDevices} className="gap-2">
           <RefreshCw className="w-4 h-4" />
           Refresh
         </NeonButton>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-cyan">{stats.total}</p>
-          <p className="text-xs text-foreground/50">Total Devices</p>
-        </NeonCard>
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-green">{stats.approved}</p>
-          <p className="text-xs text-foreground/50">Approved</p>
-        </NeonCard>
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-orange">{stats.pending}</p>
-          <p className="text-xs text-foreground/50">Pending</p>
-        </NeonCard>
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-red">{stats.blocked}</p>
-          <p className="text-xs text-foreground/50">Blocked</p>
-        </NeonCard>
-        <NeonCard className="p-4 text-center">
-          <p className="text-2xl font-bold text-neon-purple">{stats.online}</p>
-          <p className="text-xs text-foreground/50">Online Now</p>
-        </NeonCard>
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 relative z-10">
+        {[
+          { value: stats.total, label: "Total Devices", color: "neon-cyan" },
+          { value: stats.approved, label: "Approved", color: "neon-green" },
+          { value: stats.pending, label: "Pending", color: "neon-orange" },
+          { value: stats.blocked, label: "Blocked", color: "neon-red" },
+          { value: stats.online, label: "Online Now", color: "neon-purple" },
+        ].map((stat, index) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+          >
+            <NeonCard className="p-4 text-center group relative overflow-hidden" hover>
+              <motion.p 
+                className={`text-2xl font-bold text-${stat.color} font-[family-name:var(--font-orbitron)]`}
+                whileHover={{ scale: 1.1 }}
+              >
+                {stat.value}
+              </motion.p>
+              <p className="text-xs text-foreground/50">{stat.label}</p>
+            </NeonCard>
+          </motion.div>
+        ))}
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
+      <div className="flex flex-col sm:flex-row gap-4 relative z-10">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/30" />
           <input
@@ -244,7 +294,7 @@ export default function DeviceManagementPage() {
             placeholder="Search by name, fingerprint, or station..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
+            className="w-full pl-10 pr-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan focus:outline-none transition-colors"
           />
         </div>
         <div className="flex gap-2">
@@ -262,7 +312,7 @@ export default function DeviceManagementPage() {
       </div>
 
       {/* Devices List */}
-      <div className="space-y-4">
+      <div className="space-y-4 relative z-10">
         <AnimatePresence>
           {filteredDevices.map((device, index) => (
             <motion.div

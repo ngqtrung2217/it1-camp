@@ -13,10 +13,48 @@ import {
   RefreshCw,
   Filter,
   Loader2,
+  Sparkles,
+  Palette,
 } from "lucide-react";
 import { NeonCard, NeonButton, GlitchText } from "@/components/ui";
 import { supabase } from "@/lib/supabase";
 import toast from "react-hot-toast";
+
+// Sparkle animation
+const SparkleEffect = () => {
+  const sparkles = Array.from({ length: 10 }, (_, i) => ({
+    id: i,
+    x: Math.random() * 100,
+    y: Math.random() * 100,
+    size: 3 + Math.random() * 4,
+    delay: Math.random() * 3,
+  }));
+
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {sparkles.map((s) => (
+        <motion.div
+          key={s.id}
+          className="absolute text-neon-orange"
+          style={{ left: `${s.x}%`, top: `${s.y}%` }}
+          animate={{
+            scale: [0, 1, 0],
+            opacity: [0, 1, 0],
+            rotate: [0, 180],
+          }}
+          transition={{
+            duration: 2,
+            delay: s.delay,
+            repeat: Infinity,
+            ease: "easeInOut",
+          }}
+        >
+          <Sparkles size={s.size} />
+        </motion.div>
+      ))}
+    </div>
+  );
+};
 
 interface DrawingSubmission {
   id: string;
@@ -147,15 +185,25 @@ export default function GalleryPage() {
   });
 
   return (
-    <div className="min-h-screen bg-background-primary p-6">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen bg-background-primary p-6 relative">
+      <SparkleEffect />
+      
+      <div className="max-w-7xl mx-auto relative z-10">
         {/* Header */}
         <div className="mb-8">
-          <GlitchText
-            text="Drawing Gallery"
-            className="text-4xl font-bold mb-2"
-          />
-          <p className="text-foreground/60">
+          <div className="flex items-center gap-3">
+            <motion.div
+              className="p-2 rounded-lg bg-neon-orange/10 border border-neon-orange/30"
+              whileHover={{ scale: 1.1, rotate: 10 }}
+            >
+              <Palette className="w-6 h-6 text-neon-orange" />
+            </motion.div>
+            <GlitchText
+              text="DRAWING GALLERY"
+              className="text-3xl md:text-4xl font-bold text-neon-cyan"
+            />
+          </div>
+          <p className="text-foreground/60 mt-2 ml-14">
             View all drawing submissions from teams
           </p>
         </div>
@@ -167,7 +215,7 @@ export default function GalleryPage() {
             <select
               value={filterScore}
               onChange={(e) => setFilterScore(e.target.value as any)}
-              className="px-4 py-2 rounded-lg bg-background-card border border-neon-cyan/30 text-foreground focus:outline-none focus:ring-2 focus:ring-neon-cyan"
+              className="px-4 py-2 rounded-lg bg-background-card border border-neon-cyan/30 text-foreground focus:outline-none focus:ring-2 focus:ring-neon-cyan transition-all"
             >
               <option value="all">All Submissions</option>
               <option value="scored">Scored Only</option>
@@ -202,21 +250,28 @@ export default function GalleryPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             <AnimatePresence>
-              {filteredSubmissions.map((submission) => (
+              {filteredSubmissions.map((submission, index) => (
                 <motion.div
                   key={submission.id}
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ delay: index * 0.05 }}
                   layout
                 >
-                  <div
-                    className="cursor-pointer hover:scale-105 transition-transform"
+                  <motion.div
+                    className="cursor-pointer"
+                    whileHover={{ scale: 1.03, y: -5 }}
                     onClick={() => setSelectedImage(submission)}
                   >
-                    <NeonCard variant="cyan" className="p-4">
+                    <NeonCard variant="cyan" className="p-4 group">
                       {/* Image */}
                       <div className="relative aspect-square rounded-lg overflow-hidden mb-3 bg-background-secondary">
+                        <motion.div
+                          className="absolute inset-0 bg-neon-cyan/20 opacity-0 group-hover:opacity-100 transition-opacity z-10 flex items-center justify-center"
+                        >
+                          <Eye className="w-8 h-8 text-white" />
+                        </motion.div>
                         <img
                           src={submission.image_url}
                           alt={`${submission.team_name} - ${submission.task_title}`}
@@ -248,7 +303,7 @@ export default function GalleryPage() {
                         </div>
                       </div>
                     </NeonCard>
-                  </div>
+                  </motion.div>
                 </motion.div>
               ))}
             </AnimatePresence>
