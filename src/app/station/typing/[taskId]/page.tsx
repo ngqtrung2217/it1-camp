@@ -177,7 +177,7 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
           console.log("Team score updated:", team.id, { score, added: result.added, previousBest: result.previousBest, isNewBest: result.isNewBest });
           
           if (result.isNewBest && result.previousBest > 0) {
-            toast.success(`🎉 Score improved! +${result.added} points (Previous: ${result.previousBest})`, { duration: 4000 });
+            toast.success(`🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`, { duration: 6000 });
           }
 
           // Log activity

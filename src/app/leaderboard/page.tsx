@@ -71,6 +71,7 @@ export default function LiveLeaderboardPage() {
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
   const [activeTab, setActiveTab] = useState<LeaderboardType>("overall");
+  const [includeRubikInOverall, setIncludeRubikInOverall] = useState(true); // User can toggle this
   const [confetti, setConfetti] = useState<
     Array<{ id: number; x: number; y: number; color: string }>
   >([]);
@@ -98,11 +99,15 @@ export default function LiveLeaderboardPage() {
   const getDisplayScore = useCallback(
     (team: LeaderboardEntry) => {
       if (activeTab === "overall") {
+        // If includeRubikInOverall is false, subtract rubik scores
+        if (!includeRubikInOverall && team.gameScores["rubik"]) {
+          return (team.total_score || 0) - team.gameScores["rubik"];
+        }
         return team.total_score || 0;
       }
       return team.gameScores[activeTab] || 0;
     },
-    [activeTab]
+    [activeTab, includeRubikInOverall]
   );
 
   const loadData = useCallback(async () => {
@@ -113,9 +118,7 @@ export default function LiveLeaderboardPage() {
         SessionService.getAllWithTasks(),
       ]);
 
-      const excludeRubik = settingsData?.exclude_rubik_from_total ?? false;
-
-      // Calculate game scores per team
+      // Calculate game scores per team - always include all games including rubik
       const teamGameScores = new Map<string, Record<string, number>>();
       for (const team of teams) {
         teamGameScores.set(team.id, {});
@@ -123,9 +126,6 @@ export default function LiveLeaderboardPage() {
 
       for (const session of sessions) {
         if (session.final_score && session.task_type) {
-          // Skip rubik scores if exclude_rubik_from_total is enabled
-          if (excludeRubik && session.task_type === "rubik") continue;
-          
           const teamScores = teamGameScores.get(session.team_id) || {};
           teamScores[session.task_type] =
             (teamScores[session.task_type] || 0) + session.final_score;
@@ -221,14 +221,19 @@ export default function LiveLeaderboardPage() {
   // Sort leaderboard based on active tab
   const sortedLeaderboard = [...leaderboard]
     .sort((a, b) => {
-      const scoreA =
-        activeTab === "overall"
-          ? a.total_score || 0
-          : a.gameScores[activeTab] || 0;
-      const scoreB =
-        activeTab === "overall"
-          ? b.total_score || 0
-          : b.gameScores[activeTab] || 0;
+      let scoreA, scoreB;
+      if (activeTab === "overall") {
+        // Apply rubik filter for overall tab
+        scoreA = includeRubikInOverall 
+          ? (a.total_score || 0) 
+          : (a.total_score || 0) - (a.gameScores["rubik"] || 0);
+        scoreB = includeRubikInOverall 
+          ? (b.total_score || 0) 
+          : (b.total_score || 0) - (b.gameScores["rubik"] || 0);
+      } else {
+        scoreA = a.gameScores[activeTab] || 0;
+        scoreB = b.gameScores[activeTab] || 0;
+      }
       return scoreB - scoreA;
     })
     .map((team, index) => ({
@@ -353,6 +358,30 @@ export default function LiveLeaderboardPage() {
             </motion.button>
           ))}
         </motion.div>
+
+        {/* Rubik Toggle - Only show on Overall tab */}
+        {activeTab === "overall" && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4 }}
+            className="flex justify-center mb-6"
+          >
+            <button
+              onClick={() => setIncludeRubikInOverall(!includeRubikInOverall)}
+              className={`flex items-center gap-3 px-6 py-3 rounded-xl font-medium transition-all ${
+                includeRubikInOverall
+                  ? "bg-neon-green/20 border-2 border-neon-green text-neon-green shadow-[0_0_20px_rgba(57,255,20,0.3)]"
+                  : "bg-background-secondary/50 border border-border text-foreground/50 hover:text-foreground/80 hover:border-neon-orange/20"
+              }`}
+            >
+              <Grid3x3 className="w-5 h-5" />
+              <span>
+                {includeRubikInOverall ? "✓ Rubik included in total" : "✗ Rubik excluded from total"}
+              </span>
+            </button>
+          </motion.div>
+        )}
 
         {/* Top 3 Podium */}
         {topThree.length > 0 && (
