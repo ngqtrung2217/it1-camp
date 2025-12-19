@@ -36,11 +36,19 @@ interface Cell {
 }
 
 // ================
+// Helper Functions
+// ================
+const getGridSize = (difficulty: "easy" | "medium" | "hard") => {
+  return difficulty === "easy" ? 3 : difficulty === "medium" ? 4 : 5;
+};
+
+const getPatternLengthStart = (difficulty: "easy" | "medium" | "hard") => {
+  return difficulty === "easy" ? 2 : difficulty === "medium" ? 3 : 4;
+};
+
+// ================
 // Constants
 // ================
-const GRID_SIZE = 4; // 4x4 grid
-const TOTAL_CELLS = GRID_SIZE * GRID_SIZE;
-const PATTERN_LENGTH_START = 3;
 const PATTERN_LENGTH_INCREMENT = 1;
 const SHOW_TIME = 2000; // ms to show pattern
 
@@ -56,6 +64,11 @@ export function PatternEngine({
   onTimeUp,
   onCorrect,
 }: PatternEngineProps) {
+  // Difficulty-based settings
+  const GRID_SIZE = getGridSize(difficulty);
+  const TOTAL_CELLS = GRID_SIZE * GRID_SIZE;
+  const PATTERN_LENGTH_START = getPatternLengthStart(difficulty);
+
   const [gameState, setGameState] = useState<
     "idle" | "showing" | "playing" | "checking" | "complete"
   >("idle");
@@ -68,12 +81,12 @@ export function PatternEngine({
   const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
-  const [grid, setGrid] = useState<Cell[]>(
+  const [grid, setGrid] = useState<Cell[]>(() =>
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
 
   // Calculate points for current level with streak bonus and difficulty
-  const calculatePoints = (
+  const calculatePoints = useCallback((
     level: number,
     currentStreak: number,
     patternLen: number
@@ -89,7 +102,7 @@ export function PatternEngine({
     // Streak bonus: +3 per streak (max 30)
     const streakBonus = Math.min(currentStreak * 3, 30);
     return Math.floor(basePoints + lengthBonus + streakBonus);
-  };
+  }, [difficulty, PATTERN_LENGTH_START]);
 
   // Track elapsed time and check time limit
   useEffect(() => {
@@ -127,7 +140,7 @@ export function PatternEngine({
       newPattern.push(randomCell);
     }
     return newPattern;
-  }, [patternLength]);
+  }, [patternLength, TOTAL_CELLS]);
 
   // Start game
   const handleStart = useCallback(() => {
@@ -240,6 +253,8 @@ export function PatternEngine({
       streak,
       patternLength,
       onCorrect,
+      calculatePoints,
+      PATTERN_LENGTH_START,
     ]
   );
 
