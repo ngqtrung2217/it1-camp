@@ -80,10 +80,14 @@ export function PatternEngine({
   const [showingIndex, setShowingIndex] = useState(-1);
   const [correctCount, setCorrectCount] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [mistakesInStreak, setMistakesInStreak] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
   const [grid, setGrid] = useState<Cell[]>(() =>
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
+
+  // Allowed mistakes based on difficulty
+  const MAX_MISTAKES = difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3;
 
   // Calculate points for current level with streak bonus and difficulty
   const calculatePoints = useCallback((
@@ -91,8 +95,6 @@ export function PatternEngine({
     currentStreak: number,
     patternLen: number
   ) => {
-    // Only award points if at least 3 correct patterns
-    if (level < 3) return 0;
     // Difficulty multiplier
     const difficultyMultiplier = difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
     // Base points: 15 + (level - 1) * 10 (scales faster since patterns get harder)
@@ -115,9 +117,7 @@ export function PatternEngine({
         if (newTime >= timeLimit) {
           setGameState("complete");
           playSound?.("error");
-          // Only award points if correctCount >= 3
-          const finalCorrectCount = correctCount >= 3 ? correctCount : 0;
-          onSubmit(newTime, finalCorrectCount);
+          onSubmit(newTime, correctCount);
           if (onTimeUp) {
             onTimeUp();
           }
@@ -207,15 +207,28 @@ export function PatternEngine({
       const isCorrect = pattern[newUserPattern.length - 1] === cellId;
 
       if (!isCorrect) {
-        // Wrong answer - reset to level 1
+        // Wrong answer - check if we exceeded mistake limit
         playSound?.("error");
-        setGameState("checking");
-        setStreak(0);
-        setCurrentLevel(1);
-        setPatternLength(PATTERN_LENGTH_START);
-        setTimeout(() => {
-          setGameState("idle");
-        }, 1500);
+        const newMistakes = mistakesInStreak + 1;
+        
+        if (newMistakes > MAX_MISTAKES) {
+          // Too many mistakes - reset to level 1
+          setGameState("checking");
+          setStreak(0);
+          setMistakesInStreak(0);
+          setCurrentLevel(1);
+          setPatternLength(PATTERN_LENGTH_START);
+          setTimeout(() => {
+            setGameState("idle");
+          }, 1500);
+        } else {
+          // Still have mistakes left - just mark mistake and continue
+          setMistakesInStreak(newMistakes);
+          setGameState("checking");
+          setTimeout(() => {
+            handleStart();
+          }, 1000);
+        }
         return;
       }
 
@@ -226,6 +239,7 @@ export function PatternEngine({
         const newStreak = streak + 1;
         setCorrectCount((prev) => prev + 1);
         setStreak(newStreak);
+        setMistakesInStreak(0); // Reset mistakes on correct answer
         setGameState("checking");
 
         // Calculate and award points immediately
@@ -255,6 +269,8 @@ export function PatternEngine({
       onCorrect,
       calculatePoints,
       PATTERN_LENGTH_START,
+      mistakesInStreak,
+      MAX_MISTAKES,
     ]
   );
 
@@ -272,6 +288,7 @@ export function PatternEngine({
     setUserPattern([]);
     setCorrectCount(0);
     setStreak(0);
+    setMistakesInStreak(0);
     setElapsedTime(0);
     setGrid(
       Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
@@ -281,9 +298,7 @@ export function PatternEngine({
   // Handle complete
   const handleComplete = () => {
     setGameState("complete");
-    // Only award points if correctCount >= 3
-    const finalCorrectCount = correctCount >= 3 ? correctCount : 0;
-    onSubmit(elapsedTime, finalCorrectCount);
+    onSubmit(elapsedTime, correctCount);
   };
 
   return (
