@@ -293,15 +293,15 @@ export function CodeEngine({
   return (
     <div className="h-full flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <h2 className="text-xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)] truncate">
             {taskTitle}
           </h2>
-          <p className="text-sm text-foreground/60 mt-1">{taskDescription}</p>
+          <p className="text-sm text-foreground/60 mt-1 line-clamp-2">{taskDescription}</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-shrink-0">
           <BigTimer
             initialTime={timeLimit}
             onTimeChange={setTimeRemaining}

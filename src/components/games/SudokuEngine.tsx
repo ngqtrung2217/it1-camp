@@ -555,9 +555,9 @@ export function SudokuEngine({
   return (
     <div className="h-full flex flex-col gap-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-neon-yellow font-[family-name:var(--font-orbitron)]">
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
+          <h2 className="text-2xl font-bold text-neon-yellow font-[family-name:var(--font-orbitron)] truncate">
             Sudoku Challenge
           </h2>
           <p className="text-sm text-foreground/60 mt-1">
@@ -570,7 +570,7 @@ export function SudokuEngine({
           onTimeChange={setTimeRemaining}
           autoStart={false}
           isRunning={gameState === "playing"}
-          className="scale-90"
+          className="scale-90 flex-shrink-0"
         />
       </div>
 
