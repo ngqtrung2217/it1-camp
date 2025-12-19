@@ -332,6 +332,7 @@ export default function TypingTaskPage({ params }: TypingTaskPageProps) {
           taskId={task.id}
           textContent={textContent}
           language={language}
+          difficulty={task.difficulty || "medium"}
           timeLimit={task.time_limit || 300}
           onSubmit={handleSubmit}
           onTimeUp={handleTimeUp}

@@ -435,8 +435,11 @@ export function SudokuEngine({
   const handleCompleteWithStats = (success: boolean, finalMistakes: number, finalHintsUsed: number) => {
     setGameState("complete");
 
+    // Difficulty multiplier
+    const difficultyMultiplier = difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
+
     // Calculate score: base 1000, -50 per mistake, -100 per hint, time bonus
-    let score = 1000;
+    let score = 1000 * difficultyMultiplier;
     score -= finalMistakes * 50;
     score -= finalHintsUsed * 100;
 
@@ -444,14 +447,14 @@ export function SudokuEngine({
       // Time bonus: up to 500 points for fast completion
       const timeBonus = Math.max(
         0,
-        Math.floor(((timeLimit - timeElapsed) / timeLimit) * 500)
+        Math.floor(((timeLimit - timeElapsed) / timeLimit) * 500 * difficultyMultiplier)
       );
       score += timeBonus;
     } else {
       score = Math.floor(score * 0.5); // Penalty for incomplete
     }
 
-    score = Math.max(0, score);
+    score = Math.max(0, Math.floor(score));
 
     playSound(success ? "success" : "error");
     // Pass stats along with score

@@ -127,17 +127,20 @@ export default function MinesweeperTaskPage() {
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       const timeLimit = task.time_limit || 600;
 
+      // Difficulty multiplier
+      const difficultyMultiplier = task.difficulty === "easy" ? 1 : task.difficulty === "medium" ? 1.5 : 2;
+
       let score = 0;
 
       if (won) {
         // Base score for winning: 500
-        const baseScore = 500;
+        const baseScore = 500 * difficultyMultiplier;
 
         // Time bonus: up to 500 points based on time
         const timeRatio = Math.max(0, (timeLimit - elapsed) / timeLimit);
-        const timeBonus = Math.round(timeRatio * 500);
+        const timeBonus = Math.round(timeRatio * 500 * difficultyMultiplier);
 
-        score = Math.min(1000, baseScore + timeBonus);
+        score = Math.floor(baseScore + timeBonus);
       }
 
       await SessionService.update(session.id, {

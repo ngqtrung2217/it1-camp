@@ -287,6 +287,7 @@ export default function HanoiTaskPage() {
             <HanoiEngine
               taskId={task.id}
               numDisks={numDisks}
+              difficulty={task.difficulty || "medium"}
               timeLimit={task.time_limit || 1200}
               onSubmit={handleComplete}
               onTimeUp={handleTimeUp}

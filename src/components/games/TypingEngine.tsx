@@ -25,6 +25,7 @@ interface TypingEngineProps {
   taskId: string;
   textContent: string;
   language?: string;
+  difficulty?: "easy" | "medium" | "hard";
   timeLimit: number; // in seconds
   onSubmit: (wpm: number, accuracy: number, time: number) => void;
   onTimeUp?: () => void;
@@ -46,6 +47,7 @@ export function TypingEngine({
   taskId,
   textContent,
   language = "javascript",
+  difficulty = "medium",
   timeLimit,
   onSubmit,
   onTimeUp,

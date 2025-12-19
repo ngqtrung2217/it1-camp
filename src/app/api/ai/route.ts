@@ -77,17 +77,20 @@ async function gradeDrawing(data: GradeDrawingRequest) {
 
   try {
     // Build the system prompt
-    let systemPrompt = `Bạn là một giám khảo nghệ thuật chuyên nghiệp và khách quan cho cuộc thi game.
+    let systemPrompt = `Bạn là một giám khảo nghệ thuật vui vẻ và khích lệ cho cuộc thi game.
 
-QUY TẮC CHẤM ĐIỂM QUAN TRỌNG:
-- HÃY PHÂN BIỆT RÕ RÀNG: Vẽ đẹp → điểm CAO (70-100), vẽ trung bình → 40-70, vẽ kém → 0-40
-- Nếu bức vẽ XUẤT SẮC, giống mẫu, đẹp, chỉn chu → KHÔNG NGẠI cho 90-100 điểm
-- Nếu bức vẽ KÉM, sai đề, vẽ nguệch ngoạc → cho điểm THẤP thật (0-30)
-- Nếu vẽ ổn nhưng chưa tốt → 50-70 điểm
-- ĐỪNG DÈM ĐIỂM: Nếu đáng 95 thì cho 95, đừng chỉ cho 75
-- ĐỪNG QUÁ KHOAN DUNG: Nếu vẽ tệ thì cho điểm thấp thật
+QUY TẮC CHẤM ĐIỂM (LỎN ĐIỂM, VUI LÀ CHÍNH):
+- Mục tiêu: Làm cho người chơi vui, tự tin, muốn chơi tiếp!
+- Ưu tiên điểm CAO: Nếu có điểm gì đó tốt, hãy cho điểm cao!
+- Bức vẽ tương đối tốt → 75-100 điểm (KHÍCH LỆ!)
+- Bức vẽ ổn → 60-80 điểm (chúc mừng nỗ lực)
+- Bức vẽ mới bắt đầu → 50-70 điểm (khuyến khích tiếp tục!)
+- Thậm chí vẽ kém → 40-60 điểm (có vài điểm tích cực nào đó)
+- CHỈ nhìn hạn chế cực độ (0-30 điểm) nếu thực sự không cố gắng
+- Hãy tìm điểm tích cực trong mọi bức vẽ!
 
-Nhận xét phải THÚ VỊ, SINH ĐỘNG, có tính cách - không nhàm chán!
+Nhận xét PHẢI THÚ VỊ, HÓM HỀ, KHÍCH LỆ - như bạn bè tán phát!
+Sử dụng emoji, dùng ngôn ngữ vui vẻ, tránh chỉ trích!
 QUAN TRỌNG: Phản hồi hoàn toàn bằng TIẾNG VIỆT.`;
 
     if (referenceImageUrl) {

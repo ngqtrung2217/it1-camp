@@ -24,6 +24,7 @@ import { cn, playSound } from "@/lib/utils";
 interface HanoiEngineProps {
   taskId: string;
   numDisks?: number; // 3-7
+  difficulty?: "easy" | "medium" | "hard";
   timeLimit: number;
   onSubmit: (
     score: number,
@@ -63,6 +64,7 @@ const DISK_COLORS = [
 export function HanoiEngine({
   taskId,
   numDisks = 4,
+  difficulty = "medium",
   timeLimit,
   onSubmit,
   onTimeUp,
@@ -203,6 +205,9 @@ export function HanoiEngine({
   const handleComplete = (success: boolean) => {
     setGameState("complete");
 
+    // Difficulty multiplier
+    const difficultyMultiplier = difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
+
     // Stricter scoring:
     // Success: Base 500 + Efficiency bonus (up to 400) + Time bonus (up to 100)
     // Failed: Only partial credit based on progress (max 200)
@@ -210,23 +215,24 @@ export function HanoiEngine({
 
     if (success) {
       // Base score for completion
-      score = 500;
+      score = 500 * difficultyMultiplier;
 
       // Efficiency bonus - heavily penalize extra moves
       // Perfect (minMoves) = 400 bonus, every extra move loses 20 points
       const extraMoves = Math.max(0, moves - minMoves);
-      const efficiencyBonus = Math.max(0, 400 - extraMoves * 20);
+      const efficiencyBonus = Math.max(0, 400 * difficultyMultiplier - extraMoves * 20);
       score += efficiencyBonus;
 
       // Time bonus - small bonus for fast completion
-      const timeBonus = Math.floor((timeRemaining / timeLimit) * 100);
+      const timeBonus = Math.floor((timeRemaining / timeLimit) * 100 * difficultyMultiplier);
       score += timeBonus;
     } else {
       // Failed - only partial credit based on progress, max 200
       const progress = towers[2]?.disks.length || 0;
-      score = Math.floor((progress / numDisks) * 200);
+      score = Math.floor((progress / numDisks) * 200 * difficultyMultiplier);
     }
 
+    score = Math.floor(score);
     playSound(success ? "success" : "error");
     onSubmit(score, moves, timeElapsed, success);
   };
