@@ -115,9 +115,10 @@ export default function LiveLeaderboardPage() {
 
   // Get score for a team based on active tab
   const getDisplayScore = useCallback(
-    (team: LeaderboardEntry) => {
+    (team: LeaderboardEntry | (LeaderboardEntry & { filteredTotal?: number })) => {
       if (activeTab === "overall") {
-        return team.total_score;
+        // Use filteredTotal if available (from game type filtering)
+        return (team as any).filteredTotal ?? team.total_score;
       }
       return team.gameScores[activeTab] || 0;
     },
@@ -260,17 +261,22 @@ export default function LiveLeaderboardPage() {
           }
         }
         const filteredTotal = Object.values(filteredGameScores).reduce((sum, s) => sum + s, 0);
+        // Don't mutate total_score, create new object with filteredTotal as separate field
         return {
           ...team,
-          total_score: filteredTotal,
-          gameScores: filteredGameScores,
+          filteredTotal, // Store filtered total separately
+          gameScores: { ...team.gameScores }, // Keep original gameScores
         };
       });
     }
 
     // Apply sorting
     if (sortBy === "score") {
-      filtered.sort((a, b) => getDisplayScore(b) - getDisplayScore(a));
+      filtered.sort((a, b) => {
+        const scoreA = (activeTab === "overall" && 'filteredTotal' in a) ? (a as any).filteredTotal : getDisplayScore(a);
+        const scoreB = (activeTab === "overall" && 'filteredTotal' in b) ? (b as any).filteredTotal : getDisplayScore(b);
+        return scoreB - scoreA;
+      });
     } else if (sortBy === "name") {
       filtered.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sortBy === "rank") {
@@ -324,24 +330,6 @@ export default function LiveLeaderboardPage() {
     };
   }, [loadData]);
 
-  // Sort leaderboard based on active tab
-  const sortedLeaderboard = [...leaderboard]
-    .sort((a, b) => {
-      let scoreA, scoreB;
-      if (activeTab === "overall") {
-        scoreA = a.total_score || 0;
-        scoreB = b.total_score || 0;
-      } else {
-        scoreA = a.gameScores[activeTab] || 0;
-        scoreB = b.gameScores[activeTab] || 0;
-      }
-      return scoreB - scoreA;
-    })
-    .map((team, index) => ({
-      ...team,
-      rank: index + 1,
-    }));
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -353,8 +341,8 @@ export default function LiveLeaderboardPage() {
     );
   }
 
-  const topThree = sortedLeaderboard.slice(0, 3);
-  const rest = sortedLeaderboard.slice(3);
+  const topThree = filteredLeaderboard.slice(0, 3);
+  const rest = filteredLeaderboard.slice(3);
 
   const tabs: Array<{
     id: LeaderboardType;
@@ -714,7 +702,7 @@ export default function LiveLeaderboardPage() {
         )}
 
         {/* Empty State */}
-        {sortedLeaderboard.length === 0 && (
+        {filteredLeaderboard.length === 0 && (
           <div className="text-center py-20">
             <Trophy className="w-24 h-24 mx-auto text-foreground/10 mb-6" />
             <p className="text-2xl text-foreground/30">Chưa có đội nào</p>
@@ -733,13 +721,13 @@ export default function LiveLeaderboardPage() {
         >
           <div className="text-center">
             <p className="text-2xl sm:text-3xl font-bold text-neon-cyan">
-              {sortedLeaderboard.length}
+              {filteredLeaderboard.length}
             </p>
             <p className="text-xs sm:text-sm">Đội</p>
           </div>
           <div className="text-center">
             <p className="text-2xl sm:text-3xl font-bold text-neon-green">
-              {sortedLeaderboard.reduce(
+              {filteredLeaderboard.reduce(
                 (sum, t) => sum + getDisplayScore(t),
                 0
               )}
@@ -752,7 +740,7 @@ export default function LiveLeaderboardPage() {
           </div>
           <div className="text-center">
             <p className="text-2xl sm:text-3xl font-bold text-neon-purple">
-              {Math.max(...sortedLeaderboard.map((t) => getDisplayScore(t)), 0)}
+              {Math.max(...filteredLeaderboard.map((t) => getDisplayScore(t)), 0)}
             </p>
             <p className="text-xs sm:text-sm">Cao nhất</p>
           </div>
