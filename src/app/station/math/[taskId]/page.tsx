@@ -123,7 +123,7 @@ export default function MathTaskPage() {
     }
   };
 
-  // Handle correct answer - add points immediately (only if improves task score)
+  // Handle correct answer - just track points locally, don't update team score yet
   const handleCorrect = async (
     points: number,
     level: number,
@@ -133,29 +133,15 @@ export default function MathTaskPage() {
 
     try {
       const newTotal = totalPointsEarned + points;
-      const result = await TeamService.addScoreForTask(
-        currentTeamId,
-        task.id,
-        newTotal
-      );
       setTotalPointsEarned(newTotal);
-      console.log("Points awarded:", {
+      console.log("Points tracked locally:", {
         points,
         level,
         streak,
         total: newTotal,
-        added: result.added,
-        isNewBest: result.isNewBest,
       });
-
-      if (result.isNewBest && result.previousBest > 0) {
-        toast.success(
-          `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${newTotal})`,
-          { duration: 6000 }
-        );
-      }
     } catch (error) {
-      console.error("Failed to add points:", error);
+      console.error("Failed to track points:", error);
     }
   };
 
@@ -163,7 +149,7 @@ export default function MathTaskPage() {
     if (!session || !task) return;
 
     try {
-      // For unlimited mode, final score is the total points already awarded
+      // For unlimited mode, final score is the total points already tracked
       const score = totalPointsEarned;
 
       await SessionService.update(session.id, {
@@ -177,7 +163,29 @@ export default function MathTaskPage() {
         }),
       });
 
-      // Log activity (score already added via onCorrect)
+      // Now add score to team total (only once at the end)
+      if (currentTeamId && task) {
+        const result = await TeamService.addScoreForTask(
+          currentTeamId,
+          task.id,
+          score,
+          session.id // Exclude current session from previous best comparison
+        );
+        console.log("Final score added to team:", {
+          score,
+          added: result.added,
+          isNewBest: result.isNewBest,
+        });
+
+        if (result.isNewBest && result.previousBest > 0) {
+          toast.success(
+            `🎉 Cải thiện điểm! Team được +${result.added} điểm (Trước: ${result.previousBest}, Mới: ${score})`,
+            { duration: 6000 }
+          );
+        }
+      }
+
+      // Log activity
       const team = await getCurrentTeam();
       if (team) {
         try {

@@ -394,16 +394,16 @@ export function DrawEngine({
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-bold text-neon-purple font-[family-name:var(--font-orbitron)] truncate">
+          <h2 className="text-xl font-bold text-neon-purple font-[family-name:var(--font-orbitron)]">
             Drawing Challenge
           </h2>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-foreground/50 text-sm">Draw:</span>
-            <span className="text-neon-purple font-medium truncate">"{prompt}"</span>
+            <span className="text-neon-purple font-medium">"{prompt}"</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-3 flex-shrink-0 w-[280px]">
           <BigTimer
             initialTime={timeLimit}
             onTimeChange={setTimeRemaining}

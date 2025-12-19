@@ -172,7 +172,7 @@ export function CodeEngine({
     }
   }, [timeRemaining, onTimeUp]);
 
-  // Run code against a single test case (for "Run" button)
+  // Run code against non-hidden test cases only
   const handleRun = useCallback(async () => {
     if (!code.trim()) {
       setOutput("Error: Please write some code first.");
@@ -180,18 +180,31 @@ export function CodeEngine({
     }
 
     setIsRunning(true);
-    setOutput("Running...\n");
-    setActiveTab("output");
+    setTestResults([]);
+    setActiveTab("tests");
+
+    // Filter only non-hidden test cases
+    const visibleTests = testCases.filter(tc => !tc.hidden);
+    
+    if (visibleTests.length === 0) {
+      setOutput("No visible test cases to run.");
+      setActiveTab("output");
+      setIsRunning(false);
+      return;
+    }
 
     try {
       const response = await fetch("/api/piston", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "execute",
+          action: "batch",
           sourceCode: code,
           language: selectedLanguage,
-          stdin: testCases[0]?.input || "",
+          testCases: visibleTests.map((tc) => ({
+            input: tc.input,
+            expectedOutput: tc.expectedOutput,
+          })),
         }),
       });
 
@@ -199,20 +212,24 @@ export function CodeEngine({
 
       if (result.error) {
         setOutput(`Error: ${result.error}`);
-      } else if (result.compile_error) {
-        setOutput(`Compilation Error:\n${result.compile_output}`);
-      } else if (result.runtime_error) {
-        setOutput(`Runtime Error:\n${result.stderr || "Unknown error"}`);
-      } else {
-        setOutput(
-          `Output:\n${result.output || "(no output)"}\n\n` +
-            `Status: ${result.success ? "Success" : "Failed"}\n` +
-            `Language: ${result.language} v${result.version}\n` +
-            `Time: ${result.execution_time}ms`
+        setActiveTab("output");
+      } else if (result.results) {
+        const mappedResults: TestResult[] = result.results.map(
+          (r: any, idx: number) => ({
+            id: visibleTests[idx].id,
+            passed: r.passed,
+            input: visibleTests[idx].input,
+            expectedOutput: visibleTests[idx].expectedOutput,
+            actualOutput: r.output || "",
+            executionTime: r.execution_time,
+            error: r.error,
+          })
         );
+        setTestResults(mappedResults);
       }
     } catch (error) {
       setOutput(`Error: Failed to run code. ${error}`);
+      setActiveTab("output");
     } finally {
       setIsRunning(false);
     }
@@ -295,13 +312,13 @@ export function CodeEngine({
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)] truncate">
+          <h2 className="text-xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]">
             {taskTitle}
           </h2>
-          <p className="text-sm text-foreground/60 mt-1 line-clamp-2">{taskDescription}</p>
+          <p className="text-sm text-foreground/60 mt-1">{taskDescription}</p>
         </div>
 
-        <div className="flex items-center gap-3 flex-shrink-0">
+        <div className="flex items-center gap-3 flex-shrink-0 w-[280px]">
           <BigTimer
             initialTime={timeLimit}
             onTimeChange={setTimeRemaining}
@@ -517,7 +534,7 @@ export function CodeEngine({
                         )}
                       </div>
 
-                      {!tc.hidden && (
+                      {!tc.hidden ? (
                         <div className="space-y-2 text-sm">
                           <div>
                             <span className="text-foreground/50">Input:</span>
@@ -558,6 +575,10 @@ export function CodeEngine({
                               </pre>
                             </div>
                           )}
+                        </div>
+                      ) : (
+                        <div className="text-sm text-foreground/50 italic">
+                          Test case details are hidden
                         </div>
                       )}
                     </NeonCard>

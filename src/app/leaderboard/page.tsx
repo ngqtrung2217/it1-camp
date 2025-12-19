@@ -11,6 +11,13 @@ import {
   Keyboard,
   Calculator,
   Hash,
+  Filter,
+  X,
+  Users,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Search,
 } from "lucide-react";
 import { GlitchText } from "@/components/ui";
 import { PodiumCard, RankCard } from "@/components/leaderboard";
@@ -67,11 +74,22 @@ const Confetti = ({ x, y, color }: { x: number; y: number; color: string }) => {
 
 export default function LiveLeaderboardPage() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [filteredLeaderboard, setFilteredLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [settings, setSettings] = useState<EventSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
   const [activeTab, setActiveTab] = useState<LeaderboardType>("overall");
-  const [includeRubikInOverall, setIncludeRubikInOverall] = useState(true); // User can toggle this
+  const [showFilters, setShowFilters] = useState(false);
+  
+  // Filter states
+  const [selectedGameTypes, setSelectedGameTypes] = useState<Set<string>>(new Set());
+  const [selectedTeams, setSelectedTeams] = useState<Set<string>>(new Set());
+  const [minScore, setMinScore] = useState<number>(0);
+  const [maxScore, setMaxScore] = useState<number>(999999);
+  const [searchTeam, setSearchTeam] = useState<string>("");
+  const [sortBy, setSortBy] = useState<"score" | "name" | "rank">("score");
+  
   const [confetti, setConfetti] = useState<
     Array<{ id: number; x: number; y: number; color: string }>
   >([]);
@@ -99,15 +117,11 @@ export default function LiveLeaderboardPage() {
   const getDisplayScore = useCallback(
     (team: LeaderboardEntry) => {
       if (activeTab === "overall") {
-        // If includeRubikInOverall is false, subtract rubik scores
-        if (!includeRubikInOverall && team.gameScores["rubik"]) {
-          return (team.total_score || 0) - team.gameScores["rubik"];
-        }
-        return team.total_score || 0;
+        return team.total_score;
       }
       return team.gameScores[activeTab] || 0;
     },
-    [activeTab, includeRubikInOverall]
+    [activeTab]
   );
 
   const loadData = useCallback(async () => {
@@ -118,28 +132,63 @@ export default function LiveLeaderboardPage() {
         SessionService.getAllWithTasks(),
       ]);
 
-      // Calculate game scores per team - always include all games including rubik
+      // Calculate game scores per team - get BEST score for each task
       const teamGameScores = new Map<string, Record<string, number>>();
+      const teamTaskBestScores = new Map<string, Map<string, number>>(); // team_id -> task_id -> best_score
+
       for (const team of teams) {
         teamGameScores.set(team.id, {});
+        teamTaskBestScores.set(team.id, new Map());
       }
 
+      // First pass: find best score for each team-task combination
       for (const session of sessions) {
-        if (session.final_score && session.task_type) {
-          const teamScores = teamGameScores.get(session.team_id) || {};
-          teamScores[session.task_type] =
-            (teamScores[session.task_type] || 0) + session.final_score;
-          teamGameScores.set(session.team_id, teamScores);
+        if (session.final_score && session.task_id) {
+          const taskBestScores = teamTaskBestScores.get(session.team_id);
+          if (taskBestScores) {
+            const currentBest = taskBestScores.get(session.task_id) || 0;
+            if (session.final_score > currentBest) {
+              taskBestScores.set(session.task_id, session.final_score);
+            }
+          }
         }
+      }
+
+      // Second pass: group by task_type and sum best scores per task
+      for (const [teamId, taskBestScores] of teamTaskBestScores.entries()) {
+        const teamScores = teamGameScores.get(teamId) || {};
+        
+        // Get task types for each task
+        for (const [taskId, bestScore] of taskBestScores.entries()) {
+          const session = sessions.find(s => s.task_id === taskId && s.task_type);
+          if (session && session.task_type) {
+            teamScores[session.task_type] = (teamScores[session.task_type] || 0) + bestScore;
+          }
+        }
+        
+        teamGameScores.set(teamId, teamScores);
       }
 
       // Store for reference
       gameScoresRef.current = teamGameScores;
 
-      const teamsWithScores: TeamWithGameScores[] = teams.map((team) => ({
-        ...team,
-        gameScores: teamGameScores.get(team.id) || {},
-      }));
+      // Calculate total_score as sum of all game scores
+      const teamsWithScores: TeamWithGameScores[] = teams.map((team) => {
+        const gameScores = teamGameScores.get(team.id) || {};
+        const total_score = Object.values(gameScores).reduce((sum, score) => sum + score, 0);
+        
+        return {
+          ...team,
+          total_score, // Override with calculated total
+          gameScores,
+        };
+      });
+
+      setAllTeams(teams); // Store all teams for filter
+      // Initialize selected teams if empty
+      if (selectedTeams.size === 0) {
+        setSelectedTeams(new Set(teams.map(t => t.id)));
+      }
 
       const sorted = teamsWithScores
         .sort((a, b) => (b.total_score || 0) - (a.total_score || 0))
@@ -168,6 +217,7 @@ export default function LiveLeaderboardPage() {
         });
 
       setLeaderboard(sorted);
+      setFilteredLeaderboard(sorted); // Initialize filtered list
       setSettings(settingsData);
       setLastUpdate(new Date());
     } catch (error) {
@@ -176,6 +226,62 @@ export default function LiveLeaderboardPage() {
       setLoading(false);
     }
   }, []);
+
+  // Apply filters
+  useEffect(() => {
+    let filtered = [...leaderboard];
+
+    // Filter by selected teams
+    if (selectedTeams.size > 0 && selectedTeams.size < allTeams.length) {
+      filtered = filtered.filter(team => selectedTeams.has(team.id));
+    }
+
+    // Filter by search team name
+    if (searchTeam.trim()) {
+      const searchLower = searchTeam.toLowerCase();
+      filtered = filtered.filter(team => 
+        team.name.toLowerCase().includes(searchLower)
+      );
+    }
+
+    // Filter by score range
+    filtered = filtered.filter(team => {
+      const score = getDisplayScore(team);
+      return score >= minScore && score <= maxScore;
+    });
+
+    // Filter by game types (only for overall view)
+    if (activeTab === "overall" && selectedGameTypes.size > 0 && selectedGameTypes.size < 9) {
+      filtered = filtered.map(team => {
+        const filteredGameScores: Record<string, number> = {};
+        for (const [gameType, score] of Object.entries(team.gameScores)) {
+          if (selectedGameTypes.has(gameType)) {
+            filteredGameScores[gameType] = score;
+          }
+        }
+        const filteredTotal = Object.values(filteredGameScores).reduce((sum, s) => sum + s, 0);
+        return {
+          ...team,
+          total_score: filteredTotal,
+          gameScores: filteredGameScores,
+        };
+      });
+    }
+
+    // Apply sorting
+    if (sortBy === "score") {
+      filtered.sort((a, b) => getDisplayScore(b) - getDisplayScore(a));
+    } else if (sortBy === "name") {
+      filtered.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sortBy === "rank") {
+      filtered.sort((a, b) => (b.rankChange || 0) - (a.rankChange || 0));
+    }
+
+    // Re-rank after filtering and sorting
+    filtered = filtered.map((team, index) => ({ ...team, rank: index + 1 }));
+
+    setFilteredLeaderboard(filtered);
+  }, [leaderboard, selectedTeams, selectedGameTypes, minScore, maxScore, searchTeam, sortBy, activeTab, getDisplayScore, allTeams.length]);
 
   useEffect(() => {
     loadData();
@@ -223,13 +329,8 @@ export default function LiveLeaderboardPage() {
     .sort((a, b) => {
       let scoreA, scoreB;
       if (activeTab === "overall") {
-        // Apply rubik filter for overall tab
-        scoreA = includeRubikInOverall
-          ? a.total_score || 0
-          : (a.total_score || 0) - (a.gameScores["rubik"] || 0);
-        scoreB = includeRubikInOverall
-          ? b.total_score || 0
-          : (b.total_score || 0) - (b.gameScores["rubik"] || 0);
+        scoreA = a.total_score || 0;
+        scoreB = b.total_score || 0;
       } else {
         scoreA = a.gameScores[activeTab] || 0;
         scoreB = b.gameScores[activeTab] || 0;
@@ -334,6 +435,193 @@ export default function LiveLeaderboardPage() {
           </motion.div>
         </div>
 
+        {/* Filter Button */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="flex justify-center mb-6"
+        >
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-all ${
+              showFilters
+                ? "bg-neon-cyan/20 border-2 border-neon-cyan text-neon-cyan shadow-[0_0_20px_rgba(0,229,255,0.3)]"
+                : "bg-background-secondary/50 border border-border text-foreground/70 hover:border-neon-cyan/30"
+            }`}
+          >
+            <Filter className="w-5 h-5" />
+            <span>Filters</span>
+            {(selectedGameTypes.size > 0 || selectedTeams.size > 0 || minScore > 0 || maxScore < 999999 || searchTeam) && (
+              <span className="bg-neon-green text-background rounded-full px-2 py-0.5 text-xs font-bold">
+                {selectedGameTypes.size + selectedTeams.size + (minScore > 0 ? 1 : 0) + (maxScore < 999999 ? 1 : 0) + (searchTeam ? 1 : 0)}
+              </span>
+            )}
+          </button>
+        </motion.div>
+
+        {/* Filter Panel */}
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3 }}
+              className="mb-8 overflow-hidden"
+            >
+              <div className="bg-background-secondary/80 backdrop-blur-sm border-2 border-neon-cyan/30 rounded-xl p-6 shadow-[0_0_30px_rgba(0,229,255,0.2)]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Game Type Filters */}
+                  <div>
+                    <h3 className="text-sm font-semibold text-neon-cyan mb-3 flex items-center gap-2">
+                      <Trophy className="w-4 h-4" />
+                      Game Types
+                    </h3>
+                    <div className="space-y-2">
+                      {["code", "draw", "rubik", "sudoku", "hanoi", "typing", "pattern", "math", "minesweeper"].map((type) => (
+                        <label key={type} className="flex items-center gap-2 cursor-pointer group">
+                          <input
+                            type="checkbox"
+                            checked={selectedGameTypes.has(type)}
+                            onChange={(e) => {
+                              const newSet = new Set(selectedGameTypes);
+                              if (e.target.checked) {
+                                newSet.add(type);
+                              } else {
+                                newSet.delete(type);
+                              }
+                              setSelectedGameTypes(newSet);
+                            }}
+                            className="w-4 h-4 rounded border-2 border-neon-cyan/50 bg-background-secondary checked:bg-neon-cyan checked:border-neon-cyan focus:ring-2 focus:ring-neon-cyan/50"
+                          />
+                          <span className="text-sm text-foreground/70 group-hover:text-neon-cyan transition-colors capitalize">
+                            {type}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Team Filters */}
+                  <div>
+                    <h3 className="text-sm font-semibold text-neon-purple mb-3 flex items-center gap-2">
+                      <Users className="w-4 h-4" />
+                      Teams
+                    </h3>
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+                      {allTeams.map((team) => (
+                        <label key={team.id} className="flex items-center gap-2 cursor-pointer group">
+                          <input
+                            type="checkbox"
+                            checked={selectedTeams.has(team.id)}
+                            onChange={(e) => {
+                              const newSet = new Set(selectedTeams);
+                              if (e.target.checked) {
+                                newSet.add(team.id);
+                              } else {
+                                newSet.delete(team.id);
+                              }
+                              setSelectedTeams(newSet);
+                            }}
+                            className="w-4 h-4 rounded border-2 border-neon-purple/50 bg-background-secondary checked:bg-neon-purple checked:border-neon-purple focus:ring-2 focus:ring-neon-purple/50"
+                          />
+                          <span className="text-sm text-foreground/70 group-hover:text-neon-purple transition-colors">
+                            {team.name}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Other Filters */}
+                  <div className="space-y-6">
+                    {/* Search Team */}
+                    <div>
+                      <h3 className="text-sm font-semibold text-neon-green mb-3 flex items-center gap-2">
+                        <Filter className="w-4 h-4" />
+                        Search & Sort
+                      </h3>
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block text-xs text-foreground/50 mb-2">Search Team Name</label>
+                          <input
+                            type="text"
+                            value={searchTeam}
+                            onChange={(e) => setSearchTeam(e.target.value)}
+                            placeholder="Enter team name..."
+                            className="w-full px-3 py-2 bg-background-secondary border-2 border-neon-green/30 rounded-lg text-foreground focus:border-neon-green focus:ring-2 focus:ring-neon-green/50 outline-none transition-all"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-foreground/50 mb-2">Sort By</label>
+                          <select
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value as "score" | "name" | "rank")}
+                            className="w-full px-3 py-2 bg-background-secondary border-2 border-neon-green/30 rounded-lg text-foreground focus:border-neon-green focus:ring-2 focus:ring-neon-green/50 outline-none transition-all"
+                          >
+                            <option value="score">Highest Score</option>
+                            <option value="name">Team Name (A-Z)</option>
+                            <option value="rank">Rank Change</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Score Range */}
+                    <div>
+                      <h3 className="text-sm font-semibold text-neon-yellow mb-3 flex items-center gap-2">
+                        <TrendingUp className="w-4 h-4" />
+                        Score Range
+                      </h3>
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="block text-xs text-foreground/50 mb-1">Min</label>
+                            <input
+                              type="number"
+                              value={minScore}
+                              onChange={(e) => setMinScore(Number(e.target.value) || 0)}
+                              placeholder="0"
+                              className="w-full px-2 py-1.5 text-sm bg-background-secondary border-2 border-neon-yellow/30 rounded-lg text-foreground focus:border-neon-yellow focus:ring-2 focus:ring-neon-yellow/50 outline-none transition-all"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs text-foreground/50 mb-1">Max</label>
+                            <input
+                              type="number"
+                              value={maxScore === 999999 ? "" : maxScore}
+                              onChange={(e) => setMaxScore(e.target.value ? Number(e.target.value) : 999999)}
+                              placeholder="No limit"
+                              className="w-full px-2 py-1.5 text-sm bg-background-secondary border-2 border-neon-yellow/30 rounded-lg text-foreground focus:border-neon-yellow focus:ring-2 focus:ring-neon-yellow/50 outline-none transition-all"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Clear Button */}
+                    <button
+                      onClick={() => {
+                        setSelectedGameTypes(new Set());
+                        setSelectedTeams(new Set());
+                        setMinScore(0);
+                        setMaxScore(999999);
+                        setSearchTeam("");
+                        setSortBy("score");
+                      }}
+                      className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-background-secondary/50 border border-border rounded-lg text-sm text-foreground/70 hover:border-neon-pink hover:text-neon-pink transition-all"
+                    >
+                      <X className="w-4 h-4" />
+                      Clear All Filters
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Category Tabs */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -359,36 +647,7 @@ export default function LiveLeaderboardPage() {
           ))}
         </motion.div>
 
-        {/* Rubik Toggle - Only show on Overall tab */}
-        {activeTab === "overall" && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            className="flex justify-center mb-6"
-          >
-            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-background-secondary/50 border border-border">
-              <Grid3x3 className="w-4 h-4 text-neon-cyan" />
-              <span className="text-sm text-foreground/70">Include Rubik:</span>
-              <button
-                onClick={() => setIncludeRubikInOverall(!includeRubikInOverall)}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  includeRubikInOverall
-                    ? "bg-neon-green shadow-[0_0_10px_rgba(57,255,20,0.3)]"
-                    : "bg-foreground/20"
-                }`}
-              >
-                <motion.span
-                  layout
-                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    includeRubikInOverall ? "translate-x-6" : "translate-x-1"
-                  }`}
-                />
-              </button>
-            </div>
-          </motion.div>
-        )}
+
 
         {/* Top 3 Podium */}
         {topThree.length > 0 && (

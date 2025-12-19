@@ -1112,22 +1112,61 @@ export const TeamService = {
   },
 
   /**
+   * Calculate team's total score from their best score per task
+   * This is the source of truth for team scoring
+   */
+  async calculateTotalScore(teamId: string): Promise<number> {
+    const { data: sessions, error } = await supabase
+      .from("sessions")
+      .select("task_id, final_score")
+      .eq("team_id", teamId)
+      .eq("status", "completed")
+      .not("final_score", "is", null);
+
+    if (error) {
+      console.error("Failed to get sessions for score calculation:", error);
+      return 0;
+    }
+
+    if (!sessions || sessions.length === 0) {
+      return 0;
+    }
+
+    // Group by task_id and get max score for each task
+    const taskBestScores = new Map<string, number>();
+    for (const session of sessions) {
+      const currentBest = taskBestScores.get(session.task_id) || 0;
+      const sessionScore = session.final_score || 0;
+      if (sessionScore > currentBest) {
+        taskBestScores.set(session.task_id, sessionScore);
+      }
+    }
+
+    // Sum all best scores
+    const total = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+    return total;
+  },
+
+  /**
    * Add score for a specific task - only updates if new score is higher than previous best
    * Returns the score delta (how much was actually added)
+   * NOTE: This no longer updates team.total_score - that is calculated dynamically
    */
   async addScoreForTask(
     teamId: string,
     taskId: string,
-    newScore: number
+    newScore: number,
+    currentSessionId?: string // Optional: to exclude current session from comparison
   ): Promise<{ added: number; previousBest: number; isNewBest: boolean }> {
     console.log("TeamService.addScoreForTask called:", {
       teamId,
       taskId,
       newScore,
+      currentSessionId,
     });
 
-    // Get team's best score for this task from completed sessions
-    const { data: previousSessions, error: sessionError } = await supabase
+    // Build query to get team's best score for this task from completed sessions
+    let query = supabase
       .from("sessions")
       .select("final_score")
       .eq("team_id", teamId)
@@ -1135,18 +1174,24 @@ export const TeamService = {
       .eq("status", "completed")
       .not("final_score", "is", null)
       .order("final_score", { ascending: false })
-      .limit(10); // Get recent sessions, we'll skip the most recent one
+      .limit(1);
+
+    // Exclude current session if provided
+    if (currentSessionId) {
+      query = query.neq("id", currentSessionId);
+    }
+
+    const { data: previousSessions, error: sessionError } = await query;
 
     if (sessionError) {
       console.error("Failed to get previous sessions:", sessionError);
       throw sessionError;
     }
 
-    // The most recent session is the current one, so we look at the second best
-    // Find the best score excluding sessions with the exact same score (current one)
+    // Get the best previous score (excluding current session if provided)
     const previousBest =
-      previousSessions && previousSessions.length > 1
-        ? Math.max(...previousSessions.slice(1).map((s) => s.final_score || 0))
+      previousSessions && previousSessions.length > 0
+        ? previousSessions[0].final_score || 0
         : 0;
 
     const isNewBest = newScore > previousBest;
@@ -1159,36 +1204,8 @@ export const TeamService = {
       scoreDelta,
     });
 
-    if (scoreDelta > 0) {
-      // Get current team total score
-      const team = await TeamService.getById(teamId);
-      if (!team) {
-        throw new Error("Team not found");
-      }
-
-      const currentTotal = team.total_score || 0;
-      const newTotal = currentTotal + scoreDelta;
-
-      const { error: updateError } = await supabase
-        .from("teams")
-        .update({ total_score: newTotal })
-        .eq("id", teamId);
-
-      if (updateError) {
-        console.error("Failed to update team score:", updateError);
-        throw updateError;
-      }
-
-      console.log("Team score updated:", {
-        currentTotal,
-        scoreDelta,
-        newTotal,
-      });
-    } else {
-      console.log(
-        "Score not higher than previous best, not updating team total"
-      );
-    }
+    // Note: We no longer update team.total_score here
+    // It will be calculated dynamically from sessions when needed
 
     return { added: scoreDelta, previousBest, isNewBest };
   },

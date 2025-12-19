@@ -177,8 +177,8 @@ export function TypingEngine({
       }
     }
 
-    // Check if completed
-    if (value === textContent) {
+    // Check if completed (reached end of text, even with errors)
+    if (value.length >= textContent.length) {
       handleComplete();
     }
   };

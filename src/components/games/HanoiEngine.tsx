@@ -338,7 +338,7 @@ export function HanoiEngine({
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 min-w-0">
-          <h2 className="text-2xl font-bold text-neon-yellow font-[family-name:var(--font-orbitron)] truncate">
+          <h2 className="text-2xl font-bold text-neon-yellow font-[family-name:var(--font-orbitron)]">
             Tower of Hanoi
           </h2>
           <p className="text-sm text-foreground/60 mt-1">
@@ -350,7 +350,7 @@ export function HanoiEngine({
           onTimeChange={setTimeRemaining}
           autoStart={false}
           isRunning={gameState === "playing"}
-          className="scale-90 flex-shrink-0"
+          className="scale-90 flex-shrink-0 w-[280px]"
         />
       </div>
 

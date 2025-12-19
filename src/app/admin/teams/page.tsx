@@ -92,8 +92,36 @@ export default function TeamManagementPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const teamsData = await TeamService.getAll();
-      setTeams(teamsData);
+      const [teamsData, allSessions] = await Promise.all([
+        TeamService.getAll(),
+        SessionService.getAllWithTasks(),
+      ]);
+
+      // Calculate total_score for each team from their best scores per task
+      const teamsWithCalculatedScores = teamsData.map((team) => {
+        const teamSessions = allSessions.filter((s) => s.team_id === team.id && s.status === 'completed' && s.final_score);
+        
+        // Get best score per task
+        const taskBestScores = new Map<string, number>();
+        for (const session of teamSessions) {
+          if (session.task_id && session.final_score) {
+            const currentBest = taskBestScores.get(session.task_id) || 0;
+            if (session.final_score > currentBest) {
+              taskBestScores.set(session.task_id, session.final_score);
+            }
+          }
+        }
+
+        // Sum all best scores
+        const calculated_total_score = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+
+        return {
+          ...team,
+          total_score: calculated_total_score, // Override with calculated value
+        };
+      });
+
+      setTeams(teamsWithCalculatedScores);
     } catch (error) {
       console.error("Failed to load teams:", error);
       toast.error("Failed to load teams");
@@ -131,7 +159,9 @@ export default function TeamManagementPage() {
     setSaving(true);
 
     try {
-      await TeamService.update(editingTeam.id, editForm);
+      // Don't update total_score as it's calculated automatically
+      const { total_score, ...updateData } = editForm;
+      await TeamService.update(editingTeam.id, updateData);
       await logActivity("team_updated", `Team "${editForm.name}" updated`);
       toast.success("Team updated successfully!");
       setEditingTeam(null);
@@ -384,20 +414,7 @@ export default function TeamManagementPage() {
 
                     {/* Actions */}
                     <div className="flex items-center gap-2">
-                      <NeonButton
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setScoreAdjust({
-                            teamId: team.id,
-                            amount: 0,
-                            reason: "",
-                          });
-                        }}
-                        title="Adjust Score"
-                      >
-                        <Plus className="w-4 h-4" />
-                      </NeonButton>
+                      {/* Score Adjustment removed - scores are calculated automatically */}
                       <NeonButton
                         variant="outline"
                         size="sm"
@@ -549,20 +566,19 @@ export default function TeamManagementPage() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    Total Score
+                    Total Score (Read-only - calculated from sessions)
                   </label>
                   <input
                     type="number"
                     value={editForm.total_score}
-                    onChange={(e) =>
-                      setEditForm({
-                        ...editForm,
-                        total_score: parseInt(e.target.value) || 0,
-                      })
-                    }
-                    className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
+                    readOnly
+                    disabled
+                    className="w-full px-4 py-2 bg-background-secondary/50 border border-border rounded-lg text-foreground/50 cursor-not-allowed"
                     min={0}
                   />
+                  <p className="text-xs text-foreground/50 mt-1">
+                    Score is automatically calculated from best scores per task
+                  </p>
                 </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
@@ -590,110 +606,7 @@ export default function TeamManagementPage() {
         )}
       </AnimatePresence>
 
-      {/* Score Adjust Modal */}
-      <AnimatePresence>
-        {scoreAdjust && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
-              onClick={() => setScoreAdjust(null)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-sm bg-background border border-border rounded-xl p-6 z-50"
-            >
-              <h2 className="text-lg font-medium mb-4">Adjust Score</h2>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Amount
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <NeonButton
-                      variant={scoreAdjust.amount < 0 ? "red" : "outline"}
-                      size="sm"
-                      onClick={() =>
-                        setScoreAdjust({
-                          ...scoreAdjust,
-                          amount: scoreAdjust.amount - 10,
-                        })
-                      }
-                    >
-                      <Minus className="w-4 h-4" />
-                    </NeonButton>
-                    <input
-                      type="number"
-                      value={scoreAdjust.amount}
-                      onChange={(e) =>
-                        setScoreAdjust({
-                          ...scoreAdjust,
-                          amount: parseInt(e.target.value) || 0,
-                        })
-                      }
-                      className="flex-1 px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan text-center text-xl font-bold"
-                    />
-                    <NeonButton
-                      variant={scoreAdjust.amount > 0 ? "green" : "outline"}
-                      size="sm"
-                      onClick={() =>
-                        setScoreAdjust({
-                          ...scoreAdjust,
-                          amount: scoreAdjust.amount + 10,
-                        })
-                      }
-                    >
-                      <Plus className="w-4 h-4" />
-                    </NeonButton>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Reason
-                  </label>
-                  <input
-                    type="text"
-                    value={scoreAdjust.reason}
-                    onChange={(e) =>
-                      setScoreAdjust({ ...scoreAdjust, reason: e.target.value })
-                    }
-                    className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
-                    placeholder="Bonus, penalty, correction..."
-                    required
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end gap-3 mt-6">
-                <NeonButton
-                  variant="outline"
-                  onClick={() => setScoreAdjust(null)}
-                >
-                  Cancel
-                </NeonButton>
-                <NeonButton
-                  variant={scoreAdjust.amount >= 0 ? "green" : "red"}
-                  onClick={handleScoreAdjust}
-                  disabled={
-                    saving || !scoreAdjust.reason || scoreAdjust.amount === 0
-                  }
-                >
-                  {saving ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <CheckCircle className="w-4 h-4" />
-                  )}
-                  Apply {scoreAdjust.amount > 0 ? "+" : ""}
-                  {scoreAdjust.amount}
-                </NeonButton>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {/* Score Adjust Modal - Removed (scores calculated automatically from sessions) */}
 
       {/* Score Breakdown Modal */}
       <AnimatePresence>
