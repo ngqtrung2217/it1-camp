@@ -270,6 +270,7 @@ export default function PatternTaskPage() {
           <PatternEngine
             taskId={task.id}
             timeLimit={task.time_limit || 1800}
+            difficulty={task.difficulty || "medium"}
             onSubmit={handleSubmit}
             onCorrect={handleCorrect}
             onTimeUp={async () => {

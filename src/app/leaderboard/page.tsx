@@ -367,21 +367,26 @@ export default function LiveLeaderboardPage() {
             transition={{ delay: 0.4 }}
             className="flex justify-center mb-6"
           >
-            <button
-              onClick={() => setIncludeRubikInOverall(!includeRubikInOverall)}
-              className={`flex items-center gap-3 px-6 py-3 rounded-xl font-medium transition-all ${
-                includeRubikInOverall
-                  ? "bg-neon-green/20 border-2 border-neon-green text-neon-green shadow-[0_0_20px_rgba(57,255,20,0.3)]"
-                  : "bg-background-secondary/50 border border-border text-foreground/50 hover:text-foreground/80 hover:border-neon-orange/20"
-              }`}
-            >
-              <Grid3x3 className="w-5 h-5" />
-              <span>
-                {includeRubikInOverall
-                  ? "✓ Rubik included in total"
-                  : "✗ Rubik excluded from total"}
-              </span>
-            </button>
+            <div className="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-background-secondary/50 border border-border">
+              <Grid3x3 className="w-4 h-4 text-neon-cyan" />
+              <span className="text-sm text-foreground/70">Include Rubik:</span>
+              <button
+                onClick={() => setIncludeRubikInOverall(!includeRubikInOverall)}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                  includeRubikInOverall
+                    ? "bg-neon-green shadow-[0_0_10px_rgba(57,255,20,0.3)]"
+                    : "bg-foreground/20"
+                }`}
+              >
+                <motion.span
+                  layout
+                  transition={{ type: "spring", stiffness: 500, damping: 30 }}
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                    includeRubikInOverall ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
           </motion.div>
         )}
 

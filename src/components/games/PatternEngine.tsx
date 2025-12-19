@@ -24,6 +24,7 @@ interface PatternEngineProps {
   taskId: string;
   timeLimit: number;
   targetTime?: number;
+  difficulty?: "easy" | "medium" | "hard";
   onSubmit: (time: number, correctCount: number) => void;
   onTimeUp?: () => void;
   onCorrect?: (points: number, level: number, streak: number) => void;
@@ -50,6 +51,7 @@ export function PatternEngine({
   taskId,
   timeLimit,
   targetTime = 60,
+  difficulty = "medium",
   onSubmit,
   onTimeUp,
   onCorrect,
@@ -70,7 +72,7 @@ export function PatternEngine({
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
 
-  // Calculate points for current level with streak bonus
+  // Calculate points for current level with streak bonus and difficulty
   const calculatePoints = (
     level: number,
     currentStreak: number,
@@ -78,13 +80,15 @@ export function PatternEngine({
   ) => {
     // Only award points if at least 3 correct patterns
     if (level < 3) return 0;
+    // Difficulty multiplier
+    const difficultyMultiplier = difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
     // Base points: 15 + (level - 1) * 10 (scales faster since patterns get harder)
-    const basePoints = 15 + (level - 1) * 10;
+    const basePoints = (15 + (level - 1) * 10) * difficultyMultiplier;
     // Pattern length bonus: +5 per cell above base
-    const lengthBonus = Math.max(0, (patternLen - PATTERN_LENGTH_START) * 5);
+    const lengthBonus = Math.max(0, (patternLen - PATTERN_LENGTH_START) * 5) * difficultyMultiplier;
     // Streak bonus: +3 per streak (max 30)
     const streakBonus = Math.min(currentStreak * 3, 30);
-    return basePoints + lengthBonus + streakBonus;
+    return Math.floor(basePoints + lengthBonus + streakBonus);
   };
 
   // Track elapsed time and check time limit
