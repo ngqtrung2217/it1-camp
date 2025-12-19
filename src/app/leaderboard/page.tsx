@@ -79,7 +79,6 @@ export default function LiveLeaderboardPage() {
   const [settings, setSettings] = useState<EventSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
-  const [activeTab, setActiveTab] = useState<LeaderboardType>("overall");
   const [showFilters, setShowFilters] = useState(false);
   
   // Filter states
@@ -113,16 +112,13 @@ export default function LiveLeaderboardPage() {
     }, 2000);
   };
 
-  // Get score for a team based on active tab
+  // Get score for a team (always showing overall/filtered total)
   const getDisplayScore = useCallback(
     (team: LeaderboardEntry | (LeaderboardEntry & { filteredTotal?: number })) => {
-      if (activeTab === "overall") {
-        // Use filteredTotal if available (from game type filtering)
-        return (team as any).filteredTotal ?? team.total_score;
-      }
-      return team.gameScores[activeTab] || 0;
+      // Use filteredTotal if available (from game type filtering), otherwise use total_score
+      return (team as any).filteredTotal ?? team.total_score;
     },
-    [activeTab]
+    []
   );
 
   const loadData = useCallback(async () => {
@@ -251,8 +247,8 @@ export default function LiveLeaderboardPage() {
       return score >= minScore && score <= maxScore;
     });
 
-    // Filter by game types (only for overall view)
-    if (activeTab === "overall" && selectedGameTypes.size > 0 && selectedGameTypes.size < 9) {
+    // Filter by game types
+    if (selectedGameTypes.size > 0 && selectedGameTypes.size < 9) {
       filtered = filtered.map(team => {
         const filteredGameScores: Record<string, number> = {};
         for (const [gameType, score] of Object.entries(team.gameScores)) {
@@ -273,8 +269,8 @@ export default function LiveLeaderboardPage() {
     // Apply sorting
     if (sortBy === "score") {
       filtered.sort((a, b) => {
-        const scoreA = (activeTab === "overall" && 'filteredTotal' in a) ? (a as any).filteredTotal : getDisplayScore(a);
-        const scoreB = (activeTab === "overall" && 'filteredTotal' in b) ? (b as any).filteredTotal : getDisplayScore(b);
+        const scoreA = ('filteredTotal' in a) ? (a as any).filteredTotal : getDisplayScore(a);
+        const scoreB = ('filteredTotal' in b) ? (b as any).filteredTotal : getDisplayScore(b);
         return scoreB - scoreA;
       });
     } else if (sortBy === "name") {
@@ -287,7 +283,7 @@ export default function LiveLeaderboardPage() {
     filtered = filtered.map((team, index) => ({ ...team, rank: index + 1 }));
 
     setFilteredLeaderboard(filtered);
-  }, [leaderboard, selectedTeams, selectedGameTypes, minScore, maxScore, searchTeam, sortBy, activeTab, getDisplayScore, allTeams.length]);
+  }, [leaderboard, selectedTeams, selectedGameTypes, minScore, maxScore, searchTeam, sortBy, getDisplayScore, allTeams.length]);
 
   useEffect(() => {
     loadData();
@@ -343,21 +339,6 @@ export default function LiveLeaderboardPage() {
 
   const topThree = filteredLeaderboard.slice(0, 3);
   const rest = filteredLeaderboard.slice(3);
-
-  const tabs: Array<{
-    id: LeaderboardType;
-    label: string;
-    icon: React.ReactNode;
-  }> = [
-    { id: "overall", label: "Tổng", icon: <Trophy className="w-5 h-5" /> },
-    { id: "code", label: "Code", icon: <Code className="w-5 h-5" /> },
-    { id: "draw", label: "Vẽ", icon: <Palette className="w-5 h-5" /> },
-    { id: "rubik", label: "Rubik", icon: <Grid3x3 className="w-5 h-5" /> },
-    { id: "sudoku", label: "Sudoku", icon: <Calculator className="w-5 h-5" /> },
-    { id: "hanoi", label: "Hanoi", icon: <Hash className="w-5 h-5" /> },
-    { id: "typing", label: "Typing", icon: <Keyboard className="w-5 h-5" /> },
-    { id: "pattern", label: "Pattern", icon: <Grid3x3 className="w-5 h-5" /> },
-  ];
 
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-10 relative overflow-hidden">
@@ -610,30 +591,6 @@ export default function LiveLeaderboardPage() {
           )}
         </AnimatePresence>
 
-        {/* Category Tabs */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="flex flex-wrap justify-center gap-2 mb-10"
-        >
-          {tabs.map((tab) => (
-            <motion.button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className={`flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-3 rounded-xl font-medium transition-all text-sm sm:text-base ${
-                activeTab === tab.id
-                  ? "bg-neon-cyan/20 border-2 border-neon-cyan text-neon-cyan shadow-[0_0_20px_rgba(0,229,255,0.3)]"
-                  : "bg-background-secondary/50 border border-border text-foreground/50 hover:text-foreground/80 hover:border-neon-cyan/20"
-              }`}
-            >
-              {tab.icon}
-              <span className="hidden sm:inline">{tab.label}</span>
-            </motion.button>
-          ))}
-        </motion.div>
 
 
 
@@ -733,9 +690,7 @@ export default function LiveLeaderboardPage() {
               )}
             </p>
             <p className="text-xs sm:text-sm">
-              {activeTab === "overall"
-                ? "Tổng điểm"
-                : `Điểm ${tabs.find((t) => t.id === activeTab)?.label}`}
+              Tổng điểm
             </p>
           </div>
           <div className="text-center">
