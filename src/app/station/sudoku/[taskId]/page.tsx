@@ -274,7 +274,7 @@ export default function SudokuTaskPage() {
           <SudokuEngine
             taskId={task.id}
             difficulty={difficulty}
-            timeLimit={task.time_limit || 1800}
+            timeLimit={1200}
             onSubmit={handleComplete}
             onTimeUp={handleTimeUp}
           />

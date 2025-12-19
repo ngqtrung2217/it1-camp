@@ -377,10 +377,6 @@ function TaskCard({
 
           {/* Stats */}
           <div className="flex items-center gap-4 text-xs text-foreground/50">
-            <div className="flex items-center gap-1">
-              <Clock className="w-4 h-4" />
-              <span>{Math.floor((task.time_limit || 300) / 60)}m</span>
-            </div>
           </div>
 
           {/* Hover indicator */}
@@ -566,15 +562,10 @@ function RandomSelectionModal({
                             </h3>
                             <div className="flex items-center gap-4 mt-1 text-sm text-foreground/60">
                               <span className="flex items-center gap-1">
-                                <Clock className="w-4 h-4" />
-                                {Math.floor(
-                                  (selectedTask.time_limit || 300) / 60
-                                )}
-                                m
-                              </span>
-                              <span className="flex items-center gap-1">
                                 <Trophy className="w-4 h-4" />
-                                {taskScores[selectedTask.id] ? `${taskScores[selectedTask.id]} pts` : '0 pts'}
+                                {taskScores[selectedTask.id]
+                                  ? `${taskScores[selectedTask.id]} pts`
+                                  : "0 pts"}
                               </span>
                             </div>
                           </div>

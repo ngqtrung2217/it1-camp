@@ -14,7 +14,7 @@ import {
   Eye,
   Brain,
 } from "lucide-react";
-import { NeonButton, NeonCard } from "@/components/ui";
+import { NeonButton, NeonCard, BigTimer } from "@/components/ui";
 import { cn, playSound } from "@/lib/utils";
 
 // ================
@@ -82,6 +82,7 @@ export function PatternEngine({
   const [streak, setStreak] = useState(0);
   const [mistakesInStreak, setMistakesInStreak] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [grid, setGrid] = useState<Cell[]>(() =>
     Array.from({ length: TOTAL_CELLS }, (_, i) => ({ id: i, active: false }))
   );
@@ -106,28 +107,28 @@ export function PatternEngine({
     return Math.floor(basePoints + lengthBonus + streakBonus);
   }, [difficulty, PATTERN_LENGTH_START]);
 
-  // Track elapsed time and check time limit
+  // Track elapsed time
   useEffect(() => {
     if (gameState === "idle" || gameState === "complete" || isPaused) return;
 
     const timer = setInterval(() => {
-      setElapsedTime((prev) => {
-        const newTime = prev + 1;
-        // Check time limit - auto-complete when time is up
-        if (newTime >= timeLimit) {
-          setGameState("complete");
-          playSound?.("error");
-          onSubmit(newTime, correctCount);
-          if (onTimeUp) {
-            onTimeUp();
-          }
-        }
-        return newTime;
-      });
+      setElapsedTime((prev) => prev + 1);
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [gameState, isPaused, timeLimit, correctCount, onSubmit, onTimeUp]);
+  }, [gameState, isPaused]);
+
+  // Check time limit - auto-complete when time is up
+  useEffect(() => {
+    if (timeRemaining <= 0 && gameState !== "idle" && gameState !== "complete") {
+      setGameState("complete");
+      playSound?.("error");
+      onSubmit(elapsedTime, correctCount);
+      if (onTimeUp) {
+        onTimeUp();
+      }
+    }
+  }, [timeRemaining, gameState, correctCount, elapsedTime, onSubmit, onTimeUp, playSound]);
 
   // Generate new pattern
   const generatePattern = useCallback(() => {
@@ -304,8 +305,8 @@ export function PatternEngine({
   return (
     <div className="h-full flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
           <h2 className="text-xl font-bold text-neon-orange font-[family-name:var(--font-orbitron)]">
             Pattern Memory Challenge
           </h2>
@@ -313,6 +314,17 @@ export function PatternEngine({
             Watch the pattern and repeat it from memory
           </p>
         </div>
+        {gameState !== "idle" && gameState !== "complete" && (
+          <BigTimer
+            initialTime={timeLimit}
+            onTimeChange={setTimeRemaining}
+            autoStart={false}
+            isRunning={true}
+            className="scale-75 flex-shrink-0 w-[240px]"
+            size="md"
+            variant="orange"
+          />
+        )}
       </div>
 
       {/* Game area */}

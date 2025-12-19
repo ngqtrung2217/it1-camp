@@ -101,6 +101,7 @@ interface TaskFormData {
   description: string;
   difficulty: "easy" | "medium" | "hard";
   is_active: boolean;
+  time_limit?: number; // Time limit in seconds
   // Code specific
   test_cases?: {
     input: string;
@@ -134,6 +135,7 @@ const defaultFormData: TaskFormData = {
   description: "",
   difficulty: "medium",
   is_active: true,
+  time_limit: 300, // Default 5 minutes
   test_cases: [{ input: "", expected_output: "", is_hidden: false }],
   starter_code: "",
   reference_image_url: "",
@@ -328,6 +330,7 @@ export default function TaskManagementPage() {
       description: task.description || "",
       difficulty: task.difficulty,
       is_active: task.is_active ?? true,
+      time_limit: task.time_limit || 300,
       test_cases: task.assets?.test_cases || [
         { input: "", expected_output: "", is_hidden: false },
       ],
@@ -682,6 +685,29 @@ export default function TaskManagementPage() {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Time Limit (seconds)
+                    </label>
+                    <input
+                      type="number"
+                      value={formData.time_limit || 300}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          time_limit: parseInt(e.target.value) || 300,
+                        })
+                      }
+                      min="60"
+                      step="60"
+                      className="w-full px-4 py-2 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan"
+                      placeholder="e.g., 300 (5 minutes)"
+                    />
+                    <p className="text-xs text-foreground/60 mt-1">
+                      Common: 300s (5min), 600s (10min), 1200s (20min)
+                    </p>
                   </div>
                 </div>
 

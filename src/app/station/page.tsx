@@ -48,6 +48,7 @@ import {
   TeamService,
   DeviceService,
   EventSettingsService,
+  SessionService,
   logActivity,
 } from "@/lib/supabase-service";
 
@@ -668,12 +669,38 @@ export default function StationPage() {
     const refreshTeamScore = async () => {
       try {
         const updatedTeam = await TeamService.getById(team.id);
-        if (updatedTeam && updatedTeam.total_score !== team.total_score) {
-          setTeam(updatedTeam);
+        if (!updatedTeam) return;
+
+        // Calculate total_score from sessions like leaderboard does
+        const sessions = await SessionService.getAllWithTasks();
+        const teamSessions = sessions.filter(s => s.team_id === team.id);
+        
+        // Find best score for each task
+        const taskBestScores = new Map<string, number>();
+        for (const session of teamSessions) {
+          if (session.final_score && session.task_id) {
+            const currentBest = taskBestScores.get(session.task_id) || 0;
+            if (session.final_score > currentBest) {
+              taskBestScores.set(session.task_id, session.final_score);
+            }
+          }
+        }
+
+        // Sum all best scores
+        const calculatedTotal = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+
+        // Update team with calculated score
+        const teamWithCalculatedScore = {
+          ...updatedTeam,
+          total_score: calculatedTotal,
+        };
+
+        if (teamWithCalculatedScore.total_score !== team.total_score) {
+          setTeam(teamWithCalculatedScore);
           // Update localStorage as well
           localStorage.setItem(
             "selected_team_data",
-            JSON.stringify(updatedTeam)
+            JSON.stringify(teamWithCalculatedScore)
           );
         }
       } catch (error) {

@@ -196,10 +196,17 @@ export function HanoiEngine({
   const handleUndo = () => {
     if (history.length === 0) return;
 
+    // Get previous tower state from history
     const prevState = history[history.length - 1];
+    
+    // Restore towers and remove from history
     setTowers(prevState);
     setHistory((prev) => prev.slice(0, -1));
+    
+    // Always decrease moves by 1 when undoing
     setMoves((prev) => Math.max(0, prev - 1));
+    
+    playSound?.("error");
   };
 
   const handleComplete = (success: boolean) => {

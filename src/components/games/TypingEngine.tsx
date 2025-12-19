@@ -138,17 +138,34 @@ export function TypingEngine({
     };
   }, [gameState, isPaused, startTime, userInput, calculateStats]);
 
-  // Auto-scroll to current character
+  // Auto-scroll to current character with lookahead
   useEffect(() => {
     if (displayRef.current && currentCharIndex > 0) {
-      const currentChar = displayRef.current.querySelector(
-        `[data-index="${currentCharIndex}"]`
+      // Scroll to a position ahead of current character for better UX
+      // Show ~50 characters ahead when possible
+      const lookaheadIndex = Math.min(
+        currentCharIndex + 50,
+        textContent.length - 1
       );
-      if (currentChar) {
-        currentChar.scrollIntoView({ behavior: "smooth", block: "center" });
+      
+      const targetChar = displayRef.current.querySelector(
+        `[data-index="${lookaheadIndex}"]`
+      );
+      
+      if (targetChar) {
+        // Scroll so the lookahead character is near the bottom of viewport
+        targetChar.scrollIntoView({ behavior: "smooth", block: "end" });
+      } else {
+        // Fallback to current character if lookahead not found
+        const currentChar = displayRef.current.querySelector(
+          `[data-index="${currentCharIndex}"]`
+        );
+        if (currentChar) {
+          currentChar.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
       }
     }
-  }, [currentCharIndex]);
+  }, [currentCharIndex, textContent.length]);
 
   // Handle input change
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {

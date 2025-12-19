@@ -16,7 +16,7 @@ import {
   XCircle,
   Timer,
 } from "lucide-react";
-import { NeonButton, NeonCard } from "@/components/ui";
+import { NeonButton, NeonCard, BigTimer } from "@/components/ui";
 import { cn, playSound } from "@/lib/utils";
 
 // ================
@@ -241,6 +241,7 @@ export function MathEngine({
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
   const [elapsedTime, setElapsedTime] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [totalQuestions, setTotalQuestions] = useState(0);
@@ -314,7 +315,7 @@ export function MathEngine({
     return () => clearInterval(timer);
   }, [gameState, isPaused, difficulty, generateNewQuestion]);
 
-  // Track elapsed time - just for display, no overall time limit
+  // Track elapsed time and check time limit
   useEffect(() => {
     if (gameState !== "playing" && gameState !== "feedback") return;
     if (isPaused) return;
@@ -325,6 +326,14 @@ export function MathEngine({
 
     return () => clearInterval(timer);
   }, [gameState, isPaused]);
+
+  // Time up handler
+  useEffect(() => {
+    if (timeRemaining <= 0 && (gameState === "playing" || gameState === "feedback")) {
+      handleComplete();
+      if (onTimeUp) onTimeUp();
+    }
+  }, [timeRemaining, gameState, onTimeUp]);
 
   // Start game
   const handleStart = useCallback(() => {
@@ -456,8 +465,8 @@ export function MathEngine({
   return (
     <div className="h-full flex flex-col gap-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-4">
+        <div className="flex-1 min-w-0">
           <h2 className="text-xl font-bold text-neon-cyan font-[family-name:var(--font-orbitron)]">
             Quick Math Challenge
           </h2>
@@ -465,6 +474,17 @@ export function MathEngine({
             Solve math problems as fast as you can!
           </p>
         </div>
+        {gameState !== "idle" && (
+          <BigTimer
+            initialTime={timeLimit}
+            onTimeChange={setTimeRemaining}
+            autoStart={false}
+            isRunning={gameState === "playing" || gameState === "feedback"}
+            className="scale-75 flex-shrink-0 w-[240px]"
+            size="md"
+            variant="yellow"
+          />
+        )}
       </div>
 
       {/* Game area */}
