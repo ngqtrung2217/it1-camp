@@ -314,31 +314,17 @@ export function MathEngine({
     return () => clearInterval(timer);
   }, [gameState, isPaused, difficulty, generateNewQuestion]);
 
-  // Track elapsed time - auto submit when time is up
+  // Track elapsed time - just for display, no overall time limit
   useEffect(() => {
     if (gameState !== "playing" && gameState !== "feedback") return;
     if (isPaused) return;
 
     const timer = setInterval(() => {
-      setElapsedTime((prev) => {
-        if (prev + 1 >= timeLimit) {
-          // Auto-submit when time is up
-          setGameState("complete");
-          if (feedbackTimeoutRef.current) {
-            clearTimeout(feedbackTimeoutRef.current);
-          }
-          // Call onSubmit with current results - only award points if correctCount >= 5
-          const finalCorrectCount = correctCount >= 5 ? correctCount : 0;
-          onSubmit(prev + 1, finalCorrectCount);
-          onTimeUp?.();
-          return prev + 1;
-        }
-        return prev + 1;
-      });
+      setElapsedTime((prev) => prev + 1);
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [gameState, isPaused, timeLimit, onTimeUp, onSubmit, correctCount]);
+  }, [gameState, isPaused]);
 
   // Start game
   const handleStart = useCallback(() => {

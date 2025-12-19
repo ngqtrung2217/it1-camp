@@ -262,29 +262,12 @@ export default function MathTaskPage() {
         >
           <MathEngine
             taskId={task.id}
-            timeLimit={task.time_limit || 300}
+            timeLimit={999999}
             difficulty={task.difficulty || "medium"}
             onSubmit={handleSubmit}
             onCorrect={handleCorrect}
             onTimeUp={async () => {
-              if (!session) return;
-
-              toast.error("Time is up!");
-
-              await SessionService.update(session.id, {
-                submission_data: JSON.stringify({
-                  correctCount: 0,
-                  time: task.time_limit || 300,
-                  completed: false,
-                  totalPointsEarned,
-                }),
-                status: "completed",
-                end_time: new Date().toISOString(),
-                final_score: totalPointsEarned,
-              });
-
-              setFinalScore(totalPointsEarned);
-              router.push(`/scoring?sessionId=${session.id}`);
+              // No longer called - no overall time limit
             }}
           />
         </motion.div>
