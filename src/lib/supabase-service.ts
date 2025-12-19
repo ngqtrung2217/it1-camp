@@ -1249,18 +1249,44 @@ export const TeamService = {
     }
 
     const breakdown: Record<string, number> = {};
+    const taskBestScores = new Map<string, number>(); // task_id -> best_score
 
+    // Find best score per task
     for (const session of sessions || []) {
       const taskType = (session as any).tasks?.type;
-      if (!taskType) continue;
+      const taskId = session.task_id;
+      if (!taskType || !taskId) continue;
 
       // Skip rubik if excludeRubik is true
       if (excludeRubik && taskType === "rubik") continue;
 
+      // Track best score for this task
+      const currentBest = taskBestScores.get(taskId) || 0;
+      if (session.final_score && session.final_score > currentBest) {
+        taskBestScores.set(taskId, session.final_score);
+      }
+    }
+
+    // Group best scores by task type
+    const sessionMap = new Map<string, any>();
+    for (const session of sessions || []) {
+      const taskType = (session as any).tasks?.type;
+      const taskId = session.task_id;
+      if (!taskType || !taskId) continue;
+
+      if (!sessionMap.has(taskId)) {
+        sessionMap.set(taskId, session);
+      }
+    }
+
+    for (const [taskId, session] of sessionMap.entries()) {
+      const taskType = (session as any).tasks?.type;
+      const bestScore = taskBestScores.get(taskId) || 0;
+      
       if (!breakdown[taskType]) {
         breakdown[taskType] = 0;
       }
-      breakdown[taskType] += session.final_score || 0;
+      breakdown[taskType] += bestScore;
     }
 
     return breakdown;
