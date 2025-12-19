@@ -199,36 +199,36 @@ export function BigTimer({
       : "text-2xl md:text-3xl";
 
   return (
-    <div className={cn("flex flex-col items-center gap-4", className)}>
+    <div className={cn("flex flex-col items-center gap-4 min-w-fit", className)}>
       <div
         className={cn(
           "flex items-center gap-2 font-[family-name:var(--font-orbitron)]",
           colorClass
         )}
       >
-        <div className="flex flex-col items-center">
-          <span className={cn(sizeClass, "tabular-nums")}>
+        <div className="flex flex-col items-center min-w-[60px]">
+          <span className={cn(sizeClass, "tabular-nums w-full text-center")}>
             {hours.toString().padStart(2, "0")}
           </span>
-          <span className="text-xs text-foreground/50 uppercase tracking-widest">
+          <span className="text-xs text-foreground/50 uppercase tracking-widest whitespace-nowrap">
             Hours
           </span>
         </div>
         <span className={cn(colonSize, "animate-pulse")}>:</span>
-        <div className="flex flex-col items-center">
-          <span className={cn(sizeClass, "tabular-nums")}>
+        <div className="flex flex-col items-center min-w-[80px]">
+          <span className={cn(sizeClass, "tabular-nums w-full text-center")}>
             {minutes.toString().padStart(2, "0")}
           </span>
-          <span className="text-xs text-foreground/50 uppercase tracking-widest">
+          <span className="text-xs text-foreground/50 uppercase tracking-widest whitespace-nowrap">
             Minutes
           </span>
         </div>
         <span className={cn(colonSize, "animate-pulse")}>:</span>
-        <div className="flex flex-col items-center">
-          <span className={cn(sizeClass, "tabular-nums")}>
+        <div className="flex flex-col items-center min-w-[80px]">
+          <span className={cn(sizeClass, "tabular-nums w-full text-center")}>
             {secs.toString().padStart(2, "0")}
           </span>
-          <span className="text-xs text-foreground/50 uppercase tracking-widest">
+          <span className="text-xs text-foreground/50 uppercase tracking-widest whitespace-nowrap">
             Seconds
           </span>
         </div>
