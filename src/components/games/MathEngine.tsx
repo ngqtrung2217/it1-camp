@@ -548,38 +548,6 @@ export function MathEngine({
             </div>
           </NeonCard>
 
-          {/* Timer */}
-          <NeonCard className="p-4">
-            <div className="flex items-center justify-between">
-              <span className="text-foreground/60 text-sm flex items-center gap-1">
-                <Timer className="w-4 h-4" />
-                Time Left
-              </span>
-              <span
-                className={cn(
-                  "text-2xl font-bold tabular-nums",
-                  remainingTime <= 30
-                    ? "text-neon-red animate-pulse"
-                    : "text-neon-cyan"
-                )}
-              >
-                {Math.floor(remainingTime / 60)}:
-                {String(remainingTime % 60).padStart(2, "0")}
-              </span>
-            </div>
-            <div className="mt-2 h-2 bg-foreground/10 rounded-full overflow-hidden">
-              <motion.div
-                className={cn(
-                  "h-full rounded-full",
-                  remainingTime <= 30 ? "bg-neon-red" : "bg-neon-cyan"
-                )}
-                initial={{ width: "100%" }}
-                animate={{ width: `${(remainingTime / timeLimit) * 100}%` }}
-                transition={{ duration: 0.5 }}
-              />
-            </div>
-          </NeonCard>
-
           {/* Controls */}
           <div className="flex gap-2">
             {gameState !== "idle" && gameState !== "complete" && (
