@@ -245,16 +245,74 @@ export function MathEngine({
   const [isCorrect, setIsCorrect] = useState<boolean | null>(null);
   const [totalQuestions, setTotalQuestions] = useState(0);
   const [currentLevel, setCurrentLevel] = useState(1);
+  const [questionTimeLeft, setQuestionTimeLeft] = useState(0);
   const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Calculate points for current level with streak bonus
-  const calculatePoints = (level: number, currentStreak: number) => {
+  // Time limit per question based on difficulty
+  const getQuestionTimeLimit = (diff: "easy" | "medium" | "hard") => {
+    switch (diff) {
+      case "easy":
+        return 10;
+      case "medium":
+        return 20;
+      case "hard":
+        return 30;
+      default:
+        return 15;
+    }
+  };
+
+  // Calculate points for current level with streak bonus and difficulty
+  const calculatePoints = (level: number, currentStreak: number, diff: "easy" | "medium" | "hard") => {
+    // Difficulty multiplier
+    const difficultyMultiplier = diff === "easy" ? 1 : diff === "medium" ? 1.5 : 2;
     // Base points: 10 + (level - 1) * 5 (so level 1 = 10, level 2 = 15, level 3 = 20, etc.)
-    const basePoints = 10 + (level - 1) * 5;
+    const basePoints = (10 + (level - 1) * 5) * difficultyMultiplier;
     // Streak bonus: +2 per streak (max 20)
     const streakBonus = Math.min(currentStreak * 2, 20);
-    return basePoints + streakBonus;
+    return Math.floor(basePoints + streakBonus);
   };
+
+  // Generate new question
+  const generateNewQuestion = useCallback(() => {
+    const question = generateQuestion(difficulty);
+    setCurrentQuestion(question);
+    setQuestionNumber((prev) => prev + 1);
+    setTotalQuestions((prev) => prev + 1);
+    setSelectedAnswer(null);
+    setIsCorrect(null);
+    setQuestionTimeLeft(getQuestionTimeLimit(difficulty));
+    setGameState("playing");
+  }, [difficulty]);
+
+  // Track question time - auto mark wrong when time up
+  useEffect(() => {
+    if (gameState !== "playing") return;
+    if (isPaused) return;
+
+    const timer = setInterval(() => {
+      setQuestionTimeLeft((prev) => {
+        if (prev <= 1) {
+          // Time's up for this question - auto mark as wrong
+          playSound?.("error");
+          setStreak(0);
+          setCurrentLevel((prev) => Math.max(1, prev - 1));
+          setIsCorrect(false);
+          setGameState("feedback");
+          
+          // Move to next question
+          feedbackTimeoutRef.current = setTimeout(() => {
+            generateNewQuestion();
+          }, 1000);
+          
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [gameState, isPaused, difficulty, generateNewQuestion]);
 
   // Track elapsed time - auto submit when time is up
   useEffect(() => {
@@ -281,17 +339,6 @@ export function MathEngine({
 
     return () => clearInterval(timer);
   }, [gameState, isPaused, timeLimit, onTimeUp, onSubmit, correctCount]);
-
-  // Generate new question
-  const generateNewQuestion = useCallback(() => {
-    const question = generateQuestion(difficulty);
-    setCurrentQuestion(question);
-    setQuestionNumber((prev) => prev + 1);
-    setTotalQuestions((prev) => prev + 1);
-    setSelectedAnswer(null);
-    setIsCorrect(null);
-    setGameState("playing");
-  }, [difficulty]);
 
   // Start game
   const handleStart = useCallback(() => {
@@ -322,8 +369,8 @@ export function MathEngine({
         setStreak(newStreak);
         if (newStreak > bestStreak) setBestStreak(newStreak);
 
-        // Calculate and award points immediately
-        const points = calculatePoints(currentLevel, newStreak);
+        // Calculate and award points immediately using difficulty
+        const points = calculatePoints(currentLevel, newStreak, difficulty);
         onCorrect?.(points, currentLevel, newStreak);
 
         // Increase level every 3 correct answers
@@ -509,7 +556,7 @@ export function MathEngine({
                   Next Correct
                 </span>
                 <span className="text-lg font-bold text-neon-yellow">
-                  +{calculatePoints(currentLevel, streak + 1)} pts
+                  +{calculatePoints(currentLevel, streak + 1, difficulty)} pts
                 </span>
               </div>
             </div>
@@ -656,6 +703,19 @@ export function MathEngine({
                       <div className="flex items-center justify-center gap-2 mb-4">
                         <Brain className="w-6 h-6 text-neon-cyan" />
                         <span className="text-foreground/60">Solve:</span>
+                      </div>
+                      {/* Question Timer */}
+                      <div className="flex items-center justify-center gap-2 mb-4">
+                        <Timer className={cn(
+                          "w-5 h-5",
+                          questionTimeLeft <= 3 ? "text-neon-red animate-pulse" : "text-neon-yellow"
+                        )} />
+                        <span className={cn(
+                          "text-2xl font-bold font-mono",
+                          questionTimeLeft <= 3 ? "text-neon-red animate-pulse" : "text-neon-yellow"
+                        )}>
+                          {questionTimeLeft}s
+                        </span>
                       </div>
                       <div className="text-4xl md:text-5xl font-bold text-white font-mono mb-8 px-6 py-4 bg-foreground/5 rounded-xl border border-foreground/10">
                         {currentQuestion?.expression} = ?
