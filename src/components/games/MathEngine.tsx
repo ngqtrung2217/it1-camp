@@ -249,24 +249,34 @@ export function MathEngine({
   const [questionTimeLeft, setQuestionTimeLeft] = useState(0);
   const feedbackTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Time limit per question based on difficulty
-  const getQuestionTimeLimit = (diff: "easy" | "medium" | "hard") => {
-    switch (diff) {
-      case "easy":
-        return 10;
-      case "medium":
-        return 20;
-      case "hard":
-        return 30;
-      default:
-        return 15;
-    }
+  // Time limit per question based on difficulty and streak
+  // Higher streak = less time (harder), but with a minimum time
+  const getQuestionTimeLimit = (
+    diff: "easy" | "medium" | "hard",
+    currentStreak: number = 0
+  ) => {
+    const baseTime =
+      {
+        easy: 10,
+        medium: 20,
+        hard: 30,
+      }[diff] || 15;
+
+    const minTime = 5; // Minimum 5 seconds
+    // Reduce time by 0.5 seconds per streak, but not below minimum
+    const timeWithStreak = Math.max(minTime, baseTime - currentStreak * 0.5);
+    return Math.ceil(timeWithStreak);
   };
 
   // Calculate points for current level with streak bonus and difficulty
-  const calculatePoints = (level: number, currentStreak: number, diff: "easy" | "medium" | "hard") => {
+  const calculatePoints = (
+    level: number,
+    currentStreak: number,
+    diff: "easy" | "medium" | "hard"
+  ) => {
     // Difficulty multiplier
-    const difficultyMultiplier = diff === "easy" ? 1 : diff === "medium" ? 1.5 : 2;
+    const difficultyMultiplier =
+      diff === "easy" ? 1 : diff === "medium" ? 1.5 : 2;
     // Base points: 10 + (level - 1) * 5 (so level 1 = 10, level 2 = 15, level 3 = 20, etc.)
     const basePoints = (10 + (level - 1) * 5) * difficultyMultiplier;
     // Streak bonus: +2 per streak (max 20)
@@ -282,9 +292,9 @@ export function MathEngine({
     setTotalQuestions((prev) => prev + 1);
     setSelectedAnswer(null);
     setIsCorrect(null);
-    setQuestionTimeLeft(getQuestionTimeLimit(difficulty));
+    setQuestionTimeLeft(getQuestionTimeLimit(difficulty, streak));
     setGameState("playing");
-  }, [difficulty]);
+  }, [difficulty, streak]);
 
   // Track question time - auto mark wrong when time up
   useEffect(() => {
@@ -300,12 +310,12 @@ export function MathEngine({
           setCurrentLevel((prev) => Math.max(1, prev - 1));
           setIsCorrect(false);
           setGameState("feedback");
-          
+
           // Move to next question
           feedbackTimeoutRef.current = setTimeout(() => {
             generateNewQuestion();
           }, 1000);
-          
+
           return 0;
         }
         return prev - 1;
@@ -329,7 +339,10 @@ export function MathEngine({
 
   // Time up handler
   useEffect(() => {
-    if (timeRemaining <= 0 && (gameState === "playing" || gameState === "feedback")) {
+    if (
+      timeRemaining <= 0 &&
+      (gameState === "playing" || gameState === "feedback")
+    ) {
       handleComplete();
       if (onTimeUp) onTimeUp();
     }
@@ -680,14 +693,22 @@ export function MathEngine({
                       </div>
                       {/* Question Timer */}
                       <div className="flex items-center justify-center gap-2 mb-4">
-                        <Timer className={cn(
-                          "w-5 h-5",
-                          questionTimeLeft <= 3 ? "text-neon-red animate-pulse" : "text-neon-yellow"
-                        )} />
-                        <span className={cn(
-                          "text-2xl font-bold font-mono",
-                          questionTimeLeft <= 3 ? "text-neon-red animate-pulse" : "text-neon-yellow"
-                        )}>
+                        <Timer
+                          className={cn(
+                            "w-5 h-5",
+                            questionTimeLeft <= 3
+                              ? "text-neon-red animate-pulse"
+                              : "text-neon-yellow"
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            "text-2xl font-bold font-mono",
+                            questionTimeLeft <= 3
+                              ? "text-neon-red animate-pulse"
+                              : "text-neon-yellow"
+                          )}
+                        >
                           {questionTimeLeft}s
                         </span>
                       </div>

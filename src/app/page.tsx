@@ -32,7 +32,7 @@ import {
   MatrixRain,
   CircuitPattern,
 } from "@/components/ui";
-import { TeamService } from "@/lib/supabase-service";
+import { TeamService, SessionService } from "@/lib/supabase-service";
 import type { Team } from "@/types/database";
 
 // ================
@@ -518,8 +518,55 @@ export default function HomePage() {
   useEffect(() => {
     const loadLeaderboard = async () => {
       try {
-        const teams = await TeamService.getAll();
-        const sorted = teams
+        const [teams, sessions] = await Promise.all([
+          TeamService.getAll(),
+          SessionService.getAllWithTasks(),
+        ]);
+
+        // Calculate best score per task, grouped by task_type
+        const teamTaskBestScores = new Map<string, Map<string, number>>();
+        const teamGameScores = new Map<string, Record<string, number>>();
+
+        for (const team of teams) {
+          teamTaskBestScores.set(team.id, new Map());
+          teamGameScores.set(team.id, {});
+        }
+
+        // Find best score for each team-task combination
+        for (const session of sessions) {
+          if (session.final_score && session.task_id) {
+            const taskBestScores = teamTaskBestScores.get(session.team_id);
+            if (taskBestScores) {
+              const currentBest = taskBestScores.get(session.task_id) || 0;
+              if (session.final_score > currentBest) {
+                taskBestScores.set(session.task_id, session.final_score);
+              }
+            }
+          }
+        }
+
+        // Group by task_type and sum best scores
+        for (const [teamId, taskBestScores] of teamTaskBestScores.entries()) {
+          const teamScores = teamGameScores.get(teamId) || {};
+
+          for (const [taskId, bestScore] of taskBestScores.entries()) {
+            const session = sessions.find(s => s.task_id === taskId && s.task_type);
+            if (session && session.task_type) {
+              teamScores[session.task_type] = (teamScores[session.task_type] || 0) + bestScore;
+            }
+          }
+
+          teamGameScores.set(teamId, teamScores);
+        }
+
+        // Create teams with calculated total scores
+        const teamsWithScores = teams.map((team) => {
+          const gameScores = teamGameScores.get(team.id) || {};
+          const total_score = Object.values(gameScores).reduce((sum, score) => sum + score, 0);
+          return { ...team, total_score };
+        });
+
+        const sorted = teamsWithScores
           .sort((a, b) => (b.total_score || 0) - (a.total_score || 0))
           .slice(0, 5)
           .map((team, index) => ({ ...team, rank: index + 1 }));
