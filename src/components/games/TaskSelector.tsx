@@ -376,8 +376,7 @@ function TaskCard({
           </p>
 
           {/* Stats */}
-          <div className="flex items-center gap-4 text-xs text-foreground/50">
-          </div>
+          <div className="flex items-center gap-4 text-xs text-foreground/50"></div>
 
           {/* Hover indicator */}
           <motion.div

@@ -1143,7 +1143,10 @@ export const TeamService = {
     }
 
     // Sum all best scores
-    const total = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+    const total = Array.from(taskBestScores.values()).reduce(
+      (sum, score) => sum + score,
+      0
+    );
     return total;
   },
 
@@ -1282,7 +1285,7 @@ export const TeamService = {
     for (const [taskId, session] of sessionMap.entries()) {
       const taskType = (session as any).tasks?.type;
       const bestScore = taskBestScores.get(taskId) || 0;
-      
+
       if (!breakdown[taskType]) {
         breakdown[taskType] = 0;
       }

@@ -147,11 +147,11 @@ export function TypingEngine({
         currentCharIndex + 50,
         textContent.length - 1
       );
-      
+
       const targetChar = displayRef.current.querySelector(
         `[data-index="${lookaheadIndex}"]`
       );
-      
+
       if (targetChar) {
         // Scroll so the lookahead character is near the bottom of viewport
         targetChar.scrollIntoView({ behavior: "smooth", block: "end" });

@@ -673,8 +673,8 @@ export default function StationPage() {
 
         // Calculate total_score from sessions like leaderboard does
         const sessions = await SessionService.getAllWithTasks();
-        const teamSessions = sessions.filter(s => s.team_id === team.id);
-        
+        const teamSessions = sessions.filter((s) => s.team_id === team.id);
+
         // Find best score for each task
         const taskBestScores = new Map<string, number>();
         for (const session of teamSessions) {
@@ -687,7 +687,10 @@ export default function StationPage() {
         }
 
         // Sum all best scores
-        const calculatedTotal = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+        const calculatedTotal = Array.from(taskBestScores.values()).reduce(
+          (sum, score) => sum + score,
+          0
+        );
 
         // Update team with calculated score
         const teamWithCalculatedScore = {

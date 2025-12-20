@@ -128,7 +128,8 @@ export default function MinesweeperTaskPage() {
       const timeLimit = task.time_limit || 600;
 
       // Difficulty multiplier
-      const difficultyMultiplier = task.difficulty === "easy" ? 1 : task.difficulty === "medium" ? 1.5 : 2;
+      const difficultyMultiplier =
+        task.difficulty === "easy" ? 1 : task.difficulty === "medium" ? 1.5 : 2;
 
       let score = 0;
 

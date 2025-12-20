@@ -140,7 +140,8 @@ export default function RubikTaskPage() {
       const actualSolved = isTimeout ? false : solved;
 
       // Difficulty multiplier
-      const difficultyMultiplier = task.difficulty === "easy" ? 1 : task.difficulty === "medium" ? 1.5 : 2;
+      const difficultyMultiplier =
+        task.difficulty === "easy" ? 1 : task.difficulty === "medium" ? 1.5 : 2;
 
       // Score: Based on time and efficiency
       // Base score: 800 if solved, else 0
@@ -148,7 +149,9 @@ export default function RubikTaskPage() {
       const timeRatio = Math.max(0, (timeLimit - time) / timeLimit);
 
       const baseScore = actualSolved ? 800 * difficultyMultiplier : 0;
-      const timeBonus = actualSolved ? Math.round(timeRatio * 200 * difficultyMultiplier) : 0;
+      const timeBonus = actualSolved
+        ? Math.round(timeRatio * 200 * difficultyMultiplier)
+        : 0;
       const score = Math.floor(baseScore + timeBonus);
 
       await SessionService.update(session.id, {

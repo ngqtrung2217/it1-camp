@@ -198,14 +198,14 @@ export function HanoiEngine({
 
     // Get previous tower state from history
     const prevState = history[history.length - 1];
-    
+
     // Restore towers and remove from history
     setTowers(prevState);
     setHistory((prev) => prev.slice(0, -1));
-    
+
     // Always decrease moves by 1 when undoing
     setMoves((prev) => Math.max(0, prev - 1));
-    
+
     playSound?.("error");
   };
 
@@ -213,7 +213,8 @@ export function HanoiEngine({
     setGameState("complete");
 
     // Difficulty multiplier
-    const difficultyMultiplier = difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
+    const difficultyMultiplier =
+      difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
 
     // Stricter scoring:
     // Success: Base 500 + Efficiency bonus (up to 400) + Time bonus (up to 100)
@@ -227,11 +228,16 @@ export function HanoiEngine({
       // Efficiency bonus - heavily penalize extra moves
       // Perfect (minMoves) = 400 bonus, every extra move loses 20 points
       const extraMoves = Math.max(0, moves - minMoves);
-      const efficiencyBonus = Math.max(0, 400 * difficultyMultiplier - extraMoves * 20);
+      const efficiencyBonus = Math.max(
+        0,
+        400 * difficultyMultiplier - extraMoves * 20
+      );
       score += efficiencyBonus;
 
       // Time bonus - small bonus for fast completion
-      const timeBonus = Math.floor((timeRemaining / timeLimit) * 100 * difficultyMultiplier);
+      const timeBonus = Math.floor(
+        (timeRemaining / timeLimit) * 100 * difficultyMultiplier
+      );
       score += timeBonus;
     } else {
       // Failed - only partial credit based on progress, max 200

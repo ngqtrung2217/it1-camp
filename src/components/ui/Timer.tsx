@@ -199,7 +199,9 @@ export function BigTimer({
       : "text-2xl md:text-3xl";
 
   return (
-    <div className={cn("flex flex-col items-center gap-4 min-w-fit", className)}>
+    <div
+      className={cn("flex flex-col items-center gap-4 min-w-fit", className)}
+    >
       <div
         className={cn(
           "flex items-center gap-2 font-[family-name:var(--font-orbitron)]",

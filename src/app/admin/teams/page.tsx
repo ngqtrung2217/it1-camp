@@ -99,8 +99,11 @@ export default function TeamManagementPage() {
 
       // Calculate total_score for each team from their best scores per task
       const teamsWithCalculatedScores = teamsData.map((team) => {
-        const teamSessions = allSessions.filter((s) => s.team_id === team.id && s.status === 'completed' && s.final_score);
-        
+        const teamSessions = allSessions.filter(
+          (s) =>
+            s.team_id === team.id && s.status === "completed" && s.final_score
+        );
+
         // Get best score per task
         const taskBestScores = new Map<string, number>();
         for (const session of teamSessions) {
@@ -113,7 +116,9 @@ export default function TeamManagementPage() {
         }
 
         // Sum all best scores
-        const calculated_total_score = Array.from(taskBestScores.values()).reduce((sum, score) => sum + score, 0);
+        const calculated_total_score = Array.from(
+          taskBestScores.values()
+        ).reduce((sum, score) => sum + score, 0);
 
         return {
           ...team,

@@ -1216,18 +1216,23 @@ export default function TaskManagementPage() {
                         }
                         className="w-full px-4 py-3 bg-background-secondary border border-border rounded-lg focus:border-neon-cyan text-lg"
                       >
-                        <option value="easy">Easy (Single operation, numbers &lt; 50)</option>
-                        <option value="medium">Medium (Multiple operations, numbers &lt; 100)</option>
-                        <option value="hard">Hard (Complex expressions, numbers &lt; 500)</option>
+                        <option value="easy">
+                          Easy (Single operation, numbers &lt; 50)
+                        </option>
+                        <option value="medium">
+                          Medium (Multiple operations, numbers &lt; 100)
+                        </option>
+                        <option value="hard">
+                          Hard (Complex expressions, numbers &lt; 500)
+                        </option>
                       </select>
                     </div>
                     <div className="p-4 bg-neon-cyan/10 border border-neon-cyan/30 rounded-lg">
                       <p className="text-sm text-foreground/70">
-                        <strong className="text-neon-cyan">
-                          Quick Math:
-                        </strong>{" "}
-                        Players solve math problems with 4 answer choices. Supports
-                        +, -, ×, ÷ operations. Build streaks for bonus points!
+                        <strong className="text-neon-cyan">Quick Math:</strong>{" "}
+                        Players solve math problems with 4 answer choices.
+                        Supports +, -, ×, ÷ operations. Build streaks for bonus
+                        points!
                       </p>
                     </div>
                   </>
@@ -1265,13 +1270,21 @@ export default function TaskManagementPage() {
                         <input
                           type="number"
                           min={1}
-                          max={Math.floor(((formData.grid_size || 9) * (formData.grid_size || 9)) / 3)}
+                          max={Math.floor(
+                            ((formData.grid_size || 9) *
+                              (formData.grid_size || 9)) /
+                              3
+                          )}
                           value={formData.mine_count}
                           onChange={(e) =>
                             setFormData({
                               ...formData,
                               mine_count: Math.min(
-                                Math.floor(((formData.grid_size || 9) * (formData.grid_size || 9)) / 3),
+                                Math.floor(
+                                  ((formData.grid_size || 9) *
+                                    (formData.grid_size || 9)) /
+                                    3
+                                ),
                                 Math.max(1, parseInt(e.target.value) || 10)
                               ),
                             })
@@ -1287,14 +1300,18 @@ export default function TaskManagementPage() {
                       </span>{" "}
                       | Mine density:{" "}
                       <span className="text-neon-red font-bold">
-                        {Math.round(((formData.mine_count || 10) / ((formData.grid_size || 9) * (formData.grid_size || 9))) * 100)}%
+                        {Math.round(
+                          ((formData.mine_count || 10) /
+                            ((formData.grid_size || 9) *
+                              (formData.grid_size || 9))) *
+                            100
+                        )}
+                        %
                       </span>
                     </p>
                     <div className="p-4 bg-neon-red/10 border border-neon-red/30 rounded-lg">
                       <p className="text-sm text-foreground/70">
-                        <strong className="text-neon-red">
-                          Minesweeper:
-                        </strong>{" "}
+                        <strong className="text-neon-red">Minesweeper:</strong>{" "}
                         Classic minesweeper game. Left click to reveal cells,
                         right click to flag. Clear all safe cells to win!
                       </p>

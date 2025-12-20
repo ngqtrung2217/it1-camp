@@ -340,14 +340,17 @@ export function SudokuEngine({
         const newMistakes = mistakes + 1;
         setMistakes(newMistakes);
         playSound("error");
-        
+
         // Auto-submit with 0 score if mistakes exceed limit
         if (newMistakes >= 3) {
           setBoard(newBoard);
           setTimeout(() => {
             // Use 0 score directly when max mistakes reached
             setGameState("complete");
-            onSubmit(0, timeElapsed, false, { mistakes: newMistakes, hintsUsed: hintsUsed });
+            onSubmit(0, timeElapsed, false, {
+              mistakes: newMistakes,
+              hintsUsed: hintsUsed,
+            });
             playSound("error");
           }, 500);
           return;
@@ -419,7 +422,7 @@ export function SudokuEngine({
     newBoard[row][col].notes = [];
     newBoard[row][col].isError = false;
     setBoard(newBoard);
-    
+
     const newHintsUsed = hintsUsed + 1;
     setHintsUsed(newHintsUsed);
     playSound("success");
@@ -432,11 +435,16 @@ export function SudokuEngine({
     }
   };
 
-  const handleCompleteWithStats = (success: boolean, finalMistakes: number, finalHintsUsed: number) => {
+  const handleCompleteWithStats = (
+    success: boolean,
+    finalMistakes: number,
+    finalHintsUsed: number
+  ) => {
     setGameState("complete");
 
     // Difficulty multiplier
-    const difficultyMultiplier = difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
+    const difficultyMultiplier =
+      difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
 
     // Calculate score: base 1000, -50 per mistake, -100 per hint, time bonus
     let score = 1000 * difficultyMultiplier;
@@ -447,7 +455,9 @@ export function SudokuEngine({
       // Time bonus: up to 500 points for fast completion
       const timeBonus = Math.max(
         0,
-        Math.floor(((timeLimit - timeElapsed) / timeLimit) * 500 * difficultyMultiplier)
+        Math.floor(
+          ((timeLimit - timeElapsed) / timeLimit) * 500 * difficultyMultiplier
+        )
       );
       score += timeBonus;
     } else {
@@ -458,7 +468,10 @@ export function SudokuEngine({
 
     playSound(success ? "success" : "error");
     // Pass stats along with score
-    onSubmit(score, timeElapsed, success, { mistakes: finalMistakes, hintsUsed: finalHintsUsed });
+    onSubmit(score, timeElapsed, success, {
+      mistakes: finalMistakes,
+      hintsUsed: finalHintsUsed,
+    });
   };
 
   const handleComplete = (success: boolean) => {

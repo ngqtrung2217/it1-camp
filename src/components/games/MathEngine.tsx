@@ -262,7 +262,7 @@ export function MathEngine({
         hard: 30,
       }[diff] || 15;
 
-    const minTime = 5; // Minimum 5 seconds
+    const minTime = 3; // Minimum 3 seconds
     // Reduce time by 0.5 seconds per streak, but not below minimum
     const timeWithStreak = Math.max(minTime, baseTime - currentStreak * 0.5);
     return Math.ceil(timeWithStreak);
@@ -277,10 +277,10 @@ export function MathEngine({
     // Difficulty multiplier
     const difficultyMultiplier =
       diff === "easy" ? 1 : diff === "medium" ? 1.5 : 2;
-    // Base points: 10 + (level - 1) * 5 (so level 1 = 10, level 2 = 15, level 3 = 20, etc.)
-    const basePoints = (10 + (level - 1) * 5) * difficultyMultiplier;
-    // Streak bonus: +2 per streak (max 20)
-    const streakBonus = Math.min(currentStreak * 2, 20);
+    // Base points: 3 + (level - 1) (so level 1 = 3, level 2 = 4, level 3 = 5, etc.)
+    const basePoints = (3 + (level - 1) * 1) * difficultyMultiplier;
+    // Streak bonus: +1 per streak (max 10)
+    const streakBonus = Math.min(currentStreak * 1, 10);
     return Math.floor(basePoints + streakBonus);
   };
 
@@ -456,18 +456,18 @@ export function MathEngine({
   };
 
   // Calculate score - minimal scoring
-  // Base: 10 points per correct answer (was 25)
-  // Penalty: -3 points per wrong answer (was -8)
-  // Time bonus: up to 15 points for fast completion (was 40)
-  // Streak bonus: 1 point per streak length (was 3)
+  // Base: 5 points per correct answer
+  // Penalty: -1 point per wrong answer
+  // Time bonus: up to 10 points for fast completion
+  // Streak bonus: 1 point per streak length
   const calculateScore = () => {
     if (totalQuestions === 0) return 0;
     const wrongCount = totalQuestions - correctCount;
-    const baseScore = correctCount * 10;
-    const penalty = wrongCount * 3;
+    const baseScore = correctCount * 5;
+    const penalty = wrongCount * 1;
     const timeBonus = Math.max(
       0,
-      Math.floor((1 - elapsedTime / timeLimit) * 15)
+      Math.floor((1 - elapsedTime / timeLimit) * 10)
     );
     const streakBonus = bestStreak * 1;
     return Math.max(0, baseScore - penalty + timeBonus + streakBonus);

@@ -550,9 +550,12 @@ export default function HomePage() {
           const teamScores = teamGameScores.get(teamId) || {};
 
           for (const [taskId, bestScore] of taskBestScores.entries()) {
-            const session = sessions.find(s => s.task_id === taskId && s.task_type);
+            const session = sessions.find(
+              (s) => s.task_id === taskId && s.task_type
+            );
             if (session && session.task_type) {
-              teamScores[session.task_type] = (teamScores[session.task_type] || 0) + bestScore;
+              teamScores[session.task_type] =
+                (teamScores[session.task_type] || 0) + bestScore;
             }
           }
 
@@ -562,7 +565,10 @@ export default function HomePage() {
         // Create teams with calculated total scores
         const teamsWithScores = teams.map((team) => {
           const gameScores = teamGameScores.get(team.id) || {};
-          const total_score = Object.values(gameScores).reduce((sum, score) => sum + score, 0);
+          const total_score = Object.values(gameScores).reduce(
+            (sum, score) => sum + score,
+            0
+          );
           return { ...team, total_score };
         });
 

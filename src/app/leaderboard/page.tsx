@@ -74,21 +74,25 @@ const Confetti = ({ x, y, color }: { x: number; y: number; color: string }) => {
 
 export default function LiveLeaderboardPage() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-  const [filteredLeaderboard, setFilteredLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [filteredLeaderboard, setFilteredLeaderboard] = useState<
+    LeaderboardEntry[]
+  >([]);
   const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [settings, setSettings] = useState<EventSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState<Date>(new Date());
   const [showFilters, setShowFilters] = useState(false);
-  
+
   // Filter states
-  const [selectedGameTypes, setSelectedGameTypes] = useState<Set<string>>(new Set());
+  const [selectedGameTypes, setSelectedGameTypes] = useState<Set<string>>(
+    new Set()
+  );
   const [selectedTeams, setSelectedTeams] = useState<Set<string>>(new Set());
   const [minScore, setMinScore] = useState<number>(0);
   const [maxScore, setMaxScore] = useState<number>(999999);
   const [searchTeam, setSearchTeam] = useState<string>("");
   const [sortBy, setSortBy] = useState<"score" | "name" | "rank">("score");
-  
+
   const [confetti, setConfetti] = useState<
     Array<{ id: number; x: number; y: number; color: string }>
   >([]);
@@ -114,7 +118,9 @@ export default function LiveLeaderboardPage() {
 
   // Get score for a team (always showing overall/filtered total)
   const getDisplayScore = useCallback(
-    (team: LeaderboardEntry | (LeaderboardEntry & { filteredTotal?: number })) => {
+    (
+      team: LeaderboardEntry | (LeaderboardEntry & { filteredTotal?: number })
+    ) => {
       // Use filteredTotal if available (from game type filtering), otherwise use total_score
       return (team as any).filteredTotal ?? team.total_score;
     },
@@ -154,15 +160,18 @@ export default function LiveLeaderboardPage() {
       // Second pass: group by task_type and sum best scores per task
       for (const [teamId, taskBestScores] of teamTaskBestScores.entries()) {
         const teamScores = teamGameScores.get(teamId) || {};
-        
+
         // Get task types for each task
         for (const [taskId, bestScore] of taskBestScores.entries()) {
-          const session = sessions.find(s => s.task_id === taskId && s.task_type);
+          const session = sessions.find(
+            (s) => s.task_id === taskId && s.task_type
+          );
           if (session && session.task_type) {
-            teamScores[session.task_type] = (teamScores[session.task_type] || 0) + bestScore;
+            teamScores[session.task_type] =
+              (teamScores[session.task_type] || 0) + bestScore;
           }
         }
-        
+
         teamGameScores.set(teamId, teamScores);
       }
 
@@ -172,8 +181,11 @@ export default function LiveLeaderboardPage() {
       // Calculate total_score as sum of all game scores
       const teamsWithScores: TeamWithGameScores[] = teams.map((team) => {
         const gameScores = teamGameScores.get(team.id) || {};
-        const total_score = Object.values(gameScores).reduce((sum, score) => sum + score, 0);
-        
+        const total_score = Object.values(gameScores).reduce(
+          (sum, score) => sum + score,
+          0
+        );
+
         return {
           ...team,
           total_score, // Override with calculated total
@@ -184,7 +196,7 @@ export default function LiveLeaderboardPage() {
       setAllTeams(teams); // Store all teams for filter
       // Initialize selected teams if empty
       if (selectedTeams.size === 0) {
-        setSelectedTeams(new Set(teams.map(t => t.id)));
+        setSelectedTeams(new Set(teams.map((t) => t.id)));
       }
 
       const sorted = teamsWithScores
@@ -230,33 +242,36 @@ export default function LiveLeaderboardPage() {
 
     // Filter by selected teams
     if (selectedTeams.size > 0 && selectedTeams.size < allTeams.length) {
-      filtered = filtered.filter(team => selectedTeams.has(team.id));
+      filtered = filtered.filter((team) => selectedTeams.has(team.id));
     }
 
     // Filter by search team name
     if (searchTeam.trim()) {
       const searchLower = searchTeam.toLowerCase();
-      filtered = filtered.filter(team => 
+      filtered = filtered.filter((team) =>
         team.name.toLowerCase().includes(searchLower)
       );
     }
 
     // Filter by score range
-    filtered = filtered.filter(team => {
+    filtered = filtered.filter((team) => {
       const score = getDisplayScore(team);
       return score >= minScore && score <= maxScore;
     });
 
     // Filter by game types
     if (selectedGameTypes.size > 0 && selectedGameTypes.size < 9) {
-      filtered = filtered.map(team => {
+      filtered = filtered.map((team) => {
         const filteredGameScores: Record<string, number> = {};
         for (const [gameType, score] of Object.entries(team.gameScores)) {
           if (selectedGameTypes.has(gameType)) {
             filteredGameScores[gameType] = score;
           }
         }
-        const filteredTotal = Object.values(filteredGameScores).reduce((sum, s) => sum + s, 0);
+        const filteredTotal = Object.values(filteredGameScores).reduce(
+          (sum, s) => sum + s,
+          0
+        );
         // Don't mutate total_score, create new object with filteredTotal as separate field
         return {
           ...team,
@@ -269,8 +284,10 @@ export default function LiveLeaderboardPage() {
     // Apply sorting
     if (sortBy === "score") {
       filtered.sort((a, b) => {
-        const scoreA = ('filteredTotal' in a) ? (a as any).filteredTotal : getDisplayScore(a);
-        const scoreB = ('filteredTotal' in b) ? (b as any).filteredTotal : getDisplayScore(b);
+        const scoreA =
+          "filteredTotal" in a ? (a as any).filteredTotal : getDisplayScore(a);
+        const scoreB =
+          "filteredTotal" in b ? (b as any).filteredTotal : getDisplayScore(b);
         return scoreB - scoreA;
       });
     } else if (sortBy === "name") {
@@ -283,7 +300,17 @@ export default function LiveLeaderboardPage() {
     filtered = filtered.map((team, index) => ({ ...team, rank: index + 1 }));
 
     setFilteredLeaderboard(filtered);
-  }, [leaderboard, selectedTeams, selectedGameTypes, minScore, maxScore, searchTeam, sortBy, getDisplayScore, allTeams.length]);
+  }, [
+    leaderboard,
+    selectedTeams,
+    selectedGameTypes,
+    minScore,
+    maxScore,
+    searchTeam,
+    sortBy,
+    getDisplayScore,
+    allTeams.length,
+  ]);
 
   useEffect(() => {
     loadData();
@@ -421,9 +448,17 @@ export default function LiveLeaderboardPage() {
           >
             <Filter className="w-5 h-5" />
             <span>Filters</span>
-            {(selectedGameTypes.size > 0 || selectedTeams.size > 0 || minScore > 0 || maxScore < 999999 || searchTeam) && (
+            {(selectedGameTypes.size > 0 ||
+              selectedTeams.size > 0 ||
+              minScore > 0 ||
+              maxScore < 999999 ||
+              searchTeam) && (
               <span className="bg-neon-green text-background rounded-full px-2 py-0.5 text-xs font-bold">
-                {selectedGameTypes.size + selectedTeams.size + (minScore > 0 ? 1 : 0) + (maxScore < 999999 ? 1 : 0) + (searchTeam ? 1 : 0)}
+                {selectedGameTypes.size +
+                  selectedTeams.size +
+                  (minScore > 0 ? 1 : 0) +
+                  (maxScore < 999999 ? 1 : 0) +
+                  (searchTeam ? 1 : 0)}
               </span>
             )}
           </button>
@@ -448,8 +483,21 @@ export default function LiveLeaderboardPage() {
                       Game Types
                     </h3>
                     <div className="space-y-2">
-                      {["code", "draw", "rubik", "sudoku", "hanoi", "typing", "pattern", "math", "minesweeper"].map((type) => (
-                        <label key={type} className="flex items-center gap-2 cursor-pointer group">
+                      {[
+                        "code",
+                        "draw",
+                        "rubik",
+                        "sudoku",
+                        "hanoi",
+                        "typing",
+                        "pattern",
+                        "math",
+                        "minesweeper",
+                      ].map((type) => (
+                        <label
+                          key={type}
+                          className="flex items-center gap-2 cursor-pointer group"
+                        >
                           <input
                             type="checkbox"
                             checked={selectedGameTypes.has(type)}
@@ -480,7 +528,10 @@ export default function LiveLeaderboardPage() {
                     </h3>
                     <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                       {allTeams.map((team) => (
-                        <label key={team.id} className="flex items-center gap-2 cursor-pointer group">
+                        <label
+                          key={team.id}
+                          className="flex items-center gap-2 cursor-pointer group"
+                        >
                           <input
                             type="checkbox"
                             checked={selectedTeams.has(team.id)}
@@ -513,7 +564,9 @@ export default function LiveLeaderboardPage() {
                       </h3>
                       <div className="space-y-3">
                         <div>
-                          <label className="block text-xs text-foreground/50 mb-2">Search Team Name</label>
+                          <label className="block text-xs text-foreground/50 mb-2">
+                            Search Team Name
+                          </label>
                           <input
                             type="text"
                             value={searchTeam}
@@ -523,10 +576,16 @@ export default function LiveLeaderboardPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-xs text-foreground/50 mb-2">Sort By</label>
+                          <label className="block text-xs text-foreground/50 mb-2">
+                            Sort By
+                          </label>
                           <select
                             value={sortBy}
-                            onChange={(e) => setSortBy(e.target.value as "score" | "name" | "rank")}
+                            onChange={(e) =>
+                              setSortBy(
+                                e.target.value as "score" | "name" | "rank"
+                              )
+                            }
                             className="w-full px-3 py-2 bg-background-secondary border-2 border-neon-green/30 rounded-lg text-foreground focus:border-neon-green focus:ring-2 focus:ring-neon-green/50 outline-none transition-all"
                           >
                             <option value="score">Highest Score</option>
@@ -546,21 +605,33 @@ export default function LiveLeaderboardPage() {
                       <div className="space-y-3">
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="block text-xs text-foreground/50 mb-1">Min</label>
+                            <label className="block text-xs text-foreground/50 mb-1">
+                              Min
+                            </label>
                             <input
                               type="number"
                               value={minScore}
-                              onChange={(e) => setMinScore(Number(e.target.value) || 0)}
+                              onChange={(e) =>
+                                setMinScore(Number(e.target.value) || 0)
+                              }
                               placeholder="0"
                               className="w-full px-2 py-1.5 text-sm bg-background-secondary border-2 border-neon-yellow/30 rounded-lg text-foreground focus:border-neon-yellow focus:ring-2 focus:ring-neon-yellow/50 outline-none transition-all"
                             />
                           </div>
                           <div>
-                            <label className="block text-xs text-foreground/50 mb-1">Max</label>
+                            <label className="block text-xs text-foreground/50 mb-1">
+                              Max
+                            </label>
                             <input
                               type="number"
                               value={maxScore === 999999 ? "" : maxScore}
-                              onChange={(e) => setMaxScore(e.target.value ? Number(e.target.value) : 999999)}
+                              onChange={(e) =>
+                                setMaxScore(
+                                  e.target.value
+                                    ? Number(e.target.value)
+                                    : 999999
+                                )
+                              }
                               placeholder="No limit"
                               className="w-full px-2 py-1.5 text-sm bg-background-secondary border-2 border-neon-yellow/30 rounded-lg text-foreground focus:border-neon-yellow focus:ring-2 focus:ring-neon-yellow/50 outline-none transition-all"
                             />
@@ -590,9 +661,6 @@ export default function LiveLeaderboardPage() {
             </motion.div>
           )}
         </AnimatePresence>
-
-
-
 
         {/* Top 3 Podium */}
         {topThree.length > 0 && (
@@ -689,13 +757,14 @@ export default function LiveLeaderboardPage() {
                 0
               )}
             </p>
-            <p className="text-xs sm:text-sm">
-              Tổng điểm
-            </p>
+            <p className="text-xs sm:text-sm">Tổng điểm</p>
           </div>
           <div className="text-center">
             <p className="text-2xl sm:text-3xl font-bold text-neon-purple">
-              {Math.max(...filteredLeaderboard.map((t) => getDisplayScore(t)), 0)}
+              {Math.max(
+                ...filteredLeaderboard.map((t) => getDisplayScore(t)),
+                0
+              )}
             </p>
             <p className="text-xs sm:text-sm">Cao nhất</p>
           </div>

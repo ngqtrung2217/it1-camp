@@ -88,24 +88,27 @@ export function PatternEngine({
   );
 
   // Allowed mistakes based on difficulty
-  const MAX_MISTAKES = difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3;
+  const MAX_MISTAKES =
+    difficulty === "easy" ? 1 : difficulty === "medium" ? 2 : 3;
 
   // Calculate points for current level with streak bonus and difficulty
-  const calculatePoints = useCallback((
-    level: number,
-    currentStreak: number,
-    patternLen: number
-  ) => {
-    // Difficulty multiplier
-    const difficultyMultiplier = difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
-    // Base points: 15 + (level - 1) * 10 (scales faster since patterns get harder)
-    const basePoints = (15 + (level - 1) * 10) * difficultyMultiplier;
-    // Pattern length bonus: +5 per cell above base
-    const lengthBonus = Math.max(0, (patternLen - PATTERN_LENGTH_START) * 5) * difficultyMultiplier;
-    // Streak bonus: +3 per streak (max 30)
-    const streakBonus = Math.min(currentStreak * 3, 30);
-    return Math.floor(basePoints + lengthBonus + streakBonus);
-  }, [difficulty, PATTERN_LENGTH_START]);
+  const calculatePoints = useCallback(
+    (level: number, currentStreak: number, patternLen: number) => {
+      // Difficulty multiplier
+      const difficultyMultiplier =
+        difficulty === "easy" ? 1 : difficulty === "medium" ? 1.5 : 2;
+      // Base points: 15 + (level - 1) * 10 (scales faster since patterns get harder)
+      const basePoints = (15 + (level - 1) * 10) * difficultyMultiplier;
+      // Pattern length bonus: +5 per cell above base
+      const lengthBonus =
+        Math.max(0, (patternLen - PATTERN_LENGTH_START) * 5) *
+        difficultyMultiplier;
+      // Streak bonus: +3 per streak (max 30)
+      const streakBonus = Math.min(currentStreak * 3, 30);
+      return Math.floor(basePoints + lengthBonus + streakBonus);
+    },
+    [difficulty, PATTERN_LENGTH_START]
+  );
 
   // Track elapsed time
   useEffect(() => {
@@ -120,7 +123,11 @@ export function PatternEngine({
 
   // Check time limit - auto-complete when time is up
   useEffect(() => {
-    if (timeRemaining <= 0 && gameState !== "idle" && gameState !== "complete") {
+    if (
+      timeRemaining <= 0 &&
+      gameState !== "idle" &&
+      gameState !== "complete"
+    ) {
       setGameState("complete");
       playSound?.("error");
       onSubmit(elapsedTime, correctCount);
@@ -128,7 +135,15 @@ export function PatternEngine({
         onTimeUp();
       }
     }
-  }, [timeRemaining, gameState, correctCount, elapsedTime, onSubmit, onTimeUp, playSound]);
+  }, [
+    timeRemaining,
+    gameState,
+    correctCount,
+    elapsedTime,
+    onSubmit,
+    onTimeUp,
+    playSound,
+  ]);
 
   // Generate new pattern
   const generatePattern = useCallback(() => {
@@ -211,7 +226,7 @@ export function PatternEngine({
         // Wrong answer - check if we exceeded mistake limit
         playSound?.("error");
         const newMistakes = mistakesInStreak + 1;
-        
+
         if (newMistakes > MAX_MISTAKES) {
           // Too many mistakes - reset to level 1
           setGameState("checking");
@@ -491,7 +506,9 @@ export function PatternEngine({
                 </NeonButton>
               </>
             )}
-            {(gameState === "showing" || gameState === "playing" || gameState === "checking") && (
+            {(gameState === "showing" ||
+              gameState === "playing" ||
+              gameState === "checking") && (
               <>
                 <NeonButton variant="secondary" onClick={togglePause}>
                   {isPaused ? (

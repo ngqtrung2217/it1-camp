@@ -270,7 +270,7 @@ export default function MathTaskPage() {
         >
           <MathEngine
             taskId={task.id}
-            timeLimit={task.time_limit || 300}
+            timeLimit={task.time_limit || 180}
             difficulty={task.difficulty || "medium"}
             onSubmit={handleSubmit}
             onCorrect={handleCorrect}

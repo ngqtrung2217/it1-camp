@@ -184,8 +184,8 @@ export function CodeEngine({
     setActiveTab("tests");
 
     // Filter only non-hidden test cases
-    const visibleTests = testCases.filter(tc => !tc.hidden);
-    
+    const visibleTests = testCases.filter((tc) => !tc.hidden);
+
     if (visibleTests.length === 0) {
       setOutput("No visible test cases to run.");
       setActiveTab("output");
