@@ -152,13 +152,13 @@ export default function RubikTaskPage() {
         task.difficulty === "easy" ? 1 : task.difficulty === "medium" ? 1.5 : 2;
 
       // Score: Based on time and efficiency
-      // Base score: 800 if solved, else 0
-      // Time bonus: up to 200 points
+      // Base score: 2000 if solved, else 0
+      // Time bonus: up to 500 points
       const timeRatio = Math.max(0, (timeLimit - time) / timeLimit);
 
-      const baseScore = actualSolved ? 800 * difficultyMultiplier : 0;
+      const baseScore = actualSolved ? 2000 * difficultyMultiplier : 0;
       const timeBonus = actualSolved
-        ? Math.round(timeRatio * 200 * difficultyMultiplier)
+        ? Math.round(timeRatio * 500 * difficultyMultiplier)
         : 0;
       const score = Math.floor(baseScore + timeBonus);
 

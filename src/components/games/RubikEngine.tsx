@@ -83,7 +83,7 @@ export function RubikEngine({
   const [inspectionTime, setInspectionTime] = useState(15);
   const [solveTimes, setSolveTimes] = useState<number[]>([]);
   const [currentAttempt, setCurrentAttempt] = useState(1);
-  const [totalAttempts] = useState(5);
+  const [totalAttempts] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
   const [holdingSpace, setHoldingSpace] = useState(false);
   const [readyToStart, setReadyToStart] = useState(false);
