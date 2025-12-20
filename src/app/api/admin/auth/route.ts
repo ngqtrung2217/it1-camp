@@ -1,15 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { AuthService } from "@/lib/supabase-service";
+import { AuthService, EventSettingsService } from "@/lib/supabase-service";
 
 const SESSION_COOKIE = "it1camp_admin_session";
 const SESSION_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
-// Simple session token generation
+// Session token with timestamp
 function generateToken(): string {
+  const timestamp = Date.now();
   return Buffer.from(
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    `${timestamp}-${Math.random().toString(36).slice(2)}`
   ).toString("base64");
+}
+
+// Extract timestamp from token
+function getTokenTimestamp(token: string): number {
+  try {
+    const decoded = Buffer.from(token, "base64").toString();
+    const timestamp = parseInt(decoded.split("-")[0]);
+    return isNaN(timestamp) ? 0 : timestamp;
+  } catch {
+    return 0;
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -72,6 +84,21 @@ export async function GET() {
     const session = cookieStore.get(SESSION_COOKIE);
 
     if (session?.value) {
+      // Check if session is still valid (not invalidated by password change)
+      const tokenTimestamp = getTokenTimestamp(session.value);
+      const settings = await EventSettingsService.get();
+      
+      if (settings?.password_changed_at) {
+        const passwordChangedAt = new Date(settings.password_changed_at).getTime();
+        
+        // If token was created before password change, invalidate it
+        if (tokenTimestamp < passwordChangedAt) {
+          const cookieStore = await cookies();
+          cookieStore.delete(SESSION_COOKIE);
+          return NextResponse.json({ authenticated: false }, { status: 401 });
+        }
+      }
+      
       return NextResponse.json({ authenticated: true });
     }
 

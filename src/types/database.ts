@@ -185,6 +185,7 @@ export interface EventSettings {
   event_name: string;
   event_description: string | null;
   admin_password: string; // Admin authentication password
+  password_changed_at?: string | null; // Timestamp for session invalidation
   game_duration_minutes: number;
   warning_time_minutes: number;
   auto_submit_on_timeout: boolean;

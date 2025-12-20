@@ -117,8 +117,16 @@ export default function SudokuTaskPage() {
       });
     } catch (error) {
       console.error("Failed to load task:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
+      let errorMessage = "Unknown error";
+      
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === "object" && error !== null) {
+        errorMessage = (error as any).message || JSON.stringify(error);
+      } else if (typeof error === "string") {
+        errorMessage = error;
+      }
+      
       toast.error(`Failed to load task: ${errorMessage}`);
       router.push("/station/select-type");
     } finally {

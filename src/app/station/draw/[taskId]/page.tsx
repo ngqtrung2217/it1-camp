@@ -132,8 +132,16 @@ export default function DrawTaskPage() {
       });
     } catch (error) {
       console.error("Failed to load task:", error);
-      const errorMessage =
-        error instanceof Error ? error.message : String(error);
+      let errorMessage = "Unknown error";
+      
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === "object" && error !== null) {
+        errorMessage = (error as any).message || JSON.stringify(error);
+      } else if (typeof error === "string") {
+        errorMessage = error;
+      }
+      
       toast.error(`Failed to load task: ${errorMessage}`);
       router.push("/station/select-type");
     } finally {
@@ -323,16 +331,19 @@ export default function DrawTaskPage() {
       }, 3000); // 3 second delay for animation
     } catch (error) {
       console.error("=== DRAW SUBMIT ERROR ===", error);
-      console.error(
-        "Error details:",
-        error instanceof Error ? error.message : String(error)
-      );
+      let errorMessage = "Unknown error";
+      
+      if (error instanceof Error) {
+        errorMessage = error.message;
+      } else if (typeof error === "object" && error !== null) {
+        errorMessage = (error as any).message || JSON.stringify(error);
+      } else if (typeof error === "string") {
+        errorMessage = error;
+      }
+      
+      console.error("Error details:", errorMessage);
       setShowAIScoring(false);
-      alert(
-        `Submit failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`
-      );
+      alert(`Submit failed: ${errorMessage}`);
       toast.error("Failed to submit drawing");
     }
     console.log("=== DRAW SUBMIT END ===");

@@ -1791,7 +1791,11 @@ export const AuthService = {
   },
 
   async updatePassword(newPassword: string): Promise<void> {
-    await EventSettingsService.update({ admin_password: newPassword });
+    // Update password and set password_changed_at to invalidate all existing sessions
+    await EventSettingsService.update({ 
+      admin_password: newPassword,
+      password_changed_at: new Date().toISOString()
+    });
   },
 };
 
