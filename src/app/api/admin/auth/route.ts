@@ -1,28 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { AuthService, EventSettingsService } from "@/lib/supabase-service";
+import { AuthService as SupabaseAuthService } from "@/lib/supabase-service";
+import { AuthService } from "@/lib/auth-service";
 
-const SESSION_COOKIE = "it1camp_admin_session";
-const SESSION_DURATION = 24 * 60 * 60 * 1000; // 24 hours
-
-// Session token with timestamp
-function generateToken(): string {
-  const timestamp = Date.now();
-  return Buffer.from(
-    `${timestamp}-${Math.random().toString(36).slice(2)}`
-  ).toString("base64");
-}
-
-// Extract timestamp from token
-function getTokenTimestamp(token: string): number {
-  try {
-    const decoded = Buffer.from(token, "base64").toString();
-    const timestamp = parseInt(decoded.split("-")[0]);
-    return isNaN(timestamp) ? 0 : timestamp;
-  } catch {
-    return 0;
-  }
-}
+const SESSION_COOKIE = "admin_session";
 
 export async function POST(request: NextRequest) {
   try {
@@ -39,17 +20,18 @@ export async function POST(request: NextRequest) {
 
     if (action === "login") {
       // Verify password from database
-      const isValid = await AuthService.verifyPassword(password);
+      const isValid = await SupabaseAuthService.verifyPassword(password);
 
       if (isValid) {
-        const token = generateToken();
+        // Create new session with timestamp
+        const token = await AuthService.createSession();
         const cookieStore = await cookies();
 
         cookieStore.set(SESSION_COOKIE, token, {
           httpOnly: true,
           secure: process.env.NODE_ENV === "production",
           sameSite: "strict",
-          maxAge: SESSION_DURATION / 1000,
+          maxAge: 24 * 60 * 60, // 24 hours
           path: "/",
         });
 
@@ -84,19 +66,13 @@ export async function GET() {
     const session = cookieStore.get(SESSION_COOKIE);
 
     if (session?.value) {
-      // Check if session is still valid (not invalidated by password change)
-      const tokenTimestamp = getTokenTimestamp(session.value);
-      const settings = await EventSettingsService.get();
+      // Verify session - check expiration và password_changed_at
+      const isValid = await AuthService.verifySession(session.value);
       
-      if (settings?.password_changed_at) {
-        const passwordChangedAt = new Date(settings.password_changed_at).getTime();
-        
-        // If token was created before password change, invalidate it
-        if (tokenTimestamp < passwordChangedAt) {
-          const cookieStore = await cookies();
-          cookieStore.delete(SESSION_COOKIE);
-          return NextResponse.json({ authenticated: false }, { status: 401 });
-        }
+      if (!isValid) {
+        // Invalid session - clear cookie
+        cookieStore.delete(SESSION_COOKIE);
+        return NextResponse.json({ authenticated: false }, { status: 401 });
       }
       
       return NextResponse.json({ authenticated: true });
