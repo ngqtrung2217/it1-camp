@@ -442,21 +442,21 @@ export function MathEngine({
     onSubmit(elapsedTime, finalCorrectCount);
   };
 
-  // Calculate score - heavily reduced scoring
-  // Base: 25 points per correct answer (was 50)
-  // Penalty: -8 points per wrong answer (was -15)
-  // Time bonus: up to 40 points for fast completion (was 80)
-  // Streak bonus: 3 points per streak length (was 5)
+  // Calculate score - minimal scoring
+  // Base: 10 points per correct answer (was 25)
+  // Penalty: -3 points per wrong answer (was -8)
+  // Time bonus: up to 15 points for fast completion (was 40)
+  // Streak bonus: 1 point per streak length (was 3)
   const calculateScore = () => {
     if (totalQuestions === 0) return 0;
     const wrongCount = totalQuestions - correctCount;
-    const baseScore = correctCount * 25;
-    const penalty = wrongCount * 8;
+    const baseScore = correctCount * 10;
+    const penalty = wrongCount * 3;
     const timeBonus = Math.max(
       0,
-      Math.floor((1 - elapsedTime / timeLimit) * 40)
+      Math.floor((1 - elapsedTime / timeLimit) * 15)
     );
-    const streakBonus = bestStreak * 3;
+    const streakBonus = bestStreak * 1;
     return Math.max(0, baseScore - penalty + timeBonus + streakBonus);
   };
 
